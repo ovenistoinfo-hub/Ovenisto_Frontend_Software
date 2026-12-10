@@ -22,6 +22,7 @@ export interface SettingsRecord {
   websiteConfig: Record<string, unknown>;
   reservationConfig: Record<string, unknown>;
   shiftConfig: Record<string, unknown>;
+  crmConfig?: Record<string, unknown>;
   graceMinutes?: number;
   paymentMethods?: string[];
   updatedAt: string;
@@ -43,6 +44,7 @@ export interface UpdateSettingsInput {
   websiteConfig?: Record<string, unknown>;
   reservationConfig?: Record<string, unknown>;
   shiftConfig?: Record<string, unknown>;
+  crmConfig?: Record<string, unknown>;
   graceMinutes?: number;
   paymentMethods?: string[];
 }

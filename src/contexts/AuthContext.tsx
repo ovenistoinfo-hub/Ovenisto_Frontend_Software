@@ -18,7 +18,7 @@ const rolePermissions: Record<string, string[]> = {
     "warehouse-dashboard",
     "sales", "customers", "reservations", "purchases", "purchase-requests", "suppliers", "supplier-dues",
     "expenses", "transfers", "demands", "attendance", "employees", "reports", "sms",
-    "settings", "my-portal", "cancellation-requests", "table-layout", "cash-hub", "website-orders",
+    "settings", "my-portal", "cancellation-requests", "table-layout", "cash-hub", "website-orders", "crm",
   ],
   "Floor Manager": [
     "dashboard", "waiter", "order-status", "customer-display", "customers",

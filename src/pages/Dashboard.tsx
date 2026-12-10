@@ -186,12 +186,6 @@ const Dashboard = () => {
   const [cshFromStr, setCshFromStr] = useState<string>(toYmd(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
   const [cshToStr, setCshToStr] = useState<string>(toYmd(new Date()));
 
-  // Customer Analytics — date range only (customer acquisition isn't hourly), same reasoning as
-  // Cash Hub Settlement Trends.
-  const [custPreset, setCustPreset] = useState<string>("This Month");
-  const [custFromStr, setCustFromStr] = useState<string>(toYmd(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
-  const [custToStr, setCustToStr] = useState<string>(toYmd(new Date()));
-
   // Dough / Short-Life Batches — a LIVE "right now" view (which batches are close to
   // expiring), same reasoning as the Delivery Board note elsewhere on this page: no date
   // range makes sense for "what's expiring soon," so this only gets the collapsible section
@@ -476,23 +470,6 @@ const Dashboard = () => {
     }
   };
 
-  const setCustRange = (preset: string) => {
-    setCustPreset(preset);
-    const now = new Date();
-    if (preset === "Today") {
-      setCustFromStr(toYmd(now));
-      setCustToStr(toYmd(now));
-    } else if (preset === "This Week") {
-      const d = new Date(now);
-      d.setDate(d.getDate() - 7);
-      setCustFromStr(toYmd(d));
-      setCustToStr(toYmd(now));
-    } else if (preset === "This Month") {
-      setCustFromStr(toYmd(new Date(now.getFullYear(), now.getMonth(), 1)));
-      setCustToStr(toYmd(now));
-    }
-  };
-
   const setStRange = (preset: string) => {
     setStPreset(preset);
     const now = new Date();
@@ -649,12 +626,6 @@ const Dashboard = () => {
     enabled: salesByChannelVisible && activeSection === "cash-settlement",
   });
 
-  const { data: custData, isLoading: custLoading } = useQuery({
-    queryKey: ["customer-analytics", outletId, custFromStr, custToStr],
-    queryFn: () => reportService.getCustomerAnalytics({ outletId, from: custFromStr, to: custToStr }),
-    enabled: salesByChannelVisible && activeSection === "customer-analytics",
-  });
-
   const { data: stData, isLoading: stLoading } = useQuery({
     queryKey: ["sales-timing", outletId, stFromStr, stToStr],
     queryFn: () => reportService.getSalesTiming({ outletId, from: stFromStr, to: stToStr }),
@@ -685,7 +656,6 @@ const Dashboard = () => {
     queryClient.invalidateQueries({ queryKey: ["reservation-analytics"] });
     queryClient.invalidateQueries({ queryKey: ["delivery-performance"] });
     queryClient.invalidateQueries({ queryKey: ["cash-settlement-trends"] });
-    queryClient.invalidateQueries({ queryKey: ["customer-analytics"] });
     queryClient.invalidateQueries({ queryKey: ["sales-timing"] });
   };
   useModuleEvents(["cancellationRequest:created", "cancellationRequest:updated"], refreshSalesSections);
@@ -1052,20 +1022,6 @@ const Dashboard = () => {
     label: new Date(`${t.date}T00:00:00.000Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
   }));
 
-  // ── Customer Analytics derivations ───────────────────────────────────────
-  const cust = custData;
-  const goToCustomers = (name?: string) => {
-    const params = new URLSearchParams({ from: custFromStr, to: custToStr });
-    if (name) params.set("search", name);
-    navigate(`/customers?${params.toString()}`);
-  };
-  // Top 8 by spend for the chart -- the full table below lists the top 10.
-  const custTopChartData = (cust?.topCustomers ?? []).slice(0, 8).map((r) => ({ name: r.name, spent: r.spent }));
-  const custTrendChartData = (cust?.trend ?? []).map((t) => ({
-    ...t,
-    label: new Date(`${t.date}T00:00:00.000Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
-  }));
-
   // ── Order Timing & Patterns derivations ──────────────────────────────────
   const st = stData;
   const stPeakHoursChartData = (st?.peakHours ?? []).map((p) => ({ ...p, label: `${p.hour}:00` }));
@@ -1325,14 +1281,6 @@ const Dashboard = () => {
       icon: Users,
       visible: salesByChannelVisible,
       description: "Order taking and sales performance by staff member",
-    },
-    {
-      id: "customer-analytics",
-      label: "Customer Analytics",
-      group: "People & Guests",
-      icon: UserCheck,
-      visible: salesByChannelVisible,
-      description: "New vs returning guests, retention & guest frequency",
     },
     {
       id: "reservations",
@@ -5502,203 +5450,6 @@ const Dashboard = () => {
               </div>
             )}
           </div>
-        </section>
-      )}
-
-      {/* Customer Analytics (same "reports" permission gate) */}
-      {activeSection === "customer-analytics" && salesByChannelVisible && (
-        <section
-          aria-label="Customer Analytics"
-          className="rounded-2xl border border-border/80 bg-card/40 backdrop-blur-md shadow-sm overflow-hidden transition-all"
-        >
-          <div className="p-4 sm:p-5 space-y-4 bg-card/70 border-b border-border/50">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0 shadow-sm">
-                  <Users className="h-4 w-4" />
-                </div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
-                    Customer Analytics
-                  </h2>
-                  
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0" />
-            </div>
-
-              <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
-                  {(["Today", "This Week", "This Month"] as const).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setCustRange(p)}
-                      className={cn(
-                        "px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                        custPreset === p
-                          ? "bg-background text-foreground shadow-sm font-semibold"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
-                    <DatePicker
-                      value={custFromStr}
-                      onChange={(val) => { setCustFromStr(val); setCustPreset("Custom"); }}
-                      placeholder="Start date"
-                      className="h-8 text-xs bg-background"
-                    />
-                  </div>
-                  <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
-                    <DatePicker
-                      value={custToStr}
-                      onChange={(val) => { setCustToStr(val); setCustPreset("Custom"); }}
-                      min={custFromStr}
-                      placeholder="End date"
-                      className="h-8 text-xs bg-background"
-                    />
-                  </div>
-                </div>
-
-                <span className="text-[11px] text-muted-foreground">No time-of-day filter — customer acquisition isn't hourly.</span>
-              </div>
-          </div>
-
-            <div className="p-4 sm:p-5">
-              {custLoading || !cust ? (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-lg" />)}
-                  </div>
-                  <Skeleton className="h-48 rounded-xl" />
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {/* Headline tiles */}
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    <div className="rounded-lg bg-background/70 border border-border/50 p-3.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">New Customers</p>
-                      <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{cust.newCustomers.toLocaleString()}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{cust.totalCustomersActive.toLocaleString()} active this period</p>
-                    </div>
-                    <div className="rounded-lg bg-background/70 border border-border/50 p-3.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Returning Customers</p>
-                      <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{cust.returningCustomers.toLocaleString()}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{cust.repeatRatePct}% repeat rate</p>
-                    </div>
-                    <div className="rounded-lg bg-background/70 border border-border/50 p-3.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Revenue from Customers</p>
-                      <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{money(cust.totalRevenue)}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{cust.totalOrders.toLocaleString()} orders</p>
-                    </div>
-                    <div className="rounded-lg bg-background/70 border border-border/50 p-3.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Avg Order Value</p>
-                      <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{money(cust.avgOrderValue)}</p>
-                    </div>
-                  </div>
-
-                  {/* Trend over time */}
-                  <div className="rounded-xl border border-border/50 bg-card/40 p-4">
-                    <p className="text-sm font-semibold text-foreground mb-3">New Customers Trend</p>
-                    {custTrendChartData.every((t) => t.newCustomers === 0) ? (
-                      <p className="text-xs text-muted-foreground py-8 text-center">No new customers this period.</p>
-                    ) : (
-                      <div className="h-56">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <LineChart data={custTrendChartData} margin={{ top: 10, right: 10 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                            <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={{ stroke: "hsl(var(--border))" }} tickLine={false} interval="preserveStartEnd" />
-                            <YAxis tick={{ fontSize: 12 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                            <Tooltip content={<ChartTooltip />} cursor={{ stroke: "hsl(var(--border))" }} />
-                            <Line type="monotone" dataKey="newCustomers" name="New" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 2, cursor: "pointer" }} activeDot={{ r: 4, cursor: "pointer" }} />
-                          </LineChart>
-                        </ResponsiveContainer>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Top customers by spend — top 8 */}
-                  {custTopChartData.length > 0 && (
-                    <div className="rounded-xl border border-border/50 bg-card/40 p-4">
-                      <p className="text-sm font-semibold text-foreground mb-3">Top Customers by Spend</p>
-                      <div className="h-64">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                            data={custTopChartData}
-                            barCategoryGap="24%"
-                            margin={{ top: 20 }}
-                            onClick={(state) => {
-                              const p = state?.activePayload?.[0]?.payload as { name: string } | undefined;
-                              if (p?.name) goToCustomers(p.name);
-                            }}
-                          >
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                            <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={{ stroke: "hsl(var(--border))" }} tickLine={false} interval={0} angle={-20} textAnchor="end" height={54} />
-                            <YAxis tick={{ fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${currency}${(v / 1000).toFixed(0)}k`} />
-                            <Tooltip content={<ChartTooltip />} cursor={{ fill: "hsl(var(--muted) / 0.15)", radius: 4 }} />
-                            <Bar dataKey="spent" name="Spent" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} maxBarSize={48} cursor="pointer" />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="rounded-xl border border-border/50 bg-card/40 overflow-hidden">
-                    <div className="px-4 pt-3 text-xs text-muted-foreground">Top 10 customers by spend in this period.</div>
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="hover:bg-transparent border-border/40">
-                          <TableHead>Customer</TableHead>
-                          <TableHead className="text-right">Orders</TableHead>
-                          <TableHead className="text-right">Spent</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead className="w-8" />
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {(cust.topCustomers ?? []).length === 0 ? (
-                          <TableRow>
-                            <TableCell colSpan={5} className="text-center text-muted-foreground py-6">No customer activity this period.</TableCell>
-                          </TableRow>
-                        ) : (
-                          cust.topCustomers.map((r, idx) => (
-                            <TableRow
-                              key={r.customerId ?? `${r.name}-${idx}`}
-                              className="border-border/40 cursor-pointer hover:bg-primary/5 transition-colors group/row"
-                              onClick={() => goToCustomers(r.name)}
-                              title="View this customer in Customers"
-                            >
-                              <TableCell className="font-medium">{r.name}</TableCell>
-                              <TableCell className="text-right tabular-nums">{r.orders}</TableCell>
-                              <TableCell className="text-right tabular-nums">{money(r.spent)}</TableCell>
-                              <TableCell>
-                                <span className={cn(
-                                  "text-[10px] font-semibold px-2 py-0.5 rounded-full border",
-                                  r.isNew ? "bg-success/10 text-success border-success/30" : "bg-muted text-muted-foreground border-border/50"
-                                )}>
-                                  {r.isNew ? "New" : "Returning"}
-                                </span>
-                              </TableCell>
-                              <TableCell className="w-8">
-                                <ChevronRight className="h-4 w-4 text-muted-foreground transition-all group-hover/row:text-primary group-hover/row:translate-x-0.5" />
-                              </TableCell>
-                            </TableRow>
-                          ))
-                        )}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </div>
-              )}
-            </div>
         </section>
       )}
 

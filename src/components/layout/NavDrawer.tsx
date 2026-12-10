@@ -103,6 +103,7 @@ export function NavDrawer({ open, onOpenChange }: NavDrawerProps) {
                     >
                       <item.icon className="h-4 w-4 shrink-0" />
                       <span className="flex-1">{item.title}</span>
+                      {item.isNew && <Badge className="h-4 px-1.5 text-[10px] leading-none">New</Badge>}
                       {item.url === "/cancellation-requests" && pendingCancelCount > 0 && (
                         <Badge variant="destructive" className="h-4 min-w-4 px-1 text-[10px] leading-none">
                           {pendingCancelCount}

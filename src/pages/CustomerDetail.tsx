@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { formatPakistaniPhone } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
+import { SegmentBadge } from "@/components/crm/SegmentBadge";
 
 const statusColor: Record<string, string> = {
   completed: "bg-success/10 text-success",
@@ -41,7 +42,7 @@ const CustomerDetail = () => {
     enabled: !!id,
   });
 
-  const { data: ordersResp } = useQuery({
+  const { data: ordersResp, isLoading: ordersLoading } = useQuery({
     queryKey: ["orders-for-customer-detail", id],
     queryFn: () => orderService.getOrders({ limit: 1000 }),
     enabled: !!customer?.name,
@@ -157,7 +158,7 @@ const CustomerDetail = () => {
           icon={<User className="h-5 w-5" />}
           title={customer.name}
           subtitle="Customer profile and history"
-          actions={<Button variant="outline" size="sm" onClick={openEdit}><Pencil className="h-3 w-3 mr-1" />Edit</Button>}
+          actions={<><SegmentBadge segment={customer.segment} className="text-xs px-2.5 py-0.5" /><Button variant="outline" size="sm" onClick={openEdit}><Pencil className="h-3 w-3 mr-1" />Edit</Button></>}
         />
       </div>
 
@@ -215,7 +216,7 @@ const CustomerDetail = () => {
         <CardHeader><CardTitle className="text-base">Order History</CardTitle></CardHeader>
         <CardContent>
           {customerOrders.length === 0 ? (
-            <p className="text-center py-8 text-muted-foreground">No orders found</p>
+            <p className="text-center py-8 text-muted-foreground">{ordersLoading ? "Loading orders…" : "No orders found"}</p>
           ) : (
             <div className="rounded-lg border overflow-auto max-h-[calc(100vh-600px)]">
               <Table>

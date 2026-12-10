@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useData } from "@/contexts/DataContext";
@@ -11,10 +11,14 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Search, Eye, Plus, Users, Trash2, Loader2, Info } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SEGMENT_META, SEGMENT_ORDER, SegmentBadge, type Segment } from "@/components/crm/SegmentBadge";
 import { PageHeader } from "@/components/ui/page-header";
 import { toast } from "sonner";
 import { formatPakistaniPhone } from "@/lib/utils";
-import { TablePagination, paginate } from "@/components/TablePagination";
+import { TablePagination } from "@/components/TablePagination";
+
+const PAGE_SIZE = 10;
 
 /** "YYYY-MM-DD" from local Y/M/D parts — same reasoning as Sales.tsx/Expenses.tsx's toYmd. */
 function toYmd(d: Date): string {
@@ -29,6 +33,8 @@ const Customers = () => {
   const { user } = useAuth();
   const isSuperAdmin = user?.role === "Super Admin";
   const [search, setSearch] = useState("");
+  // Customer group filter, seeded from ?segment= (the CRM tiles link here).
+  const [segment, setSegment] = useState<Segment | "all">("all");
   const [showAdd, setShowAdd] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", phone: "", email: "", address: "" });
@@ -70,6 +76,8 @@ const Customers = () => {
     const from = searchParams.get("from");
     const to = searchParams.get("to");
     const name = searchParams.get("search");
+    const seg = searchParams.get("segment");
+    if (seg && (SEGMENT_ORDER as string[]).includes(seg)) { setSegment(seg as Segment); setPage(1); }
     if (from || to || name) {
       if (from) setRangeFrom(from);
       if (to) setRangeTo(to);
@@ -79,44 +87,22 @@ const Customers = () => {
     }
   }, [searchParams]);
 
-  const { data: resp, isLoading } = useQuery({
-    queryKey: ["customers", { search, rangeFrom, rangeTo }],
+  const { data: resp, isLoading, isPlaceholderData } = useQuery({
+    queryKey: ["customers", { search, rangeFrom, rangeTo, segment, page }],
+    placeholderData: (prev) => prev,
     queryFn: () => customerService.getCustomers({
       search: search || undefined,
-      limit: 1000,
+      segment: segment === "all" ? undefined : segment,
+      page,
+      limit: PAGE_SIZE,
       from: rangeFrom || undefined,
       to: rangeTo || undefined,
     }),
   });
-  const rawCustomers = resp?.data ?? [];
-
-  // Backend already dedups by phone/name and computes Orders/Total Spent/Due (period-scoped
-  // when a range is active) — this just guards against the rare case of two raw rows still
-  // sharing a key, merging contact fields only (never re-summing stats the backend already
-  // computed correctly).
-  const customers = useMemo(() => {
-    const map = new Map<string, (typeof rawCustomers)[0]>();
-    for (const c of rawCustomers) {
-      const cleanPhone = c.phone ? c.phone.replace(/\D/g, "") : "";
-      const isDummy = !cleanPhone || cleanPhone === "00000000000" || cleanPhone === "11111111111" || cleanPhone === "12345678901";
-      const key = (!isDummy && cleanPhone.length >= 7)
-        ? `phone:${cleanPhone}`
-        : `name:${c.name.toLowerCase().trim()}`;
-
-      if (!map.has(key)) {
-        map.set(key, { ...c });
-      } else {
-        const existing = map.get(key)!;
-        if (!existing.email && c.email) existing.email = c.email;
-        if (!existing.address && c.address) existing.address = c.address;
-        if (!existing.phone && c.phone) existing.phone = c.phone;
-      }
-    }
-    return Array.from(map.values());
-  }, [rawCustomers]);
+  const customers = resp?.data ?? [];
+  const totalCustomers = resp?.meta?.total ?? 0;
 
   const periodActive = Boolean(rangeFrom || rangeTo);
-  const paged = paginate(customers, page);
 
   const formatPhoneNumber = (val: string): string => {
     const digitsOnly = val.replace(/\D/g, "").slice(0, 11);
@@ -187,6 +173,16 @@ const Customers = () => {
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search by name or phone..." className="pl-9" />
           </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Group</span>
+            <Select value={segment} onValueChange={(v) => { setSegment(v as Segment | "all"); setPage(1); }}>
+              <SelectTrigger className="h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All groups</SelectItem>
+                {SEGMENT_ORDER.map((g) => <SelectItem key={g} value={g}>{SEGMENT_META[g].label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
 
           {/* Date range — mirrors Expenses.tsx's filter bar. Seeded from the Dashboard's
               "Customer Analytics" drill-down. */}
@@ -225,7 +221,7 @@ const Customers = () => {
             </div>
           )}
         </CardHeader>
-        <CardContent>
+        <CardContent className={isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={isPlaceholderData}>
           {isLoading ? (
             <div className="flex justify-center items-center h-40"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
           ) : customers.length === 0 ? (
@@ -238,6 +234,7 @@ const Customers = () => {
                     <TableRow className="bg-muted/50 hover:bg-muted/50">
                       <TableHead className="sticky top-0 z-10 bg-card">SN</TableHead>
                       <TableHead className="sticky top-0 z-10 bg-card">Name</TableHead>
+                      <TableHead className="sticky top-0 z-10 bg-card">Group</TableHead>
                       <TableHead className="sticky top-0 z-10 bg-card">Phone</TableHead>
                       <TableHead className="sticky top-0 z-10 bg-card">Email</TableHead>
                       <TableHead className="sticky top-0 z-10 bg-card">Orders</TableHead>
@@ -247,7 +244,7 @@ const Customers = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {paged.map((c, i) => {
+                    {customers.map((c, i) => {
                       // Backend-computed already (lifetime, or period-scoped when a date range
                       // is active — see customer.controller.ts's getCustomers).
                       const totalOrdersCount = c.totalOrders;
@@ -256,8 +253,9 @@ const Customers = () => {
 
                       return (
                         <TableRow key={c.id} className="hover:bg-muted/30 transition-colors">
-                          <TableCell>{(page - 1) * 10 + i + 1}</TableCell>
+                          <TableCell>{(page - 1) * PAGE_SIZE + i + 1}</TableCell>
                           <TableCell className="font-medium">{c.name}</TableCell>
+                          <TableCell><SegmentBadge segment={c.segment} /></TableCell>
                           <TableCell>{formatPakistaniPhone(c.phone)}</TableCell>
                           <TableCell className="text-muted-foreground">{c.email}</TableCell>
                           <TableCell>{totalOrdersCount}</TableCell>
@@ -275,7 +273,7 @@ const Customers = () => {
                   </TableBody>
                 </Table>
               </div>
-              <TablePagination currentPage={page} totalItems={customers.length} onPageChange={setPage} />
+              <TablePagination currentPage={page} totalItems={totalCustomers} pageSize={PAGE_SIZE} onPageChange={setPage} />
             </>
           )}
         </CardContent>

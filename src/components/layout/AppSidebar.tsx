@@ -4,7 +4,7 @@ import {
   Home, BarChart3, ShoppingCart, ChefHat, UtensilsCrossed, Store, Settings, Globe, CalendarDays,
   Pizza, Factory, Package, DollarSign, ShoppingBag, CreditCard, ArrowLeftRight,
   Users, Clock, ChevronDown, ChevronRight, Flame, LogOut, Link2,
-  Bike, CalendarCheck, LayoutGrid, ClipboardList, CalendarOff, UserCircle, IdCard, Coins, Ban, Tag, PartyPopper, Camera
+  Bike, CalendarCheck, HeartHandshake, LayoutGrid, ClipboardList, CalendarOff, UserCircle, IdCard, Coins, Ban, Tag, PartyPopper, Camera
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupContent,
@@ -48,6 +48,7 @@ export const navSections = [
     { title: "General Settings", url: "/settings", icon: Settings, module: "settings", hideForSuperAdmin: true },
     { title: "Warehouses", url: "/settings/warehouses", icon: Package, module: "settings" },
     { title: "Website Ordering", url: "/settings/website", icon: Globe, module: "settings", hideForSuperAdmin: true },
+    { title: "CRM Settings", url: "/settings/crm", icon: HeartHandshake, module: "settings", hideForSuperAdmin: true },
     { title: "Kitchen Posts", url: "/kitchen-posts", icon: Camera, module: "settings" },
   ]},
   { label: "Item / Stock", items: [
@@ -71,6 +72,7 @@ export const navSections = [
   { label: "Sale / Customer", items: [
     { title: "Sales", url: "/sales", icon: DollarSign, module: "sales" },
     { title: "Customers", url: "/customers", icon: Users, module: "customers" },
+    { title: "CRM", url: "/crm", icon: HeartHandshake, module: "crm", isNew: true },
     { title: "Delivery", url: "/delivery", icon: Bike, module: "sales" },
     { title: "Reservations", url: "/reservations", icon: CalendarCheck, module: "customers" },
     { title: "Event Inquiries", url: "/event-inquiries", icon: PartyPopper, module: "reservations" },
@@ -167,6 +169,7 @@ export function AppSidebar() {
                           <Link to={item.url!} className="flex items-center gap-2">
                             <item.icon className="h-4 w-4 shrink-0" />
                             {!collapsed && <span className="flex-1">{item.title}</span>}
+                            {item.isNew && !collapsed && <Badge className="h-4 px-1.5 text-[10px] leading-none">New</Badge>}
                             {item.url === "/cancellation-requests" && pendingCancelCount > 0 && !collapsed && (
                               <Badge variant="destructive" className="h-4 min-w-4 px-1 text-[10px] leading-none">
                                 {pendingCancelCount}

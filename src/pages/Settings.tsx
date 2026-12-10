@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { warehouseService, type WarehouseRecord, type WarehouseType } from "@/services/warehouse.service";
 import { WebsiteSettingsTab } from "@/components/settings/WebsiteSettingsTab";
 import { GeneralSettingsTab } from "@/components/settings/GeneralSettingsTab";
+import { CrmSettingsTab } from "@/components/settings/CrmSettingsTab";
 import { outletService } from "@/services/outlet.service";
 
 const tabSlugMap: Record<string, string> = {
@@ -27,12 +28,14 @@ const tabSlugMap: Record<string, string> = {
   "self-order": "self-order",
   warehouses: "warehouses",
   website: "website",
+  crm: "crm",
 };
 const slugTabMap: Record<string, string> = {
   "": "general",
   "self-order": "self-order",
   warehouses: "warehouses",
   website: "website",
+  crm: "crm",
 };
 
 const TYPE_COLOR: Record<WarehouseType, string> = {
@@ -189,7 +192,7 @@ const SettingsPage = () => {
 
   useEffect(() => {
     if (user?.role === "Super Admin") {
-      if (location.pathname === '/settings' || location.pathname === '/settings/' || location.pathname.startsWith('/settings/website')) {
+      if (location.pathname === '/settings' || location.pathname === '/settings/' || location.pathname.startsWith('/settings/website') || location.pathname.startsWith('/settings/crm')) {
         navigate('/settings/warehouses', { replace: true });
       }
     }
@@ -216,6 +219,7 @@ const SettingsPage = () => {
             {user?.role !== "Super Admin" && <TabsTrigger value="general">General</TabsTrigger>}
             <TabsTrigger value="warehouses">Warehouses</TabsTrigger>
             {user?.role !== "Super Admin" && <TabsTrigger value="website">Website</TabsTrigger>}
+            {user?.role !== "Super Admin" && <TabsTrigger value="crm">CRM</TabsTrigger>}
           </TabsList>
         </div>
 
@@ -227,6 +231,7 @@ const SettingsPage = () => {
         {/* Warehouses Tab */}
         <TabsContent value="warehouses"><WarehousesTab /></TabsContent>
         {user?.role !== "Super Admin" && <TabsContent value="website"><WebsiteSettingsTab /></TabsContent>}
+        {user?.role !== "Super Admin" && <TabsContent value="crm"><CrmSettingsTab /></TabsContent>}
       </Tabs>
     </div>
   );

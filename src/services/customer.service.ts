@@ -1,4 +1,5 @@
 import { api } from './api';
+import type { Segment } from '@/components/crm/SegmentBadge';
 
 export interface CustomerRecord {
   id: string;
@@ -13,6 +14,8 @@ export interface CustomerRecord {
   outstandingDue: number;
   lastOrder: string | null;
   createdAt: string;
+  /** Computed group, or null when the customer has no completed order yet (list and detail endpoints only). */
+  segment?: Segment | null;
 }
 
 export interface CreateCustomerInput {
@@ -24,10 +27,11 @@ export interface CreateCustomerInput {
 }
 
 export const customerService = {
-  async getCustomers(params?: { search?: string; customerType?: string; limit?: number; page?: number; from?: string; to?: string }) {
+  async getCustomers(params?: { search?: string; customerType?: string; segment?: string; limit?: number; page?: number; from?: string; to?: string }) {
     const qs = new URLSearchParams();
     if (params?.search) qs.set('search', params.search);
     if (params?.customerType) qs.set('customerType', params.customerType);
+    if (params?.segment) qs.set('segment', params.segment);
     if (params?.limit) qs.set('limit', String(params.limit));
     if (params?.page) qs.set('page', String(params.page));
     // Optional activity window -- when set, Orders/Total Spent/Due reflect just that period and
