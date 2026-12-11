@@ -41,7 +41,7 @@ export function DealTierPicker({ value, onChange, canLoadBranchTiers }: Props) {
             type="button"
             onClick={() => onChange(o.id === "everyone" ? [] : value.length ? value : [options[options.length > 2 ? 2 : 0]])}
             className={cn(
-              "rounded-lg border p-3 text-left transition-colors",
+              "rounded-lg border p-3 text-left text-foreground transition-colors",
               o.active ? "border-primary bg-primary/[0.06]" : "border-border hover:bg-muted/40",
             )}
           >

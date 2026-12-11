@@ -116,7 +116,7 @@ export function LoyaltySettingsCard() {
                 <span className="text-xs text-muted-foreground">from</span>
                 <Input aria-label="Points from" className="w-28" inputMode="numeric" value={t.minPoints} onChange={(e) => setTier(i, { minPoints: e.target.value })} />
                 <span className="text-xs text-muted-foreground">points</span>
-                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                <span className="order-last w-full text-xs text-muted-foreground sm:order-none sm:w-auto sm:min-w-0 sm:flex-1 sm:truncate">
                   {linked.length ? `Deals: ${linked.join(", ")}` : "No deal yet. Pick this tier in a deal's \"Who can use it\"."}
                 </span>
                 <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${t.name || "tier"}`} disabled={draft.tiers.length <= 1} onClick={() => set("tiers", draft.tiers.filter((_, j) => j !== i))}>
