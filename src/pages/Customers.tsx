@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Search, Eye, Plus, Users, Trash2, Loader2, Info } from "lucide-react";
+import { Search, Eye, Plus, Users, Trash2, Loader2, Info, Download } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SEGMENT_META, SEGMENT_ORDER, SegmentBadge, type Segment } from "@/components/crm/SegmentBadge";
 import { PageHeader } from "@/components/ui/page-header";
@@ -19,6 +20,14 @@ import { formatPakistaniPhone } from "@/lib/utils";
 import { TablePagination } from "@/components/TablePagination";
 
 const PAGE_SIZE = 10;
+const EXPORT_LIMIT = 5000;
+
+/** One CSV cell: quoted, and a leading = + - @ is defused so a spreadsheet never runs it as a formula. */
+function csvCell(v: string | number): string {
+  const t = String(v);
+  const safe = /^[=+\-@\t\r]/.test(t) ? `'${t}` : t;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 /** "YYYY-MM-DD" from local Y/M/D parts — same reasoning as Sales.tsx/Expenses.tsx's toYmd. */
 function toYmd(d: Date): string {
@@ -30,12 +39,14 @@ const Customers = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { settings } = useData();
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const isSuperAdmin = user?.role === "Super Admin";
   const [search, setSearch] = useState("");
   // Customer group filter, seeded from ?segment= (the CRM tiles link here).
   const [segment, setSegment] = useState<Segment | "all">("all");
   const [showAdd, setShowAdd] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [offersOnly, setOffersOnly] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", phone: "", email: "", address: "" });
   const [page, setPage] = useState(1);
@@ -112,6 +123,36 @@ const Customers = () => {
     return digitsOnly;
   };
 
+  /** Download the customers of the current filters (all pages), optionally only those who said yes to offers. */
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const all = await customerService.getCustomers({
+        search: search || undefined,
+        segment: segment === "all" ? undefined : segment,
+        from: rangeFrom || undefined,
+        to: rangeTo || undefined,
+        limit: EXPORT_LIMIT,
+      });
+      const rows = offersOnly ? all.data.filter((c) => c.marketingConsent) : all.data;
+      if (rows.length === 0) { toast.error(offersOnly ? "Nobody here has said yes to offers" : "Nothing to export"); return; }
+      const head = ["Name", "Phone", "Email", "Group", "Orders", "Total spent", "Offers OK", "Tags"];
+      const lines = rows.map((c) => [c.name, formatPakistaniPhone(c.phone) ?? "", c.email ?? "", c.segment ? SEGMENT_META[c.segment].label : "", c.totalOrders, c.totalSpent, c.marketingConsent ? "Yes" : "No", (c.tags ?? []).join("; ")].map(csvCell).join(","));
+      const blob = new Blob(["\uFEFF" + [head.map(csvCell).join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `customers-${segment === "all" ? "all" : segment}-${toYmd(new Date())}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      if (all.meta.total > EXPORT_LIMIT) toast.warning(`Only the first ${EXPORT_LIMIT.toLocaleString()} of ${all.meta.total.toLocaleString()} customers were exported. Narrow the filters.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not export");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const handleAdd = async () => {
     if (!form.name.trim()) { toast.error("Name is required"); return; }
     const cleanPhone = form.phone.replace(/\D/g, "");
@@ -148,7 +189,20 @@ const Customers = () => {
         icon={<Users className="h-5 w-5" />}
         title="Customers"
         subtitle="Manage your customers"
-        actions={!isSuperAdmin ? <Button className="gradient-primary text-primary-foreground" onClick={() => setShowAdd(v => !v)}><Plus className="h-4 w-4 mr-2" />Add Customer</Button> : undefined}
+        actions={
+          <>
+            {hasPermission("crm") && (
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Switch checked={offersOnly} onCheckedChange={setOffersOnly} aria-label="Export only customers who said yes to offers" />
+                Offers OK only
+              </label>
+            )}
+            <Button variant="outline" onClick={exportCsv} disabled={exporting}>
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Download className="h-4 w-4 mr-2" />}Export CSV
+            </Button>
+            {!isSuperAdmin && <Button className="gradient-primary text-primary-foreground" onClick={() => setShowAdd(v => !v)}><Plus className="h-4 w-4 mr-2" />Add Customer</Button>}
+          </>
+        }
       />
       {showAdd && !isSuperAdmin && (
         <Card className="shadow-sm border-primary/30">
@@ -239,7 +293,6 @@ const Customers = () => {
                       <TableHead className="sticky top-0 z-10 bg-card">Email</TableHead>
                       <TableHead className="sticky top-0 z-10 bg-card">Orders</TableHead>
                       <TableHead className="sticky top-0 z-10 bg-card">Total Spent</TableHead>
-                      <TableHead className="sticky top-0 z-10 bg-card">Due</TableHead>
                       <TableHead className="sticky top-0 z-10 bg-card">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -249,7 +302,6 @@ const Customers = () => {
                       // is active — see customer.controller.ts's getCustomers).
                       const totalOrdersCount = c.totalOrders;
                       const totalSpentVal = c.totalSpent;
-                      const outstandingDueVal = c.outstandingDue;
 
                       return (
                         <TableRow key={c.id} className="hover:bg-muted/30 transition-colors">
@@ -260,7 +312,6 @@ const Customers = () => {
                           <TableCell className="text-muted-foreground">{c.email}</TableCell>
                           <TableCell>{totalOrdersCount}</TableCell>
                           <TableCell>{currency} {totalSpentVal.toLocaleString()}</TableCell>
-                          <TableCell className={outstandingDueVal > 0 ? "text-destructive font-medium" : "text-success"}>{currency} {outstandingDueVal.toLocaleString()}</TableCell>
                           <TableCell>
                             <div className="flex gap-1">
                               <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/customers/${c.id}`)}><Eye className="h-3 w-3" /></Button>

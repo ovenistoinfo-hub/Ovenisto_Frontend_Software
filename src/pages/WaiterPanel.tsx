@@ -2195,9 +2195,6 @@ const WaiterPanel = () => {
                       {selectedCustomerData.customerType === "vip" && (
                         <Badge variant="secondary" className="text-[9px] bg-warning/10 text-warning gap-0.5 shrink-0"><Crown className="h-2.5 w-2.5" />VIP</Badge>
                       )}
-                      {selectedCustomerData.outstandingDue > 0 && (
-                        <Badge variant="secondary" className="text-[9px] bg-destructive/10 text-destructive shrink-0">Due: {currency} {selectedCustomerData.outstandingDue.toLocaleString()}</Badge>
-                      )}
                     </div>
                   )}
                 </div>
@@ -4723,12 +4720,6 @@ const WaiterPanel = () => {
                   <p className="text-[10px] text-muted-foreground font-medium">Avg Bill</p>
                 </Card>
               </div>
-              {customerHistory.outstandingDue > 0 && (
-                <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-2.5 flex justify-between items-center">
-                  <span className="text-sm font-medium text-destructive">Outstanding Due</span>
-                  <span className="font-bold text-destructive">{currency} {customerHistory.outstandingDue.toLocaleString()}</span>
-                </div>
-              )}
               {customerHistory.topItems.length > 0 && (
                 <div>
                   <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Favorite Items</p>

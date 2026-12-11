@@ -189,6 +189,8 @@ const LONG_TTL_PATTERNS = [
 ];
 
 function getCacheTTL(endpoint: string): number {
+  // One customer's notes, follow-ups, bookings and profile are edited by several staff at once: always fetch fresh.
+  if (endpoint.startsWith('/crm/customers/') || /^\/customers\/[^/?]+$/.test(endpoint)) return 0;
   if (LONG_TTL_PATTERNS.some(p => endpoint.startsWith(p) && !endpoint.includes('stock'))) {
     return 300_000; // 5 minutes for reference data
   }
@@ -222,6 +224,8 @@ const MUTATION_DEPENDENCIES: Record<string, string[]> = {
   '/orders': ['/warehouses', '/inventory', '/payments', '/crm'],
   // The CRM groups follow the customer list and the branch's group rules (Settings → CRM).
   '/customers': ['/crm'],
+  // Tags and offers consent are saved through /crm but read back through /customers (the profile and the list).
+  '/crm': ['/customers'],
   '/settings': ['/crm', '/customers'],
   // Expenses have no socket event at all (grep confirms — unlike orders/purchases/cancellation
   // requests), so the Dashboard's Net Profit + Expenses Breakdown sections would otherwise show a

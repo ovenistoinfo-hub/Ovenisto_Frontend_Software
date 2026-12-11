@@ -2,6 +2,9 @@ import { useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useData } from "@/contexts/DataContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { CustomerCrmTabs, CustomerTagsConsent } from "@/components/crm/CustomerCrmPanel";
+import { FollowUpDialog } from "@/components/crm/FollowUpDialog";
 import { customerService } from "@/services/customer.service";
 import { orderService, type OrderRecord } from "@/services/order.service";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, ShoppingCart, DollarSign, TrendingUp, CreditCard, Pencil, User, Loader2, Heart } from "lucide-react";
+import { ArrowLeft, Plus, ShoppingCart, DollarSign, TrendingUp, Pencil, User, Loader2, Heart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { formatPakistaniPhone } from "@/lib/utils";
@@ -29,6 +32,9 @@ const statusColor: Record<string, string> = {
 const CustomerDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { settings } = useData();
+  const { hasPermission } = useAuth();
+  const canUseCrm = hasPermission("crm");
+  const [followUpFor, setFollowUpFor] = useState<{ id: string; name: string } | null>(null);
   const queryClient = useQueryClient();
   const currency = settings.currency || "Rs.";
 
@@ -39,6 +45,7 @@ const CustomerDetail = () => {
   const { data: customer, isLoading, isError } = useQuery({
     queryKey: ["customer", id],
     queryFn: () => customerService.getCustomer(id!),
+    staleTime: 0, // tags and offers consent can be changed by another staff member
     enabled: !!id,
   });
 
@@ -139,11 +146,6 @@ const CustomerDetail = () => {
     ? customerOrders.reduce((sum, o) => sum + (o.status !== "cancelled" && !isUncollectedCOD(o) ? Number(o.total || 0) : 0), 0)
     : Number(customer.totalSpent || 0);
   const avgOrderVal = totalOrdersCount > 0 ? Math.round(totalSpentVal / totalOrdersCount) : 0;
-  const outstandingDueVal = customerOrders.length > 0
-    ? customerOrders
-        .filter(o => o.status !== "cancelled" && (!o.paymentMethod || o.paymentMethod === "Pending" || o.paymentMethod === "Unpaid" || isUncollectedCOD(o)))
-        .reduce((sum, o) => sum + Number(o.total || 0), 0)
-    : Number(customer.outstandingDue || 0);
   const lastOrderDate = customerOrders.length > 0
     ? (customerOrders[0].createdAt ? new Date(customerOrders[0].createdAt).toLocaleDateString() : customerOrders[0].date || "—")
     : (customer.lastOrder || "—");
@@ -158,7 +160,7 @@ const CustomerDetail = () => {
           icon={<User className="h-5 w-5" />}
           title={customer.name}
           subtitle="Customer profile and history"
-          actions={<><SegmentBadge segment={customer.segment} className="text-xs px-2.5 py-0.5" /><Button variant="outline" size="sm" onClick={openEdit}><Pencil className="h-3 w-3 mr-1" />Edit</Button></>}
+          actions={<><SegmentBadge segment={customer.segment} className="text-xs px-2.5 py-0.5" />{canUseCrm && <Button variant="outline" size="sm" onClick={() => setFollowUpFor({ id: customer.id, name: customer.name })}><Plus className="h-3 w-3 mr-1" />Add follow-up</Button>}<Button variant="outline" size="sm" onClick={openEdit}><Pencil className="h-3 w-3 mr-1" />Edit</Button></>}
         />
       </div>
 
@@ -175,6 +177,8 @@ const CustomerDetail = () => {
           </div>
         </CardContent>
       </Card>
+
+      {canUseCrm && <CustomerTagsConsent customerId={customer.id} tags={customer.tags ?? []} marketingConsent={customer.marketingConsent ?? false} />}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="shadow-sm"><CardContent className="p-5"><div className="flex items-center gap-4"><div className="h-11 w-11 rounded-xl bg-info/10 flex items-center justify-center shrink-0"><ShoppingCart className="h-5 w-5 text-info" /></div><div><p className="text-sm text-muted-foreground">Total Orders</p><p className="text-2xl font-bold tracking-tight">{totalOrdersCount}</p></div></div></CardContent></Card>
@@ -247,6 +251,9 @@ const CustomerDetail = () => {
           )}
         </CardContent>
       </Card>
+
+      {canUseCrm && <CustomerCrmTabs customerId={customer.id} onAddFollowUp={() => setFollowUpFor({ id: customer.id, name: customer.name })} />}
+      <FollowUpDialog customer={followUpFor} onClose={() => setFollowUpFor(null)} />
 
       <Dialog open={showEdit} onOpenChange={setShowEdit}>
         <DialogContent>

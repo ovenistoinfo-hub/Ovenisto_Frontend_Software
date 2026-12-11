@@ -1,14 +1,17 @@
 import { useMemo, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChevronRight, HeartHandshake, Phone, Users } from "lucide-react";
+import { Check, ChevronRight, HeartHandshake, Phone, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useData } from "@/contexts/DataContext";
 import { useOutletFilter } from "@/hooks/useOutletFilter";
 import { useOrderEvents } from "@/hooks/use-order-events";
 import { useVisiblePolling } from "@/hooks/use-visible-polling";
-import { crmService, type CrmOverview } from "@/services/crm.service";
+import { crmService, type CallRow, type CrmOverview } from "@/services/crm.service";
+import { FollowUpDialog } from "@/components/crm/FollowUpDialog";
+import { formatDateLabel } from "@/components/ui/date-picker";
+import { toast } from "sonner";
 import { OutletFilterSelect } from "@/components/OutletFilterSelect";
 import { SEGMENT_META, SEGMENT_ORDER, SegmentBadge, type Segment } from "@/components/crm/SegmentBadge";
 import { PageHeader } from "@/components/ui/page-header";
@@ -36,6 +39,17 @@ function presetRange(p: Exclude<Preset, "Custom">): { from: string; to: string }
     return { from: toYmd(from), to: toYmd(now) };
   }
   return { from: toYmd(new Date(now.getFullYear(), now.getMonth(), 1)), to: toYmd(now) };
+}
+
+/** "Today", "Tomorrow", or the date; an earlier day reads "Overdue". */
+function dueLabel(dueDate: string): string {
+  const now = new Date();
+  const today = toYmd(now);
+  const tomorrow = toYmd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  if (dueDate < today) return `Overdue, ${formatDateLabel(dueDate)}`;
+  if (dueDate === today) return "Today";
+  if (dueDate === tomorrow) return "Tomorrow";
+  return formatDateLabel(dueDate);
 }
 
 /** Tiny trend line for a group tile. */
@@ -79,6 +93,13 @@ const CRM = () => {
   const currency = settings.currency || "Rs.";
   const money = (n: number) => `${currency} ${Math.round(n).toLocaleString()}`;
 
+  const [followUpFor, setFollowUpFor] = useState<{ id: string; name: string } | null>(null);
+  const markDone = useMutation({
+    mutationFn: (followUpId: string) => crmService.setFollowUpStatus(followUpId, "done"),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["crm-overview"] }); queryClient.invalidateQueries({ queryKey: ["crm-follow-ups"] }); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not mark it done"),
+  });
+
   const [preset, setPreset] = useState<Preset>("This Month");
   const [range, setRange] = useState(() => presetRange("This Month"));
   const choosePreset = (p: Exclude<Preset, "Custom">) => { setPreset(p); setRange(presetRange(p)); };
@@ -107,6 +128,7 @@ const CRM = () => {
 
   return (
     <div className="space-y-6">
+      <FollowUpDialog customer={followUpFor} onClose={() => setFollowUpFor(null)} />
       <PageHeader
         icon={<HeartHandshake className="h-5 w-5" />}
         title="CRM"
@@ -162,7 +184,7 @@ const CRM = () => {
       <Card className="shadow-sm">
         <CardHeader className="pb-3">
           <CardTitle>Who to call</CardTitle>
-          <p className="text-xs text-muted-foreground">At risk and Lost customers who spent the most in all, biggest first.</p>
+          <p className="text-xs text-muted-foreground">Planned calls first, then At risk and Lost customers who spent the most.</p>
         </CardHeader>
         <CardContent className="overflow-x-auto">
           {isLoading || !data ? (
@@ -181,21 +203,32 @@ const CRM = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.whoToCall.map((r) => (
-                  <TableRow key={r.customerId} className="cursor-pointer" onClick={() => navigate(`/customers/${r.customerId}`)}>
+                {data.whoToCall.map((r: CallRow) => (
+                  <TableRow key={r.followUp?.id ?? r.customerId} className="cursor-pointer" onClick={() => navigate(`/customers/${r.customerId}`)}>
                     <TableCell>
                       <p className="font-medium">{r.name}</p>
-                      <p className="text-xs text-muted-foreground">{formatPakistaniPhone(r.phone) || "No phone"}</p>
+                      <p className="text-xs text-muted-foreground">{r.followUp ? r.followUp.reason : formatPakistaniPhone(r.phone) || "No phone"}</p>
+                      {r.followUp && <p className="text-xs text-muted-foreground">{formatPakistaniPhone(r.phone) || "No phone"}</p>}
                     </TableCell>
                     <TableCell><SegmentBadge segment={r.segment} /></TableCell>
-                    <TableCell className="text-right tabular-nums">{r.daysQuiet} days</TableCell>
+                    <TableCell className="text-right tabular-nums">{r.daysQuiet === null ? "—" : `${r.daysQuiet} days`}</TableCell>
                     <TableCell className="text-right tabular-nums">{money(r.totalSpent)}</TableCell>
-                    <TableCell className="text-right">
-                      {r.phone && (
-                        <Button variant="outline" size="sm" asChild onClick={(e) => e.stopPropagation()}>
-                          <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}><Phone className="h-3 w-3 mr-1.5" />Call</a>
-                        </Button>
-                      )}
+                    <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-1.5">
+                        {r.followUp ? (
+                          <>
+                            <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap", r.followUp.overdue ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-border bg-muted text-muted-foreground")}>{dueLabel(r.followUp.dueDate)}</span>
+                            <Button variant="outline" size="sm" disabled={markDone.isPending} onClick={() => markDone.mutate(r.followUp!.id)}><Check className="h-3 w-3 mr-1" />Done</Button>
+                          </>
+                        ) : (
+                          <Button variant="outline" size="sm" onClick={() => setFollowUpFor({ id: r.customerId, name: r.name })}>Follow up</Button>
+                        )}
+                        {r.phone && (
+                          <Button variant="outline" size="sm" asChild>
+                            <a href={`tel:${r.phone.replace(/[^d+]/g, "")}`} aria-label={`Call ${r.name}`}><Phone className="h-3 w-3" /></a>
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

@@ -3155,9 +3155,6 @@ const POS = () => {
                 {(selectedCustomerData as any).customerType === "vip" && (
                   <Badge variant="secondary" className="text-[9px] bg-warning/10 text-warning gap-0.5 shrink-0"><Crown className="h-2.5 w-2.5" />VIP</Badge>
                 )}
-                {(selectedCustomerData as any).outstandingDue > 0 && (
-                  <Badge variant="secondary" className="text-[9px] bg-destructive/10 text-destructive shrink-0">Due: {effectiveSettings.currency} {selectedCustomerData.outstandingDue.toLocaleString()}</Badge>
-                )}
               </div>
             )}
           </div>
@@ -6020,12 +6017,6 @@ const POS = () => {
                   <p className="text-[10px] text-muted-foreground">Avg Bill</p>
                 </Card>
               </div>
-              {customerHistory.outstandingDue > 0 && (
-                <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-2.5 flex justify-between items-center">
-                  <span className="text-sm font-medium text-destructive">Outstanding Due</span>
-                  <span className="font-bold text-destructive">{effectiveSettings.currency} {customerHistory.outstandingDue.toLocaleString()}</span>
-                </div>
-              )}
               {customerHistory.topItems.length > 0 && (
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Favorite Items</p>

@@ -16,6 +16,9 @@ export interface CustomerRecord {
   createdAt: string;
   /** Computed group, or null when the customer has no completed order yet (list and detail endpoints only). */
   segment?: Segment | null;
+  /** Staff labels and whether the customer said yes to offers (CRM). */
+  tags?: string[];
+  marketingConsent?: boolean;
 }
 
 export interface CreateCustomerInput {
