@@ -2,6 +2,8 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from "react"
 import type { OrderItem, Order, OrderType, CustomerType, OrderModificationLog } from "@/data/mock-data";
 import { orderService, type OrderRecord, type OrderCouponPreview } from "@/services/order.service";
 import { isOnline, useIsOnline } from "@/lib/connectivity";
+import { loyaltyService } from "@/services/loyalty.service";
+import { maxRedeemablePoints, rupeesForPoints } from "@/lib/loyalty";
 import { cancellationRequestService, type CancellationRequestRecord } from "@/services/cancellationRequest.service";
 import { menuService, type RecipeIngredient } from "@/services/menu.service";
 import { calculateFoodAvailability, isFullyOutOfStock, DEFAULT_LOW_STOCK_ALERT } from "@/utils/foodAvailability";
@@ -551,6 +553,7 @@ const POS = () => {
 
   // Discounts
   const [orderDiscount, setOrderDiscount] = useState(0);
+  const [redeemPoints, setRedeemPoints] = useState(0);
 
   // Order-level deal (Promo Code / Minimum Spend). createOrder resolves one of
   // these server-side on EVERY order, whether POS asks for it or not — so POS
@@ -2129,7 +2132,24 @@ const POS = () => {
 
   const itemsSubtotal = Math.round(cart.reduce((s, c) => s + (c.price * c.qty) - (c.discount || 0), 0));
   const dealDiscount = Math.round(dealPreview?.amount ?? 0);
-  const subtotal = Math.max(0, Math.round(itemsSubtotal - orderDiscount - dealDiscount));
+  // Loyalty points: one more discount on the food. Only on a NEW order for a known customer, with no line
+  // deal in the cart (one discount per order); the server re-checks every figure.
+  const cartHasLineDeal = cart.some((c) => !!c.dealId);
+  const { data: loyalty } = useQuery({
+    queryKey: ["loyalty-customer", selectedCustomer],
+    queryFn: () => loyaltyService.getCustomer(selectedCustomer),
+    enabled: !!selectedCustomer && !loadedOrderId && isOnline(),
+    staleTime: 0,
+    retry: false,
+  });
+  const pointsEligible = !!loyalty?.enabled && !loadedOrderId && !cartHasLineDeal && isOnline(); // points need the server, so never queued offline
+  const maxPoints = pointsEligible && loyalty
+    ? maxRedeemablePoints(loyalty.availablePoints, Math.max(0, itemsSubtotal - orderDiscount - dealDiscount), loyalty)
+    : 0;
+  const usedPoints = pointsEligible ? Math.min(redeemPoints, maxPoints) : 0;
+  const pointsDiscount = loyalty && usedPoints > 0 ? rupeesForPoints(usedPoints, loyalty.redeemRupeesPer100) : 0;
+  useEffect(() => { setRedeemPoints(0); }, [selectedCustomer, loadedOrderId]);
+  const subtotal = Math.max(0, Math.round(itemsSubtotal - orderDiscount - dealDiscount - pointsDiscount));
   const tax = Math.round(subtotal * taxRate);
   const total = Math.round(subtotal + tax);
   const netPayable = Math.max(0, Math.round(total - loadedAdvancePayment));
@@ -2511,6 +2531,8 @@ const POS = () => {
         // A booking paid off here: the server puts its tracked advance on this order, so Cash Hub
         // credits this cashier only with what they collect now.
         ...(loadedReservationId && !loadedOrderId ? { reservationId: loadedReservationId } : {}),
+        // Loyalty points spent: the server takes them off the balance and adds the rupees to the order discount.
+        ...(usedPoints > 0 && !loadedOrderId ? { redeemPoints: usedPoints } : {}),
       };
 
       if (loadedOrderId) {
@@ -2626,7 +2648,7 @@ const POS = () => {
       staffName: selectedStaff,
       items: slipItems,
       subtotal: itemsSubtotal,
-      discount: orderDiscount + dealDiscount,
+      discount: orderDiscount + dealDiscount + pointsDiscount,
       tax,
       total,
       advancePayment: finalAdvancePayment || undefined,
@@ -2658,6 +2680,7 @@ const POS = () => {
     if (!selectedCustomer) { toast.error("Select a customer for future sale"); return; }
     if (!futureScheduledDate) { toast.error("Select a scheduled date"); return; }
     if (!futureScheduledTime) { toast.error("Select a scheduled time"); return; }
+    if (usedPoints > 0) { toast.error("Remove the loyalty points to schedule a future sale"); return; }
 
     try {
       const created = await orderService.createOrder({
@@ -3531,6 +3554,32 @@ const POS = () => {
             {dealPreviewUnavailableOffline && (
               <div className="text-[11px] text-muted-foreground italic">
                 Promo/Min-Spend discount unavailable offline
+              </div>
+            )}
+            {pointsDiscount > 0 && (
+              <div className="flex justify-between text-xs text-success font-medium">
+                <span className="flex items-center gap-1 min-w-0"><Coins className="h-3 w-3 shrink-0" />{usedPoints.toLocaleString()} points</span>
+                <span className="font-mono shrink-0">-Rs. {pointsDiscount.toLocaleString()}</span>
+              </div>
+            )}
+            {loyalty?.enabled && selectedCustomer && !loadedOrderId && (
+              <div className="rounded-lg border border-border/70 bg-muted/20 px-2.5 py-2 text-xs space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">{loyalty.tier}</span>
+                  <span className="text-muted-foreground">{loyalty.availablePoints.toLocaleString()} points</span>
+                </div>
+                {cartHasLineDeal ? (
+                  <p className="text-muted-foreground">Points cannot be used on an order that has a deal.</p>
+                ) : maxPoints > 0 ? (
+                  <div className="flex items-center gap-1.5">
+                    <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label="Use 100 fewer points" disabled={usedPoints <= 0} onClick={() => setRedeemPoints(Math.max(0, usedPoints - 100))}><Minus className="h-3.5 w-3.5" /></Button>
+                    <span className="min-w-0 flex-1 text-center font-medium">{usedPoints > 0 ? `Using ${usedPoints.toLocaleString()} (-Rs. ${pointsDiscount.toLocaleString()})` : "Use points"}</span>
+                    <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label="Use 100 more points" disabled={usedPoints >= maxPoints} onClick={() => setRedeemPoints(Math.min(maxPoints, usedPoints + 100))}><Plus className="h-3.5 w-3.5" /></Button>
+                    <Button type="button" variant="outline" size="sm" className="h-8" disabled={usedPoints >= maxPoints} onClick={() => setRedeemPoints(maxPoints)}>Max</Button>
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground">{loyalty.nextTier ? `${loyalty.nextTier.pointsToGo.toLocaleString()} more points to ${loyalty.nextTier.name}. ` : ""}Points can be used from {loyalty.minRedeemPoints}.</p>
+                )}
               </div>
             )}
             <div className="flex justify-between text-xs text-muted-foreground">
@@ -4492,6 +4541,12 @@ const POS = () => {
                     <span className="font-mono tabular-nums">-Rs. {dealDiscount.toLocaleString()}</span>
                   </div>
                 )}
+                {pointsDiscount > 0 && (
+                  <div className="flex justify-between text-success font-medium text-[11px]">
+                    <span className="flex items-center gap-1"><Coins className="h-3 w-3" />{usedPoints.toLocaleString()} points</span>
+                    <span className="font-mono tabular-nums">-Rs. {pointsDiscount.toLocaleString()}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-muted-foreground text-[11px]">
                   <span>Tax ({Math.round(taxRate * 100)}%)</span>
                   <span className="font-mono tabular-nums">Rs. {tax.toLocaleString()}</span>
@@ -4810,6 +4865,7 @@ const POS = () => {
               <div className="flex justify-between"><span>Subtotal</span><span>Rs. {itemsSubtotal.toLocaleString()}</span></div>
               {orderDiscount > 0 && <div className="flex justify-between"><span>Discount</span><span className="text-destructive">-Rs. {orderDiscount.toLocaleString()}</span></div>}
               {dealDiscount > 0 && dealPreview && <div className="flex justify-between"><span className="truncate pr-2">{dealPreview.code ? `${dealPreview.dealName} (${dealPreview.code})` : dealPreview.dealName}</span><span className="text-success shrink-0">-Rs. {dealDiscount.toLocaleString()}</span></div>}
+              {pointsDiscount > 0 && <div className="flex justify-between"><span>{usedPoints.toLocaleString()} points</span><span className="text-success shrink-0">-Rs. {pointsDiscount.toLocaleString()}</span></div>}
               <div className="flex justify-between"><span>Tax</span><span>Rs. {tax.toLocaleString()}</span></div>
               <Separator />
               <div className="flex justify-between font-bold text-sm"><span>Gross Total</span><span>Rs. {total.toLocaleString()}</span></div>
@@ -4841,7 +4897,7 @@ const POS = () => {
               // The PDF has one discount line, so the manual discount and the
               // order-level deal are summed into it — same as what the server
               // stores on order.discount.
-              subtotal: itemsSubtotal, discount: orderDiscount + dealDiscount, tax, total, advancePayment: loadedAdvancePayment || undefined,
+              subtotal: itemsSubtotal, discount: orderDiscount + dealDiscount + pointsDiscount, tax, total, advancePayment: loadedAdvancePayment || undefined,
             })}><Download className="h-4 w-4 mr-1" />PDF</Button>
             <Button className="gradient-primary text-primary-foreground" onClick={() => window.print()}><Printer className="h-4 w-4 mr-1" />Print</Button>
           </DialogFooter>
@@ -6098,6 +6154,7 @@ const POS = () => {
               <div className="flex justify-between"><span>Subtotal</span><span>{effectiveSettings.currency} {itemsSubtotal.toLocaleString()}</span></div>
               {orderDiscount > 0 && <div className="flex justify-between"><span>Discount</span><span className="text-destructive">-{effectiveSettings.currency} {orderDiscount.toLocaleString()}</span></div>}
               {dealDiscount > 0 && dealPreview && <div className="flex justify-between"><span className="truncate pr-2">{dealPreview.code ? `${dealPreview.dealName} (${dealPreview.code})` : dealPreview.dealName}</span><span className="text-success shrink-0">-{effectiveSettings.currency} {dealDiscount.toLocaleString()}</span></div>}
+              {pointsDiscount > 0 && <div className="flex justify-between"><span>{usedPoints.toLocaleString()} points</span><span className="text-success shrink-0">-{effectiveSettings.currency} {pointsDiscount.toLocaleString()}</span></div>}
               <div className="flex justify-between"><span>Tax ({Math.round(taxRate * 100)}%)</span><span>{effectiveSettings.currency} {tax.toLocaleString()}</span></div>
               <Separator />
               <div className="flex justify-between font-bold text-sm"><span>Gross Estimated Total</span><span>{effectiveSettings.currency} {total.toLocaleString()}</span></div>
