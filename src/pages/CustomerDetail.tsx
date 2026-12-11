@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { formatPakistaniPhone } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
 import { SegmentBadge } from "@/components/crm/SegmentBadge";
+import { TierChip } from "@/components/crm/TierChip";
 
 const statusColor: Record<string, string> = {
   completed: "bg-success/10 text-success",
@@ -160,7 +161,7 @@ const CustomerDetail = () => {
           icon={<User className="h-5 w-5" />}
           title={customer.name}
           subtitle="Customer profile and history"
-          actions={<><SegmentBadge segment={customer.segment} className="text-xs px-2.5 py-0.5" />{canUseCrm && <Button variant="outline" size="sm" onClick={() => setFollowUpFor({ id: customer.id, name: customer.name })}><Plus className="h-3 w-3 mr-1" />Add follow-up</Button>}<Button variant="outline" size="sm" onClick={openEdit}><Pencil className="h-3 w-3 mr-1" />Edit</Button></>}
+          actions={<><SegmentBadge segment={customer.segment} className="text-xs px-2.5 py-0.5" /><TierChip loyalty={customer.loyalty} />{canUseCrm && <Button variant="outline" size="sm" onClick={() => setFollowUpFor({ id: customer.id, name: customer.name })}><Plus className="h-3 w-3 mr-1" />Add follow-up</Button>}<Button variant="outline" size="sm" onClick={openEdit}><Pencil className="h-3 w-3 mr-1" />Edit</Button></>}
         />
       </div>
 

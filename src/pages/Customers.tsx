@@ -14,6 +14,7 @@ import { Search, Eye, Plus, Users, Trash2, Loader2, Info, Download } from "lucid
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SEGMENT_META, SEGMENT_ORDER, SegmentBadge, type Segment } from "@/components/crm/SegmentBadge";
+import { TierChip } from "@/components/crm/TierChip";
 import { PageHeader } from "@/components/ui/page-header";
 import { toast } from "sonner";
 import { formatPakistaniPhone } from "@/lib/utils";
@@ -307,7 +308,7 @@ const Customers = () => {
                         <TableRow key={c.id} className="hover:bg-muted/30 transition-colors">
                           <TableCell>{(page - 1) * PAGE_SIZE + i + 1}</TableCell>
                           <TableCell className="font-medium">{c.name}</TableCell>
-                          <TableCell><SegmentBadge segment={c.segment} /></TableCell>
+                          <TableCell><div className="flex flex-wrap items-center gap-1"><SegmentBadge segment={c.segment} /><TierChip loyalty={c.loyalty} showPoints={false} /></div></TableCell>
                           <TableCell>{formatPakistaniPhone(c.phone)}</TableCell>
                           <TableCell className="text-muted-foreground">{c.email}</TableCell>
                           <TableCell>{totalOrdersCount}</TableCell>

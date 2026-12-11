@@ -16,6 +16,8 @@ export interface CustomerRecord {
   createdAt: string;
   /** Computed group, or null when the customer has no completed order yet (list and detail endpoints only). */
   segment?: Segment | null;
+  /** Loyalty tier and points, when the branch has points on and the customer has earned any. */
+  loyalty?: { tier: string; points: number } | null;
   /** Staff labels and whether the customer said yes to offers (CRM). */
   tags?: string[];
   marketingConsent?: boolean;

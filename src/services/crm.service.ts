@@ -57,6 +57,13 @@ export interface CrmOverview {
     delta: GroupCounts;
   };
   whoToCall: CallRow[];
+  /** Null when the branch has loyalty points off. */
+  loyalty: {
+    tiers: { name: string; customers: number; points: number }[];
+    members: number;
+    earned: number;
+    spent: number;
+  } | null;
   report: {
     totalCustomersActive: number;
     newCustomers: number;

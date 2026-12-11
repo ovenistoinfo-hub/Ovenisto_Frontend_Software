@@ -275,6 +275,37 @@ const CRM = () => {
         </CardContent>
       </Card>
 
+      {/* Loyalty tiers: only when the branch has points on */}
+      {data?.loyalty && (
+        <Card className="shadow-sm">
+          <CardHeader className="pb-3 flex-row items-start justify-between space-y-0">
+            <div>
+              <CardTitle>Loyalty tiers</CardTitle>
+              <p className="text-xs text-muted-foreground">Members by tier, and points earned and spent in the dates above.</p>
+            </div>
+            <div className="text-right">
+              <p className="text-2xl font-semibold tabular-nums">{data.loyalty.members.toLocaleString()}</p>
+              <p className="text-xs text-muted-foreground">members</p>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <ul className="divide-y divide-border/60">
+              {data.loyalty.tiers.map((t) => (
+                <li key={t.name} className="flex items-center gap-3 py-2 text-sm">
+                  <span className="flex-1 font-medium">{t.name}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">{t.points.toLocaleString()} pts held</span>
+                  <span className="w-12 text-right font-semibold tabular-nums">{t.customers.toLocaleString()}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg border border-border/70 p-3"><p className="text-xs text-muted-foreground">Points earned</p><p className="text-xl font-semibold tabular-nums">{data.loyalty.earned.toLocaleString()}</p></div>
+              <div className="rounded-lg border border-border/70 p-3"><p className="text-xs text-muted-foreground">Points spent</p><p className="text-xl font-semibold tabular-nums">{data.loyalty.spent.toLocaleString()}</p></div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Customer report */}
       <Card className="shadow-sm">
         <CardHeader className="pb-3 space-y-3">
