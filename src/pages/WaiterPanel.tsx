@@ -2805,9 +2805,15 @@ const WaiterPanel = () => {
                 )}
               </div>
             )}
+            {cartTotal > 0 && taxRate > 0 && (
+              <div className="flex justify-between items-center text-xs text-muted-foreground">
+                <span>Tax ({taxRate}%)</span>
+                <span className="font-mono">{currency} {Math.round(Math.max(0, cartTotal - dealDiscount - pointsDiscount) * (taxRate / 100)).toLocaleString()}</span>
+              </div>
+            )}
             <div className="flex justify-between items-center text-xs">
               <span className="text-muted-foreground font-semibold">Total Amount</span>
-              <span className="text-base font-semibold text-primary font-mono">{currency} {Math.round(Math.max(0, cartTotal - dealDiscount - pointsDiscount)).toLocaleString()}</span>
+              <span className="text-base font-semibold text-primary font-mono">{currency} {(() => { const base = Math.max(0, cartTotal - dealDiscount - pointsDiscount); return (base + Math.round(base * (taxRate / 100))).toLocaleString(); })()}</span>
             </div>
             <Button
               onClick={handlePlaceOrderClick}
