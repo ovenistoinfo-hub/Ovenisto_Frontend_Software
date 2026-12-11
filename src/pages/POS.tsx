@@ -2222,12 +2222,12 @@ const POS = () => {
     let cancelled = false;
     const timer = setTimeout(() => {
       orderService
-        .validateCoupon({ subtotal: itemsSubtotal, orderType })
+        .validateCoupon({ subtotal: itemsSubtotal, orderType, customerId: selectedCustomer || undefined })
         .then((res) => { if (!cancelled) setDealPreview(res); })
         .catch(() => { if (!cancelled) setDealPreview(null); });
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [itemsSubtotal, orderType, cart]);
+  }, [itemsSubtotal, orderType, cart, selectedCustomer]);
   const dealPreviewUnavailableOffline = !useIsOnline() && itemsSubtotal > 0 && !cart.some((c) => !!c.dealId);
 
   const entriesTotal = Math.round(paymentEntries.reduce((s, e) => s + e.amount, 0));

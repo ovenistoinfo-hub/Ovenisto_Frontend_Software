@@ -39,6 +39,8 @@ import { useSelfMutationGuard } from "@/hooks/use-self-mutation-guard";
 import { getSocket } from "@/lib/socket";
 import { orderService, type OrderRecord, type OrderCouponPreview } from "@/services/order.service";
 import { isOnline, useIsOnline } from "@/lib/connectivity";
+import { loyaltyService } from "@/services/loyalty.service";
+import { maxRedeemablePoints, rupeesForPoints } from "@/lib/loyalty";
 import { menuService, type MenuItemRecord, type CategoryRecord, type ModifierRecord, type MenuItemVariant } from "@/services/menu.service";
 import { tableService, type TableRecord } from "@/services/table.service";
 import { reservationService, type Reservation } from "@/services/reservation.service";
@@ -786,13 +788,32 @@ const WaiterPanel = () => {
     let cancelled = false;
     const timer = setTimeout(() => {
       orderService
-        .validateCoupon({ subtotal: cartTotal, orderType: "Dine In" })
+        .validateCoupon({ subtotal: cartTotal, orderType: "Dine In", customerId: selectedCustomerId || undefined })
         .then((res) => { if (!cancelled) setDealPreview(res); })
         .catch(() => { if (!cancelled) setDealPreview(null); });
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [cartTotal, cartItems]);
+  }, [cartTotal, cartItems, selectedCustomerId]);
   const dealPreviewUnavailableOffline = !useIsOnline() && cartTotal > 0 && !cartItems.some((c) => !!c.dealId);
+
+  // Loyalty points: one more discount on the food, spent when the order is placed. Needs a known customer,
+  // no line deal in the cart (one discount per order) and the server (never queued offline). The server re-checks.
+  const [redeemPoints, setRedeemPoints] = useState(0);
+  const cartHasLineDeal = cartItems.some((c) => !!c.dealId);
+  const { data: loyalty } = useQuery({
+    queryKey: ["loyalty-customer", selectedCustomerId],
+    queryFn: () => loyaltyService.getCustomer(selectedCustomerId),
+    enabled: !!selectedCustomerId && isOnline(),
+    staleTime: 0,
+    retry: false,
+  });
+  const pointsEligible = !!loyalty?.enabled && !cartHasLineDeal && isOnline();
+  const maxPoints = pointsEligible && loyalty
+    ? maxRedeemablePoints(loyalty.availablePoints, Math.max(0, cartTotal - dealDiscount), loyalty)
+    : 0;
+  const usedPoints = pointsEligible ? Math.min(redeemPoints, maxPoints) : 0;
+  const pointsDiscount = loyalty && usedPoints > 0 ? rupeesForPoints(usedPoints, loyalty.redeemRupeesPer100) : 0;
+  useEffect(() => { setRedeemPoints(0); }, [selectedCustomerId, cartItems.length === 0]);
   // The earliest order's timestamp for the seating timer in the sidebar
   const oldest = activeTableOrders.length > 0
     ? activeTableOrders[activeTableOrders.length - 1].createdAt
@@ -1602,7 +1623,7 @@ const WaiterPanel = () => {
     // keeps whatever `tax` we send while re-deriving the discount itself — so
     // these three must be computed off the same discounted base the backend
     // will use, or the saved total won't match the one the waiter just quoted.
-    const taxable  = Math.max(0, subtotal - dealDiscount);
+    const taxable  = Math.max(0, subtotal - dealDiscount - pointsDiscount);
     const tax      = Math.round(taxable * (taxRate / 100));
     const total    = taxable + tax;
     try {
@@ -1615,8 +1636,10 @@ const WaiterPanel = () => {
       const created = await orderService.createOrder({
         type: "Dine In",
         tableNumber: selectedTableNum,
+        customerId: selectedCustomerId || undefined,
         customerName: selectedCustomerData?.name || "Walk-in",
         phone: selectedCustomerData?.phone || undefined,
+        ...(usedPoints > 0 ? { redeemPoints: usedPoints } : {}),
         subtotal, discount: 0, tax, total,
         advancePayment: currentAdvancePayment > 0 ? currentAdvancePayment : undefined,
         paymentMethod: "Pending",
@@ -1658,7 +1681,7 @@ const WaiterPanel = () => {
             name: i.name, qty: i.qty, price: i.price, discount: i.discount || 0,
             modifiers: i.modifiers ?? [], dealName: i.dealName || null,
           })),
-          subtotal, discount: 0, tax, total,
+          subtotal, discount: dealDiscount + pointsDiscount, tax, total,
           advancePayment: currentAdvancePayment > 0 ? currentAdvancePayment : undefined,
           netPayable: Math.max(0, total - currentAdvancePayment),
           paymentMethod: "Pending",
@@ -2756,9 +2779,35 @@ const WaiterPanel = () => {
                 Promo/Min-Spend discount unavailable offline
               </div>
             )}
+            {pointsDiscount > 0 && (
+              <div className="flex justify-between items-center text-xs text-success font-semibold">
+                <span className="flex items-center gap-1 min-w-0"><Coins className="h-3 w-3 shrink-0" />{usedPoints.toLocaleString()} points</span>
+                <span className="font-mono shrink-0">-{currency} {pointsDiscount.toLocaleString()}</span>
+              </div>
+            )}
+            {loyalty?.enabled && selectedCustomerId && (
+              <div className="rounded-lg border border-border/70 bg-muted/20 px-2.5 py-2 text-xs space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">{loyalty.tier}</span>
+                  <span className="text-muted-foreground">{loyalty.availablePoints.toLocaleString()} points</span>
+                </div>
+                {cartHasLineDeal ? (
+                  <p className="text-muted-foreground">Points cannot be used on an order that has a deal.</p>
+                ) : maxPoints > 0 ? (
+                  <div className="flex items-center gap-1.5">
+                    <Button type="button" variant="outline" size="icon" className="h-10 w-10" aria-label="Use 100 fewer points" disabled={usedPoints <= 0} onClick={() => setRedeemPoints(Math.max(0, usedPoints - 100))}><Minus className="h-3.5 w-3.5" /></Button>
+                    <span className="min-w-0 flex-1 text-center font-medium">{usedPoints > 0 ? `Using ${usedPoints.toLocaleString()} (-${currency} ${pointsDiscount.toLocaleString()})` : "Use points"}</span>
+                    <Button type="button" variant="outline" size="icon" className="h-10 w-10" aria-label="Use 100 more points" disabled={usedPoints >= maxPoints} onClick={() => setRedeemPoints(Math.min(maxPoints, usedPoints + 100))}><Plus className="h-3.5 w-3.5" /></Button>
+                    <Button type="button" variant="outline" size="sm" className="h-10" disabled={usedPoints >= maxPoints} onClick={() => setRedeemPoints(maxPoints)}>Max</Button>
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground">{loyalty.nextTier ? `${loyalty.nextTier.pointsToGo.toLocaleString()} more points to ${loyalty.nextTier.name}. ` : ""}Points can be used from {loyalty.minRedeemPoints}.</p>
+                )}
+              </div>
+            )}
             <div className="flex justify-between items-center text-xs">
               <span className="text-muted-foreground font-semibold">Total Amount</span>
-              <span className="text-base font-semibold text-primary font-mono">{currency} {Math.round(Math.max(0, cartTotal - dealDiscount)).toLocaleString()}</span>
+              <span className="text-base font-semibold text-primary font-mono">{currency} {Math.round(Math.max(0, cartTotal - dealDiscount - pointsDiscount)).toLocaleString()}</span>
             </div>
             <Button
               onClick={handlePlaceOrderClick}
