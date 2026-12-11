@@ -225,7 +225,7 @@ const CRM = () => {
                         )}
                         {r.phone && (
                           <Button variant="outline" size="sm" asChild>
-                            <a href={`tel:${r.phone.replace(/[^d+]/g, "")}`} aria-label={`Call ${r.name}`}><Phone className="h-3 w-3" /></a>
+                            <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${r.name}`}><Phone className="h-3 w-3" /></a>
                           </Button>
                         )}
                       </div>
