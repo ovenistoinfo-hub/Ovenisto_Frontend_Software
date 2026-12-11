@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Section, Field } from "@/components/settings/SettingsParts";
+import { LoyaltySettingsCard } from "@/components/settings/LoyaltySettingsCard";
 import { SegmentBadge } from "@/components/crm/SegmentBadge";
 import { settingsService } from "@/services/settings.service";
 import { DEFAULT_CRM_CONFIG, type CrmConfig } from "@/services/crm.service";
@@ -125,6 +126,8 @@ export function CrmSettingsTab() {
           </div>
         </Field>
       </Section>
+
+      <LoyaltySettingsCard />
 
       <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/95 backdrop-blur px-4 py-3 shadow-lg">
         <p className="text-sm text-muted-foreground">{dirty ? "You have unsaved changes." : "All changes saved."}</p>

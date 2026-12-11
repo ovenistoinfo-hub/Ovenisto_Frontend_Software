@@ -18,7 +18,7 @@ import {
   Tag, Plus, Trash2, ArrowLeft, Loader2, Upload, Sparkles, Package, Check, Layers,
   Calendar, CheckCircle2, Percent, Gift, ShoppingBag,
   Calculator, AlertTriangle, UtensilsCrossed, Truck, Ticket, PiggyBank, MapPin,
-  Utensils, ShoppingBasket, Bike, ListPlus,
+  Utensils, ShoppingBasket, Bike, ListPlus, Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,7 @@ import { DatePicker, formatDateLabel } from "@/components/ui/date-picker";
 import { TimePicker, formatTimeLabel } from "@/components/ui/time-picker";
 import { useAuth } from "@/contexts/AuthContext";
 import { DealOutletPicker } from "@/components/deals/DealOutletPicker";
+import { DealTierPicker } from "@/components/deals/DealTierPicker";
 import { CategoryVariantPicker, type CategoryVariantPick } from "@/components/deals/CategoryVariantPicker";
 
 /** One item in a Fixed Bundle. `categoryId` is a UI-only filter that narrows the
@@ -270,6 +271,8 @@ const DealForm = () => {
   // edit this; every other role is locked server-side to their own outlet
   // regardless of what this state holds (see handleSave).
   const [outletIds, setOutletIds] = useState<string[]>([]);
+  // Loyalty tiers allowed to use this deal — [] = everyone.
+  const [tiers, setTiers] = useState<string[]>([]);
 
   // Category bulk picker — one shared picker, opened against whichever
   // target row-list is currently active.
@@ -433,6 +436,7 @@ const DealForm = () => {
     setAvailableTakeaway(existingDeal.availableTakeaway ?? true);
     setAvailableDelivery(existingDeal.availableDelivery ?? true);
     setOutletIds(existingDeal.outletIds ?? []);
+    setTiers(existingDeal.tiers ?? []);
 
     // Set last, in the same batch as every setter above, so the baseline below
     // is taken from a form that already holds the loaded deal.
@@ -458,7 +462,7 @@ const DealForm = () => {
         validFrom, validTo, alwaysActive, activeDays,
         hasTimeRestriction, startTime, endTime,
         minSpend, orderDiscountValueMode, flatDiscountAmount, orderDiscountPercent,
-        availableDineIn, availableTakeaway, availableDelivery, outletIds,
+        availableDineIn, availableTakeaway, availableDelivery, outletIds, tiers,
       ]),
     [
       name, code, description, imageUrl, dealType, isActive,
@@ -470,7 +474,7 @@ const DealForm = () => {
       validFrom, validTo, alwaysActive, activeDays,
       hasTimeRestriction, startTime, endTime,
       minSpend, orderDiscountValueMode, flatDiscountAmount, orderDiscountPercent,
-      availableDineIn, availableTakeaway, availableDelivery, outletIds,
+      availableDineIn, availableTakeaway, availableDelivery, outletIds, tiers,
     ]
   );
 
@@ -1584,6 +1588,7 @@ const DealForm = () => {
         availableTakeaway,
         availableDelivery,
         outletIds: writableOutletIds,
+        tiers,
         validFrom,
         validTo: alwaysActive ? null : validTo || null,
         startTime: hasTimeRestriction ? startTime : null,
@@ -4068,6 +4073,19 @@ const DealForm = () => {
                 value={outletIds}
                 onChange={setOutletIds}
               />
+            </CardContent>
+          </Card>
+
+          {/* Who can use it — everyone, or only members of chosen loyalty tiers. */}
+          <Card className="shadow-xs border-border/80 overflow-hidden">
+            <CardHeader className="pb-3 border-b bg-muted/20">
+              <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <Users className="h-4 w-4 text-muted-foreground" />
+                Who can use it
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-5">
+              <DealTierPicker value={tiers} onChange={setTiers} canLoadBranchTiers={!isSuperAdmin} />
             </CardContent>
           </Card>
 

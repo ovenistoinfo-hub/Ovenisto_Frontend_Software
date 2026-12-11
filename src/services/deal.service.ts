@@ -58,6 +58,8 @@ export interface DealRecord {
   isActive: boolean;
   status: string;
   outletIds: string[];
+  /** Loyalty tier names allowed to use this deal; empty = everyone. */
+  tiers: string[];
   /** Channel-availability gates, every deal type. Default true (server-side)
    *  so an existing deal keeps working unchanged. */
   availableDineIn: boolean;
@@ -157,6 +159,7 @@ export interface DealInput {
   foodpandaPercent?: number | null;
   isActive?: boolean;
   outletIds?: string[];
+  tiers?: string[];
   availableDineIn?: boolean;
   availableTakeaway?: boolean;
   availableDelivery?: boolean;
