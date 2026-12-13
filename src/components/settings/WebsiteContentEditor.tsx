@@ -1,0 +1,225 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Image as ImageIcon, Loader2, Upload, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { Section, Field, ToggleRow } from "@/components/settings/SettingsParts";
+import { siteContentService, websiteContentService, type WebsiteContent } from "@/services/siteContent.service";
+
+// What the website shows while a box is empty, so staff see it as the placeholder and in the preview.
+const BUILT_IN = {
+  brandName: "Ovenisto",
+  kicker: "Discover the Ovenisto Experience",
+  heading1: "Taste the Flame.",
+  heading2: "Love the Flavour.",
+  text: "Freshly prepared favourites, irresistible deals and delicious moments worth sharing.",
+  primaryLabel: "Order Now",
+  secondaryLabel: "Explore Menu",
+};
+
+const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
+
+/** A dashed dropzone with a preview, Replace and Remove. */
+function ImagePick({ label, hint, value, onChange, dark }: { label: string; hint: string; value: string | null; onChange: (url: string | null) => void; dark?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const upload = async (file?: File) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      onChange(await siteContentService.uploadImage(file));
+    } catch (err) {
+      toast.error(errorText(err, "Upload failed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm font-medium">{label}</p>
+      <label className={cn("flex h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-xs text-muted-foreground hover:border-primary/50 focus-within:ring-2 focus-within:ring-ring", dark ? "bg-foreground text-background" : "bg-muted/20")}>
+        {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : value ? <img src={value} alt="" className="max-h-16 max-w-[80%] object-contain" /> : <><Upload className="h-5 w-5" />Upload</>}
+        <input type="file" accept="image/*" className="sr-only" aria-label={label} disabled={busy} onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
+      </label>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[11px] text-muted-foreground">{hint}</p>
+        {value && <button type="button" className="shrink-0 text-[11px] font-medium text-destructive hover:underline" onClick={() => onChange(null)}>Remove</button>}
+      </div>
+    </div>
+  );
+}
+
+export function WebsiteContentEditor() {
+  const { user } = useAuth();
+  const canEdit = user?.role === "Admin" || user?.role === "Super Admin";
+  const [draft, setDraft] = useState<WebsiteContent | null>(null);
+  const [saved, setSaved] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    if (!canEdit) return;
+    websiteContentService.get()
+      .then((c) => { setDraft(c); setSaved(JSON.stringify(c)); })
+      .catch(() => setFailed(true));
+  }, [canEdit]);
+
+  if (!canEdit) return <p className="py-8 text-center text-sm text-muted-foreground">Only an Admin can change the website's logo and hero.</p>;
+  if (failed) {
+    return (
+      <Alert variant="destructive">
+        <AlertTitle>Couldn't load the website content</AlertTitle>
+        <AlertDescription>Reload the page to try again.</AlertDescription>
+      </Alert>
+    );
+  }
+  if (!draft) return <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]"><Skeleton className="h-96 rounded-xl" /><Skeleton className="h-96 rounded-xl" /></div>;
+
+  const { hero } = draft;
+  const set = (patch: Partial<WebsiteContent>) => setDraft((p) => (p ? { ...p, ...patch } : p));
+  const setHero = (patch: Partial<WebsiteContent["hero"]>) => setDraft((p) => (p ? { ...p, hero: { ...p.hero, ...patch } } : p));
+  const dirty = JSON.stringify(draft) !== saved;
+
+  const addPhoto = async (file?: File) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const url = await siteContentService.uploadImage(file);
+      setDraft((p) => (p ? { ...p, hero: { ...p.hero, images: [...p.hero.images, url].slice(0, 5) } } : p));
+    } catch (err) {
+      toast.error(errorText(err, "Upload failed"));
+    } finally {
+      setUploading(false);
+    }
+  };
+  const move = (i: number, by: number) => {
+    const images = [...hero.images];
+    [images[i], images[i + by]] = [images[i + by], images[i]];
+    setHero({ images });
+  };
+
+  const publish = async () => {
+    setSaving(true);
+    try {
+      const out = await websiteContentService.save(draft);
+      setDraft(out);
+      setSaved(JSON.stringify(out));
+      toast.success("Website updated");
+    } catch (err) {
+      toast.error(errorText(err, "Couldn't publish"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const textField = (key: "kicker" | "heading1" | "heading2" | "primaryLabel" | "secondaryLabel", label: string, max: number) => (
+    <Field id={`wc-${key}`} label={label}>
+      <Input id={`wc-${key}`} maxLength={max} placeholder={BUILT_IN[key]} value={hero[key]} onChange={(e) => setHero({ [key]: e.target.value })} />
+    </Field>
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Website content</h2>
+          <p className="text-sm text-muted-foreground">Logo and home page banner, for every branch. An empty box keeps what the website already shows.</p>
+        </div>
+        {user?.role !== "Super Admin" && (
+          <Button asChild variant="outline"><Link to="/settings/website"><ArrowLeft className="mr-1.5 h-4 w-4" />Website settings</Link></Button>
+        )}
+      </div>
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="space-y-6">
+          <Section icon={ImageIcon} title="Logo" description="PNG or SVG with a clear background works best. Up to 5 MB.">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <ImagePick label="Main logo" hint="Top of every page." value={draft.logo} onChange={(logo) => set({ logo })} />
+              <ImagePick label="For dark background" hint="Footer. Empty uses the main logo." dark value={draft.logoDark} onChange={(logoDark) => set({ logoDark })} />
+              <ImagePick label="Browser tab icon" hint="Square picture." value={draft.icon} onChange={(icon) => set({ icon })} />
+            </div>
+            <Field id="wc-brand" label="Name beside the logo">
+              <Input id="wc-brand" maxLength={40} placeholder={BUILT_IN.brandName} value={draft.brandName} onChange={(e) => set({ brandName: e.target.value })} />
+            </Field>
+            <ToggleRow id="wc-show" label="Show the name beside the logo" hint="Turn off if your logo already has the name in it." checked={draft.showName} onChange={(showName) => set({ showName })} />
+          </Section>
+
+          <Section icon={ImageIcon} title="Hero" description="The big banner at the top of the home page.">
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium">Photos, shown in this order (up to 5)</p>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                {hero.images.map((src, i) => (
+                  <div key={src} className="overflow-hidden rounded-xl border border-border/70">
+                    <img src={src} alt={`Banner ${i + 1}`} className="h-24 w-full object-cover" />
+                    <div className="flex gap-1 p-1.5">
+                      <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move earlier"><ArrowLeft className="h-4 w-4" /></Button>
+                      <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={i === hero.images.length - 1} onClick={() => move(i, 1)} aria-label="Move later"><ArrowRight className="h-4 w-4" /></Button>
+                      <Button type="button" variant="ghost" size="icon" className="ml-auto h-8 w-8 text-destructive" onClick={() => setHero({ images: hero.images.filter((_, x) => x !== i) })} aria-label="Remove photo"><X className="h-4 w-4" /></Button>
+                    </div>
+                  </div>
+                ))}
+                {hero.images.length < 5 && (
+                  <label className="flex min-h-[8.5rem] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border bg-muted/20 text-xs text-muted-foreground hover:border-primary/50 focus-within:ring-2 focus-within:ring-ring">
+                    {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Upload className="h-5 w-5" />Add photo</>}
+                    <input type="file" accept="image/*" className="sr-only" aria-label="Add a banner photo" disabled={uploading} onChange={(e) => { addPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+                  </label>
+                )}
+              </div>
+              {hero.images.length === 0 && <p className="text-[11px] text-muted-foreground">No photos of your own yet. The website shows its stock photos.</p>}
+            </div>
+            {textField("kicker", "Small line on top", 60)}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {textField("heading1", "Heading, first line", 40)}
+              {textField("heading2", "Heading, second line (coloured)", 40)}
+            </div>
+            <Field id="wc-text" label="Text under the heading">
+              <Textarea id="wc-text" rows={2} maxLength={200} placeholder={BUILT_IN.text} value={hero.text} onChange={(e) => setHero({ text: e.target.value })} />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {textField("primaryLabel", "Main button", 24)}
+              {textField("secondaryLabel", "Second button", 24)}
+            </div>
+          </Section>
+        </div>
+
+        <Card className="p-3 shadow-sm">
+          <p className="text-sm font-semibold">Preview</p>
+          <p className="mb-2 text-xs text-muted-foreground">What visitors see after you publish.</p>
+          <div className="overflow-hidden rounded-xl border border-border">
+            <div className="flex items-center gap-2 bg-card px-3 py-2">
+              {draft.logo ? <img src={draft.logo} alt="" className="h-6 max-w-[90px] object-contain" /> : <span className="h-6 w-6 rounded-md bg-primary" />}
+              {draft.showName && <span className="text-sm font-bold text-primary">{draft.brandName || BUILT_IN.brandName}</span>}
+            </div>
+            <div className="relative bg-[#140c08] px-4 py-6 text-white">
+              {hero.images[0] && <img src={hero.images[0]} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />}
+              <div className="relative space-y-1.5">
+                <p className="text-[9px] font-semibold uppercase tracking-widest">{hero.kicker || BUILT_IN.kicker}</p>
+                <p className="text-2xl font-bold leading-tight">{hero.heading1 || BUILT_IN.heading1}<br /><span className="text-primary">{hero.heading2 || BUILT_IN.heading2}</span></p>
+                <p className="text-[11px] leading-relaxed">{hero.text || BUILT_IN.text}</p>
+                <div className="flex flex-wrap gap-1.5 pt-1 text-[11px] font-semibold">
+                  <span className="rounded-full bg-primary px-3 py-1 text-primary-foreground">{hero.primaryLabel || BUILT_IN.primaryLabel}</span>
+                  <span className="rounded-full border border-white px-3 py-1">{hero.secondaryLabel || BUILT_IN.secondaryLabel}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/95 px-4 py-3 shadow-lg backdrop-blur">
+        <span className={cn("text-xs font-medium", dirty ? "text-primary" : "text-muted-foreground")}>{dirty ? "Not published yet" : "Website is up to date"}</span>
+        <div className="flex gap-2">
+          <Button variant="outline" disabled={!dirty || saving} onClick={() => setDraft(JSON.parse(saved))}>Discard</Button>
+          <Button className="gradient-primary text-primary-foreground" disabled={!dirty || saving || uploading} onClick={publish}>{saving ? "Publishing…" : "Publish to website"}</Button>
+        </div>
+      </div>
+    </div>
+  );
+}

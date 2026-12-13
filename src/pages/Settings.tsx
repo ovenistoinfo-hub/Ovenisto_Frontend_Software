@@ -21,6 +21,7 @@ import { warehouseService, type WarehouseRecord, type WarehouseType } from "@/se
 import { WebsiteSettingsTab } from "@/components/settings/WebsiteSettingsTab";
 import { GeneralSettingsTab } from "@/components/settings/GeneralSettingsTab";
 import { CrmSettingsTab } from "@/components/settings/CrmSettingsTab";
+import { WebsiteContentEditor } from "@/components/settings/WebsiteContentEditor";
 import { outletService } from "@/services/outlet.service";
 
 const tabSlugMap: Record<string, string> = {
@@ -32,6 +33,7 @@ const tabSlugMap: Record<string, string> = {
 };
 const slugTabMap: Record<string, string> = {
   "": "general",
+  "website/content": "website",
   "self-order": "self-order",
   warehouses: "warehouses",
   website: "website",
@@ -192,7 +194,7 @@ const SettingsPage = () => {
 
   useEffect(() => {
     if (user?.role === "Super Admin") {
-      if (location.pathname === '/settings' || location.pathname === '/settings/' || location.pathname.startsWith('/settings/website') || location.pathname.startsWith('/settings/crm')) {
+      if (location.pathname === '/settings' || location.pathname === '/settings/' || location.pathname === '/settings/website' || location.pathname.startsWith('/settings/crm')) {
         navigate('/settings/warehouses', { replace: true });
       }
     }
@@ -206,7 +208,8 @@ const SettingsPage = () => {
 
   const handleTabChange = (newTab: string) => {
     setTab(newTab);
-    const slug = tabSlugMap[newTab] || "";
+    // Super Admin has no branch, so the only website page for them is the chain-wide content.
+    const slug = newTab === "website" && user?.role === "Super Admin" ? "website/content" : tabSlugMap[newTab] || "";
     navigate(`/settings${slug ? "/" + slug : ""}`, { replace: true });
   };
 
@@ -218,7 +221,7 @@ const SettingsPage = () => {
           <TabsList className="inline-flex w-auto min-w-full sm:w-full">
             {user?.role !== "Super Admin" && <TabsTrigger value="general">General</TabsTrigger>}
             <TabsTrigger value="warehouses">Warehouses</TabsTrigger>
-            {user?.role !== "Super Admin" && <TabsTrigger value="website">Website</TabsTrigger>}
+            <TabsTrigger value="website">Website</TabsTrigger>
             {user?.role !== "Super Admin" && <TabsTrigger value="crm">CRM</TabsTrigger>}
           </TabsList>
         </div>
@@ -230,7 +233,9 @@ const SettingsPage = () => {
 
         {/* Warehouses Tab */}
         <TabsContent value="warehouses"><WarehousesTab /></TabsContent>
-        {user?.role !== "Super Admin" && <TabsContent value="website"><WebsiteSettingsTab /></TabsContent>}
+        <TabsContent value="website">
+          {pathSlug === "website/content" ? <WebsiteContentEditor /> : user?.role !== "Super Admin" && <WebsiteSettingsTab />}
+        </TabsContent>
         {user?.role !== "Super Admin" && <TabsContent value="crm"><CrmSettingsTab /></TabsContent>}
       </Tabs>
     </div>

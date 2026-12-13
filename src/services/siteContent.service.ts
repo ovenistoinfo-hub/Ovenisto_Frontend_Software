@@ -118,3 +118,25 @@ export const kitchenPostService = {
     await api.delete(`/site-content/kitchen-posts/${id}`);
   },
 };
+
+
+/** The website's logo and home hero. Chain-wide; an empty value keeps the built-in one. */
+export interface WebsiteContent {
+  brandName: string;
+  showName: boolean;
+  logo: string | null;
+  logoDark: string | null;
+  icon: string | null;
+  hero: { images: string[]; kicker: string; heading1: string; heading2: string; text: string; primaryLabel: string; secondaryLabel: string };
+}
+
+export const websiteContentService = {
+  async get(): Promise<WebsiteContent> {
+    const res = await api.get<{ success: boolean; data: WebsiteContent }>('/site-content/website');
+    return res.data;
+  },
+  async save(data: WebsiteContent): Promise<WebsiteContent> {
+    const res = await api.put<{ success: boolean; data: WebsiteContent }>('/site-content/website', data);
+    return res.data;
+  },
+};

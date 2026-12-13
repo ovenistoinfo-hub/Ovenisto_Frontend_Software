@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { settingsService } from "@/services/settings.service";
 import { parseWebsiteConfig, buildWebsiteConfig, WebsiteConfig, parseMapsLink, parseLocation } from "@/lib/websiteConfig";
-import { MapPin, AlertCircle, Globe, Truck, Gift, LocateFixed, ExternalLink, Clock } from "lucide-react";
+import { MapPin, AlertCircle, Globe, Truck, Gift, LocateFixed, ExternalLink, Clock, Image as ImageIcon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -224,6 +224,17 @@ export function WebsiteSettingsTab() {
           <StatusChip on={offerOn} label={offerOn ? `First order ${examplePct}% off` : "No first-order offer"} />
           <StatusChip on={!!pin} label={pin ? "Map pin set" : "No map pin"} />
         </div>
+
+        {user?.role === "Admin" && (
+          <Link to="/settings/website/content" className="flex flex-wrap items-center gap-3 rounded-xl border border-border/70 bg-card px-4 py-3 shadow-sm transition-colors hover:border-primary/50">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20"><ImageIcon className="h-4 w-4" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Website content</span>
+              <span className="block text-xs text-muted-foreground">Logo and home page banner, for every branch.</span>
+            </span>
+            <span className="text-sm font-semibold text-primary">Edit</span>
+          </Link>
+        )}
 
         <div className="grid gap-6 xl:grid-cols-2">
           <Section icon={Globe} title="Website ordering" description="What customers can do on the website for this branch.">

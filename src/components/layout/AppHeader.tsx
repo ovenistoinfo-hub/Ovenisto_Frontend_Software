@@ -59,6 +59,7 @@ const breadcrumbConfig: Record<string, { label: string; parent?: { label: string
   "/transfers": { label: "Transfers" },
   "/users": { label: "Users" },
   "/employees": { label: "Employees" },
+  "/settings/website/content": { label: "Website content" },
   "/payroll": { label: "Payroll" },
   "/demands": { label: "Demand Lists" },
   "/purchase-requests": { label: "Purchase Requests" },
