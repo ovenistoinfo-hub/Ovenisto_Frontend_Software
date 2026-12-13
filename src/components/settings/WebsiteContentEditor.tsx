@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Image as ImageIcon, Loader2, Upload, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Image as ImageIcon, Loader2, MessageCircle, Share2, Upload, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { outletService } from "@/services/outlet.service";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,6 +65,7 @@ export function WebsiteContentEditor() {
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const { data: outlets = [] } = useQuery({ queryKey: ["outlets"], queryFn: () => outletService.getOutlets(), enabled: canEdit });
 
   useEffect(() => {
     if (!canEdit) return;
@@ -71,7 +74,7 @@ export function WebsiteContentEditor() {
       .catch(() => setFailed(true));
   }, [canEdit]);
 
-  if (!canEdit) return <p className="py-8 text-center text-sm text-muted-foreground">Only an Admin can change the website's logo and hero.</p>;
+  if (!canEdit) return <p className="py-8 text-center text-sm text-muted-foreground">Only an Admin can change the website's content.</p>;
   if (failed) {
     return (
       <Alert variant="destructive">
@@ -130,7 +133,7 @@ export function WebsiteContentEditor() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Website content</h2>
-          <p className="text-sm text-muted-foreground">Logo and home page banner, for every branch. An empty box keeps what the website already shows.</p>
+          <p className="text-sm text-muted-foreground">Logo, home page banner, WhatsApp and social links. An empty box keeps what the website already shows.</p>
         </div>
         {user?.role !== "Super Admin" && (
           <Button asChild variant="outline"><Link to="/settings/website"><ArrowLeft className="mr-1.5 h-4 w-4" />Website settings</Link></Button>
@@ -185,6 +188,26 @@ export function WebsiteContentEditor() {
             <div className="grid gap-4 sm:grid-cols-2">
               {textField("primaryLabel", "Main button", 24)}
               {textField("secondaryLabel", "Second button", 24)}
+            </div>
+          </Section>
+
+          <Section icon={MessageCircle} title="WhatsApp, per branch" description="The website's WhatsApp button follows the branch the customer picked.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {outlets.map((o) => (
+                <Field key={o.id} id={`wc-wa-${o.id}`} label={o.name} hint="Empty = the current default number.">
+                  <Input id={`wc-wa-${o.id}`} inputMode="tel" maxLength={17} placeholder="0300-1234567" value={draft.whatsapp[o.id] ?? ""} onChange={(e) => set({ whatsapp: { ...draft.whatsapp, [o.id]: e.target.value } })} />
+                </Field>
+              ))}
+            </div>
+          </Section>
+
+          <Section icon={Share2} title="Social links" description="Icons in the website footer. An empty box hides that icon.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {([["facebook", "Facebook"], ["instagram", "Instagram"], ["tiktok", "TikTok"], ["youtube", "YouTube"]] as const).map(([key, label]) => (
+                <Field key={key} id={`wc-${key}`} label={label}>
+                  <Input id={`wc-${key}`} type="url" maxLength={200} placeholder="https://..." value={draft.social[key]} onChange={(e) => set({ social: { ...draft.social, [key]: e.target.value } })} />
+                </Field>
+              ))}
             </div>
           </Section>
         </div>

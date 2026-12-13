@@ -128,6 +128,9 @@ export interface WebsiteContent {
   logoDark: string | null;
   icon: string | null;
   hero: { images: string[]; kicker: string; heading1: string; heading2: string; text: string; primaryLabel: string; secondaryLabel: string };
+  social: { facebook: string; instagram: string; tiktok: string; youtube: string };
+  /** WhatsApp number per outlet id. */
+  whatsapp: Record<string, string>;
 }
 
 export const websiteContentService = {
