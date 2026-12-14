@@ -132,6 +132,7 @@ export interface WebsiteContent {
   /** WhatsApp number per outlet id. */
   whatsapp: Record<string, string>;
   announcement: { on: boolean; text: string; link: string; until: string };
+  faqs: { q: string; a: string }[];
 }
 
 export const websiteContentService = {

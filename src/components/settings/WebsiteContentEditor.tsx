@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Image as ImageIcon, Loader2, Megaphone, MessageCircle, Share2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, HelpCircle, Plus, Trash2, Image as ImageIcon, Loader2, Megaphone, MessageCircle, Share2, Upload, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { outletService } from "@/services/outlet.service";
 import { toast } from "sonner";
@@ -87,7 +87,13 @@ export function WebsiteContentEditor() {
   }
   if (!draft) return <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]"><Skeleton className="h-96 rounded-xl" /><Skeleton className="h-96 rounded-xl" /></div>;
 
-  const { hero, announcement } = draft;
+  const { hero, announcement, faqs } = draft;
+  const setFaq = (i: number, patch: Partial<WebsiteContent["faqs"][number]>) => set({ faqs: faqs.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
+  const moveFaq = (i: number, by: number) => {
+    const next = [...faqs];
+    [next[i], next[i + by]] = [next[i + by], next[i]];
+    set({ faqs: next });
+  };
   const setNotice = (patch: Partial<WebsiteContent["announcement"]>) => setDraft((p) => (p ? { ...p, announcement: { ...p.announcement, ...patch } } : p));
   const set = (patch: Partial<WebsiteContent>) => setDraft((p) => (p ? { ...p, ...patch } : p));
   const setHero = (patch: Partial<WebsiteContent["hero"]>) => setDraft((p) => (p ? { ...p, hero: { ...p.hero, ...patch } } : p));
@@ -214,6 +220,27 @@ export function WebsiteContentEditor() {
               {textField("primaryLabel", "Main button", 24)}
               {textField("secondaryLabel", "Second button", 24)}
             </div>
+          </Section>
+
+          <Section
+            icon={HelpCircle}
+            title="Questions and answers"
+            description="Shown on the Contact page. With none here, the website keeps its built-in questions."
+            action={<Button type="button" size="sm" variant="outline" disabled={faqs.length >= 12} onClick={() => set({ faqs: [...faqs, { q: "", a: "" }] })}><Plus className="mr-1 h-4 w-4" />Add question</Button>}
+          >
+            {faqs.length === 0 && <p className="text-sm text-muted-foreground">No questions of your own yet.</p>}
+            {faqs.map((f, i) => (
+              <div key={i} className="space-y-3 rounded-xl border border-border/70 p-3">
+                <Field id={`wc-faq-q-${i}`} label="Question"><Input id={`wc-faq-q-${i}`} maxLength={120} value={f.q} onChange={(e) => setFaq(i, { q: e.target.value })} /></Field>
+                <Field id={`wc-faq-a-${i}`} label="Answer"><Textarea id={`wc-faq-a-${i}`} rows={2} maxLength={500} value={f.a} onChange={(e) => setFaq(i, { a: e.target.value })} /></Field>
+                <div className="flex justify-end gap-1">
+                  <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={i === 0} onClick={() => moveFaq(i, -1)} aria-label="Move question up"><ArrowUp className="h-4 w-4" /></Button>
+                  <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={i === faqs.length - 1} onClick={() => moveFaq(i, 1)} aria-label="Move question down"><ArrowDown className="h-4 w-4" /></Button>
+                  <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => set({ faqs: faqs.filter((_, j) => j !== i) })} aria-label="Delete question"><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              </div>
+            ))}
+            {faqs.some((f) => !f.q.trim() || !f.a.trim()) && <p className="text-xs text-muted-foreground">A question without an answer (or the reverse) is not shown on the website.</p>}
           </Section>
 
           <Section icon={MessageCircle} title="WhatsApp, per branch" description="The website's WhatsApp button follows the branch the customer picked.">
