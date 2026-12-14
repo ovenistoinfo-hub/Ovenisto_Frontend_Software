@@ -12,6 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { KitchenPostsCard } from "@/components/settings/KitchenPostsCard";
 import { Section, Field, ToggleRow } from "@/components/settings/SettingsParts";
 import { siteContentService, websiteContentService, type WebsiteContent } from "@/services/siteContent.service";
 
@@ -139,6 +140,9 @@ export function WebsiteContentEditor() {
           <Button asChild variant="outline"><Link to="/settings/website"><ArrowLeft className="mr-1.5 h-4 w-4" />Website settings</Link></Button>
         )}
       </div>
+
+      {/* Super Admin has no branch settings page, so this is their way to the posts. */}
+      {user?.role === "Super Admin" && <KitchenPostsCard />}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
