@@ -65,13 +65,13 @@ const Coupons = () => {
           <TableHeader><TableRow className="bg-muted/50 hover:bg-muted/50"><TableHead>Code</TableHead><TableHead>Type</TableHead><TableHead>Value</TableHead><TableHead>Used / Limit</TableHead><TableHead>Expires</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
           <TableBody>{filtered.map(c => (
             <TableRow key={c.id} className="hover:bg-muted/30 transition-colors">
-              <TableCell><div className="flex items-center gap-1"><span className="font-mono font-bold">{c.code}</span><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { navigator.clipboard.writeText(c.code); toast.success("Copied"); }}><Copy className="h-3 w-3" /></Button></div></TableCell>
+              <TableCell><div className="flex items-center gap-1"><span className="font-mono font-bold">{c.code}</span><Button aria-label="Duplicate" variant="ghost" size="icon" className="h-6 w-6" onClick={() => { navigator.clipboard.writeText(c.code); toast.success("Copied"); }}><Copy className="h-3 w-3" /></Button></div></TableCell>
               <TableCell><Badge variant="secondary" className={c.type === "percentage" ? "bg-primary/10 text-primary" : "bg-info/10 text-info"}>{c.type === "percentage" ? "% Off" : "Fixed"}</Badge></TableCell>
               <TableCell className="font-medium">{c.type === "percentage" ? `${c.value}%` : `Rs. ${c.value}`}</TableCell>
               <TableCell>{c.usedCount} / {c.usageLimit || "∞"}</TableCell>
               <TableCell className="text-xs">{c.validTo === "never" ? "Never" : c.validTo}</TableCell>
               <TableCell><Badge variant="secondary" className={c.isActive ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}>{c.isActive ? "Active" : "Inactive"}</Badge></TableCell>
-              <TableCell><div className="flex gap-1"><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(c)}><Pencil className="h-3 w-3" /></Button><Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setDeleteId(c.id)}><Trash2 className="h-3 w-3" /></Button></div></TableCell>
+              <TableCell><div className="flex gap-1"><Button aria-label="Edit" variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(c)}><Pencil className="h-3 w-3" /></Button><Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setDeleteId(c.id)}><Trash2 className="h-3 w-3" /></Button></div></TableCell>
             </TableRow>
           ))}{filtered.length === 0 && <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No coupons found</TableCell></TableRow>}</TableBody>
         </Table></div></CardContent>

@@ -1466,7 +1466,7 @@ const Reservations = () => {
                         )}
                         <span className="font-mono font-bold text-foreground w-16 text-right">PKR {(item.price * item.qty).toLocaleString()}</span>
                         {!preOrderLocked && (
-                          <Button type="button" variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleUpdateItemQty(idx, -item.qty)}>
+                          <Button aria-label="Delete" type="button" variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleUpdateItemQty(idx, -item.qty)}>
                             <Trash2 className="h-3 w-3" />
                           </Button>
                         )}
@@ -1961,8 +1961,8 @@ const Reservations = () => {
                             <UserX className="h-3 w-3" /> No-Show
                           </Button>
                         )}
-                        <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg" onClick={() => openEdit(r)}><Pencil className="h-3.5 w-3.5" /></Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive rounded-lg" onClick={() => setDeleteId(r.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                        <Button aria-label="Edit" variant="ghost" size="icon" className="h-7 w-7 rounded-lg" onClick={() => openEdit(r)}><Pencil className="h-3.5 w-3.5" /></Button>
+                        <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive rounded-lg" onClick={() => setDeleteId(r.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -2210,7 +2210,7 @@ const Reservations = () => {
                                       </Button>
                                     ) : (
                                       <div className="flex items-center justify-between w-full bg-primary/10 border border-primary/30 rounded-lg p-0.5">
-                                        <Button
+                                        <Button aria-label="Remove one"
                                           type="button"
                                           variant="outline"
                                           size="icon"
@@ -2222,7 +2222,7 @@ const Reservations = () => {
                                         <span className="font-semibold text-xs text-primary px-1">
                                           {v.name}: {varQty}
                                         </span>
-                                        <Button
+                                        <Button aria-label="Add"
                                           type="button"
                                           variant="outline"
                                           size="icon"
@@ -2250,7 +2250,7 @@ const Reservations = () => {
                             </Button>
                           ) : (
                             <div className="flex items-center justify-between bg-primary/10 border border-primary/30 rounded-xl p-1 w-full">
-                              <Button
+                              <Button aria-label="Remove one"
                                 type="button"
                                 variant="outline"
                                 size="icon"
@@ -2262,7 +2262,7 @@ const Reservations = () => {
                               <span className="font-semibold text-sm text-primary px-2 font-mono">
                                 {singleItemQty}
                               </span>
-                              <Button
+                              <Button aria-label="Add"
                                 type="button"
                                 variant="outline"
                                 size="icon"

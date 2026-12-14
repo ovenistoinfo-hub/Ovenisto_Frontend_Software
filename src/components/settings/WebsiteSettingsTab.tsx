@@ -192,7 +192,10 @@ export function WebsiteSettingsTab() {
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Error</AlertTitle>
-          <AlertDescription>Could not load this branch's website settings — reload the page.</AlertDescription>
+          <AlertDescription>
+            Could not load this branch's website settings.
+            <Button variant="outline" size="sm" className="ml-3" onClick={() => window.location.reload()}>Retry</Button>
+          </AlertDescription>
         </Alert>
       )}
 

@@ -1708,7 +1708,7 @@ const SelfOrder = () => {
                   <Users className="h-3.5 w-3.5 text-primary" /> Number of Guests (Pax) *
                 </label>
                 <div className="flex items-center justify-between bg-muted/30 border border-border/80 rounded-xl p-1.5">
-                  <Button
+                  <Button aria-label="Remove one"
                     type="button"
                     variant="outline"
                     size="icon"
@@ -1720,7 +1720,7 @@ const SelfOrder = () => {
                   <span className="font-semibold text-lg text-foreground w-12 text-center">
                     {guestCount}
                   </span>
-                  <Button
+                  <Button aria-label="Add"
                     type="button"
                     variant="outline"
                     size="icon"
@@ -2057,7 +2057,7 @@ const SelfOrder = () => {
                         <div className="flex items-center justify-end mt-2">
                           {!hasVariants && !hasModifiers && inCart ? (
                             <div className="flex items-center gap-1.5 bg-primary/10 border border-primary/30 rounded-xl p-1 shadow-xs">
-                              <Button
+                              <Button aria-label="Remove one"
                                 size="icon"
                                 variant="ghost"
                                 className="h-7 w-7 rounded-lg hover:bg-primary/20 text-primary"
@@ -2068,7 +2068,7 @@ const SelfOrder = () => {
                               <span className="font-semibold text-xs text-primary w-5 text-center">
                                 {inCart.qty}
                               </span>
-                              <Button
+                              <Button aria-label="Add"
                                 size="icon"
                                 variant="ghost"
                                 className="h-7 w-7 rounded-lg gradient-primary text-primary-foreground hover:opacity-90 shadow-xs"
@@ -2377,7 +2377,7 @@ const SelfOrder = () => {
                     {/* Bottom Controls Bar: Qty Stepper & Unit Price */}
                     <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/40 text-xs">
                       <div className="flex items-center gap-1 bg-muted/40 p-0.5 rounded-xl border border-border/50 shrink-0">
-                        <Button
+                        <Button aria-label="Remove one"
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 rounded-lg hover:bg-background shadow-xs text-foreground"
@@ -2388,7 +2388,7 @@ const SelfOrder = () => {
                         <span className="w-6 text-center font-bold text-xs font-mono">
                           {item.qty}
                         </span>
-                        <Button
+                        <Button aria-label="Add"
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 rounded-lg hover:bg-background shadow-xs text-foreground"
@@ -2449,7 +2449,7 @@ const SelfOrder = () => {
                   <span className="text-xs font-bold text-primary">
                     "{appliedCoupon.code}" applied — {currency} {Math.round(appliedCoupon.amount).toLocaleString()} off
                   </span>
-                  <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0" onClick={removeCoupon}>
+                  <Button aria-label="Remove coupon" size="icon" variant="ghost" className="h-6 w-6 shrink-0" onClick={removeCoupon}>
                     <X className="h-3.5 w-3.5" />
                   </Button>
                 </div>

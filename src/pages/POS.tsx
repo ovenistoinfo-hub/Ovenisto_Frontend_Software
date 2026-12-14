@@ -2952,7 +2952,7 @@ const POS = () => {
               </div>
             </div>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg xl:hidden" onClick={() => setShowLeftSidebar(false)}>
+          <Button aria-label="Close" variant="ghost" size="icon" className="h-8 w-8 rounded-lg xl:hidden" onClick={() => setShowLeftSidebar(false)}>
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -3153,7 +3153,7 @@ const POS = () => {
                   ))}
                 </SelectContent>
               </Select>
-              <Button variant="outline" size="icon" className="h-8 w-8 shrink-0 rounded-lg" onClick={() => setShowCustomerAdd(true)}><Plus className="h-3 w-3" /></Button>
+              <Button aria-label="Add" variant="outline" size="icon" className="h-8 w-8 shrink-0 rounded-lg" onClick={() => setShowCustomerAdd(true)}><Plus className="h-3 w-3" /></Button>
               {selectedCustomer && (
                 <Button variant="outline" size="icon" className="h-8 w-8 shrink-0 rounded-lg" onClick={() => setShowCustomerHistory(true)}><History className="h-3 w-3" /></Button>
               )}

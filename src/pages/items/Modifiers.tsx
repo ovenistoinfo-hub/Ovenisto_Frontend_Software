@@ -224,7 +224,7 @@ const Modifiers = () => {
                         <TableCell className="pr-4">
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button
+                              <Button aria-label="Delete"
                                 variant="ghost"
                                 size="icon"
                                 className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"

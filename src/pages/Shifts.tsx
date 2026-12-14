@@ -524,7 +524,7 @@ const Shifts = () => {
                       <TableCell>{hours}h {mins}m</TableCell>
                       <TableCell className="font-medium">{currency} {s.totalSales.toLocaleString()}</TableCell>
                       <TableCell className={s.cashDifference && s.cashDifference !== 0 ? (s.cashDifference > 0 ? "text-success" : "text-destructive") : ""}>{s.cashDifference !== undefined ? `${currency} ${s.cashDifference > 0 ? "+" : ""}${s.cashDifference.toLocaleString()}` : "—"}</TableCell>
-                      <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setViewShift(s)}><Eye className="h-3 w-3" /></Button></TableCell>
+                      <TableCell><Button aria-label="View" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setViewShift(s)}><Eye className="h-3 w-3" /></Button></TableCell>
                     </TableRow>);
                   })}
                 </TableBody>

@@ -641,7 +641,7 @@ const Transfers = () => {
                 <TableCell className="text-sm">{new Date(c.createdAt).toLocaleDateString()}</TableCell>
                 <TableCell>
                   <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowDetail(c)}>
+                    <Button aria-label="View" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowDetail(c)}>
                       <Eye className="h-3 w-3" />
                     </Button>
                     {/* Dispatch — outgoing tab + role allowed + PENDING */}
@@ -879,7 +879,7 @@ const Transfers = () => {
                             </SelectContent>
                           </Select>
                         </div>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive shrink-0" onClick={() => removeItemRow(idx)}>
+                        <Button aria-label="Delete" variant="ghost" size="icon" className="h-8 w-8 text-destructive shrink-0" onClick={() => removeItemRow(idx)}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>
@@ -1113,7 +1113,7 @@ const Transfers = () => {
               <Card className="shadow-sm">
                 <CardHeader className="pb-2 flex flex-row items-center justify-between">
                   <CardTitle className="text-sm">Statement — {ledgerHistoryFor.name}</CardTitle>
-                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setLedgerHistoryFor(null)}><X className="h-4 w-4" /></Button>
+                  <Button aria-label="Close" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setLedgerHistoryFor(null)}><X className="h-4 w-4" /></Button>
                 </CardHeader>
                 <CardContent>
                   <div className="rounded-lg border overflow-auto max-h-96">

@@ -193,7 +193,7 @@ const Production = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={<Factory className="h-5 w-5" />} title="Production" subtitle="Production batches" actions={<div className="flex gap-2 items-center"><OutletFilterSelect outletId={outletId} setOutletId={setOutletId} outlets={outlets} isSuperAdmin={isSuperAdmin} />{canManageItems && (<Button variant="outline" onClick={() => setShowManageItems(v => !v)}>{showManageItems ? 'Hide Items' : 'Manage Items'}</Button>)}{!isSuperAdmin && (<><Button variant="outline" onClick={() => { setShowProduce(v => !v); setShowAdd(false); }}>{showProduce ? 'Cancel' : <><Plus className="h-4 w-4 mr-1" />Produce Item</>}</Button><Button className="gradient-primary text-primary-foreground" onClick={() => { setShowAdd(v => !v); setShowProduce(false); }}><Plus className="h-4 w-4 mr-2" />New Production</Button></>)}</div>} />
+      <PageHeader icon={<Factory className="h-5 w-5" />} title="Production" subtitle="Production batches" actions={<div className="flex flex-wrap gap-2 items-center"><OutletFilterSelect outletId={outletId} setOutletId={setOutletId} outlets={outlets} isSuperAdmin={isSuperAdmin} />{canManageItems && (<Button variant="outline" onClick={() => setShowManageItems(v => !v)}>{showManageItems ? 'Hide Items' : 'Manage Items'}</Button>)}{!isSuperAdmin && (<><Button variant="outline" onClick={() => { setShowProduce(v => !v); setShowAdd(false); }}>{showProduce ? 'Cancel' : <><Plus className="h-4 w-4 mr-1" />Produce Item</>}</Button><Button className="gradient-primary text-primary-foreground" onClick={() => { setShowAdd(v => !v); setShowProduce(false); }}><Plus className="h-4 w-4 mr-2" />New Production</Button></>)}</div>} />
       {showManageItems && canManageItems && (
         <Card className="shadow-sm border-primary/30">
           <CardHeader className="pb-3">
@@ -263,10 +263,10 @@ const Production = () => {
                         <TableCell className="text-sm">{item.shelfLifeHours != null ? `${item.shelfLifeHours}h` : '—'}</TableCell>
                         <TableCell>
                           <div className="flex gap-1">
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingItem(item); setItemForm({ name: item.name, unit: item.unit, shelfLifeHours: item.shelfLifeHours?.toString() ?? '' }); }}>
+                            <Button aria-label="Edit" variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingItem(item); setItemForm({ name: item.name, unit: item.unit, shelfLifeHours: item.shelfLifeHours?.toString() ?? '' }); }}>
                               <Pencil className="h-3 w-3" />
                             </Button>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive"
+                            <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive"
                               onClick={async () => { try { await productionItemService.delete(item.id); setProductionItems(prev => prev.filter(i => i.id !== item.id)); toast.success('Deleted'); } catch (err: unknown) { toast.error((err as Error).message || 'Failed'); } }}>
                               <Trash2 className="h-3 w-3" />
                             </Button>
@@ -380,7 +380,7 @@ const Production = () => {
                     </SelectContent>
                   </Select>
                   <Input type="number" placeholder="Qty" className="w-24" value={row.qty || ''} onChange={e => setProduceForm(p => ({ ...p, consumed: p.consumed.map((c, i) => i === idx ? { ...c, qty: Number(e.target.value) } : c) }))} />
-                  <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => setProduceForm(p => ({ ...p, consumed: p.consumed.filter((_, i) => i !== idx) }))}>
+                  <Button aria-label="Delete" type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => setProduceForm(p => ({ ...p, consumed: p.consumed.filter((_, i) => i !== idx) }))}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>

@@ -541,7 +541,7 @@ const Demands = () => {
                             onChange={e => { const qty = Number(e.target.value); setItems(prev => prev.map((it, i) => i === idx ? { ...it, requestedQty: qty } : it)); }} />
                         </TableCell>
                         <TableCell>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setItems(p => p.filter((_, i) => i !== idx))}>
+                          <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setItems(p => p.filter((_, i) => i !== idx))}>
                             <Trash2 className="h-3 w-3" />
                           </Button>
                         </TableCell>
@@ -567,7 +567,7 @@ const Demands = () => {
         </Card>
       ) : canApprove ? (
         <Tabs defaultValue="incoming">
-          <TabsList>
+          <TabsList className="h-auto flex-wrap">
             <TabsTrigger value="incoming">
               <ClipboardList className="h-4 w-4 mr-1.5" />
               Requests to Review ({incomingDemands.length})

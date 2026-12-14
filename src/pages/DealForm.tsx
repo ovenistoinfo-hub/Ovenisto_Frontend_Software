@@ -1830,7 +1830,7 @@ const DealForm = () => {
                           {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
                           Replace
                         </Button>
-                        <Button
+                        <Button aria-label="Delete"
                           type="button"
                           variant="ghost"
                           size="icon"
@@ -2127,7 +2127,7 @@ const DealForm = () => {
                               </button>
                             </div>
 
-                            <Button
+                            <Button aria-label="Delete"
                               type="button"
                               variant="ghost"
                               size="icon"
@@ -2388,7 +2388,7 @@ const DealForm = () => {
                                       </span>
 
                                       {/* Delete */}
-                                      <Button
+                                      <Button aria-label="Delete"
                                         type="button"
                                         variant="ghost"
                                         size="icon"
@@ -3173,7 +3173,7 @@ const DealForm = () => {
                                 </span>
 
                                 {/* Delete */}
-                                <Button
+                                <Button aria-label="Delete"
                                   type="button"
                                   variant="ghost"
                                   size="icon"
@@ -3741,7 +3741,7 @@ const DealForm = () => {
                                 </div>
 
                                 {/* Delete */}
-                                <Button
+                                <Button aria-label="Delete"
                                   type="button"
                                   variant="ghost"
                                   size="icon"
@@ -3907,7 +3907,7 @@ const DealForm = () => {
                                       <span className="text-xs font-mono font-semibold text-foreground text-right">
                                         {selectedItem ? `Rs. ${Number(selectedItem.price || 0).toLocaleString()}` : "—"}
                                       </span>
-                                      <Button
+                                      <Button aria-label="Delete"
                                         type="button"
                                         variant="ghost"
                                         size="icon"

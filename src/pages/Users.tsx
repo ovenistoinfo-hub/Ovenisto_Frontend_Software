@@ -442,10 +442,10 @@ const Users = () => {
                         <div className="flex items-center justify-end gap-1">
                           {isAdminOrHigher && (
                             <>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" onClick={() => openEdit(u)}>
+                              <Button aria-label="Edit" variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" onClick={() => openEdit(u)}>
                                 <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                               </Button>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => handleDelete(u.id, u.name)}>
+                              <Button aria-label="Delete" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => handleDelete(u.id, u.name)}>
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
                             </>

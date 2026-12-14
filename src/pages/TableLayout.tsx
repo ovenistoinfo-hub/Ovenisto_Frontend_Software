@@ -369,7 +369,7 @@ const TableLayout = () => {
                   </div>
                   {/* QR Code Action */}
                   {!isSuperAdmin && (
-                    <Button
+                    <Button aria-label="Show table QR code"
                       variant="outline"
                       size="icon"
                       className="h-6 w-6 rounded bg-muted border-border hover:bg-accent shadow-xs transition-all duration-200 z-20"

@@ -668,7 +668,7 @@ const StockAdjustments = () => {
                           {r.kind === "correction" ? "—" : (r.cost != null ? `${currency} ${Number(r.cost).toLocaleString()}` : "—")}
                         </TableCell>
                         <TableCell>{r.recordedByName || "—"}</TableCell>
-                        <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowDetail(r)}><Eye className="h-3 w-3" /></Button></TableCell>
+                        <TableCell><Button aria-label="View" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowDetail(r)}><Eye className="h-3 w-3" /></Button></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

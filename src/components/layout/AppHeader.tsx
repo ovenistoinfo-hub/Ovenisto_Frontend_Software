@@ -180,7 +180,7 @@ export function AppHeader() {
           {time.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
         </span>
 
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={toggleTheme}>
+        <Button aria-label="Switch theme" variant="ghost" size="icon" className="h-8 w-8" onClick={toggleTheme}>
           {theme === "dark" ? <Sun className="h-4 w-4 text-warning" /> : <Moon className="h-4 w-4 text-muted-foreground" />}
         </Button>
 

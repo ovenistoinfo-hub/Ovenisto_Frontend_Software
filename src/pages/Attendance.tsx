@@ -712,10 +712,10 @@ export default function AttendancePage() {
                             editRow === r.id ? (
                               <>
                                 <Button size="icon" variant="ghost" className="h-7 w-7 text-success" onClick={() => saveEdit(r)}><Save className="h-3.5 w-3.5" /></Button>
-                                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditRow(null)}><X className="h-3.5 w-3.5" /></Button>
+                                <Button aria-label="Cancel" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditRow(null)}><X className="h-3.5 w-3.5" /></Button>
                               </>
                             ) : (
-                              <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => startEdit(r)}><Edit2 className="h-3.5 w-3.5" /></Button>
+                              <Button aria-label="Edit" size="icon" variant="ghost" className="h-7 w-7" onClick={() => startEdit(r)}><Edit2 className="h-3.5 w-3.5" /></Button>
                             )
                           )}
                         </div>
@@ -886,12 +886,12 @@ export default function AttendancePage() {
                                     onClick={() => updateBalanceMut.mutate({ userId: u.id, data: balanceEdit })}>
                                     <Save className="h-3.5 w-3.5" />
                                   </Button>
-                                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditBalance(null)}>
+                                  <Button aria-label="Cancel" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditBalance(null)}>
                                     <X className="h-3.5 w-3.5" />
                                   </Button>
                                 </div>
                               ) : (
-                                <Button size="icon" variant="ghost" className="h-7 w-7 float-right"
+                                <Button aria-label="Edit" size="icon" variant="ghost" className="h-7 w-7 float-right"
                                   onClick={() => { setEditBalance(u.id); setBalanceEdit({ annual, sick, casual, halfday }); }}>
                                   <Edit2 className="h-3.5 w-3.5" />
                                 </Button>

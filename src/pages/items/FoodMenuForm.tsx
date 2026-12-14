@@ -1065,7 +1065,7 @@ const FoodMenuForm = () => {
                               </TableCell>
                             )}
                             <TableCell>
-                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeRecipeRow(idx)}><Trash2 className="h-3 w-3" /></Button>
+                              <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeRecipeRow(idx)}><Trash2 className="h-3 w-3" /></Button>
                             </TableCell>
                           </TableRow>
                         );
@@ -1323,7 +1323,7 @@ const FoodMenuForm = () => {
                                       )
                                     ))}
                                     <TableCell>
-                                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeModifierRow(idx)}>
+                                      <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeModifierRow(idx)}>
                                         <Trash2 className="h-3 w-3" />
                                       </Button>
                                     </TableCell>

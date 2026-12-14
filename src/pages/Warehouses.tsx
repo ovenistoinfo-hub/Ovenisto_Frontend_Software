@@ -868,7 +868,7 @@ const Warehouses = () => {
                                 <Badge key={id} variant="secondary" className="flex items-center gap-1 py-0.5 pr-1 pl-2">
                                   <span className="text-xs font-semibold">{s.name}</span>
                                   {(!(!canManualEntry && !!apSelectedRequestId)) && (
-                                    <Button
+                                    <Button aria-label="Close"
                                       type="button" variant="ghost" size="icon"
                                       className="h-4 w-4 rounded-full p-0 text-muted-foreground hover:text-foreground"
                                       onClick={() => handleRemoveApSupplier(id)}
@@ -1028,7 +1028,7 @@ const Warehouses = () => {
                                 >
                                   <Plus className="h-4 w-4" />
                                 </Button>
-                                <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-destructive" onClick={() => apRemoveItemRow(originalIdx)}>
+                                <Button aria-label="Delete" variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-destructive" onClick={() => apRemoveItemRow(originalIdx)}>
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
                               </div>
@@ -1189,7 +1189,7 @@ const Warehouses = () => {
                               />
                             </TableCell>
                             <TableCell>
-                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                              <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive"
                                 onClick={() => setPrItems(prev => prev.filter((_, i) => i !== idx))}>
                                 <Trash2 className="h-3 w-3" />
                               </Button>

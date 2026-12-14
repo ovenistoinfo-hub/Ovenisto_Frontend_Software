@@ -283,7 +283,7 @@ const IngredientUnits = () => {
                             ))}
                         </SelectContent>
                       </Select>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive shrink-0" onClick={() => removeConversionRow(idx)}>
+                      <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive shrink-0" onClick={() => removeConversionRow(idx)}>
                         <Trash2 className="h-3 w-3" />
                       </Button>
                     </div>
@@ -315,8 +315,8 @@ const IngredientUnits = () => {
                 </TableCell>
                 <TableCell className="text-muted-foreground text-sm">{u._count?.ingredients ?? 0}</TableCell>
                 <TableCell><Badge variant="secondary" className={u.status === "active" ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}>{u.status}</Badge></TableCell>
-                <TableCell><div className="flex gap-1"><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(u)}><Pencil className="h-3 w-3" /></Button>
-              <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete {u.name}?</AlertDialogTitle><AlertDialogDescription>This action cannot be undone. All conversions for this unit will also be removed.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => handleDelete(u.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+                <TableCell><div className="flex gap-1"><Button aria-label="Edit" variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(u)}><Pencil className="h-3 w-3" /></Button>
+              <AlertDialog><AlertDialogTrigger asChild><Button aria-label="Delete" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete {u.name}?</AlertDialogTitle><AlertDialogDescription>This action cannot be undone. All conversions for this unit will also be removed.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => handleDelete(u.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
             </div></TableCell></TableRow>))}</TableBody></Table></div>
         )}</CardContent></Card>
     </div>

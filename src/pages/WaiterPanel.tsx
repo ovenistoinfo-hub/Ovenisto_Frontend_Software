@@ -2169,7 +2169,7 @@ const WaiterPanel = () => {
                     )}>
                       {tableStatus === "available" ? "Free" : tableStatus}
                     </Badge>
-                    <Button
+                    <Button aria-label="Close"
                       variant="ghost"
                       size="icon"
                       className="h-9 w-9 rounded-full lg:hidden flex items-center justify-center border border-border bg-card"
@@ -4546,7 +4546,7 @@ const WaiterPanel = () => {
               How many persons are seated at Table {selectedTable?.number}?
             </p>
             <div className="flex items-center justify-center gap-5 py-2">
-              <Button
+              <Button aria-label="Remove one"
                 variant="outline"
                 size="icon"
                 className="h-10 w-10 rounded-full border-border transition-all duration-200 hover:scale-105 active:scale-95"
@@ -4560,7 +4560,7 @@ const WaiterPanel = () => {
                 </span>
                 <span className="text-[10px] text-muted-foreground block font-semibold uppercase tracking-wider mt-0.5">Pax</span>
               </div>
-              <Button
+              <Button aria-label="Add"
                 variant="outline"
                 size="icon"
                 className="h-10 w-10 rounded-full border-border transition-all duration-200 hover:scale-105 active:scale-95"

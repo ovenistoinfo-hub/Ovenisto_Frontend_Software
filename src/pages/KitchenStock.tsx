@@ -559,7 +559,7 @@ const KitchenStock = () => {
                               <span className="font-medium text-sm truncate">{item.name}</span>
                               <div className="flex items-center gap-2 shrink-0">
                                 <Badge variant="secondary" className="text-xs">Kitchen: {Number(stock.find(s => s.ingredient.id === item.ingredientId)?.currentStock ?? 0).toFixed(1)} {item.unit}</Badge>
-                                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setDemandItems(prev => prev.filter((_, i) => i !== idx))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setDemandItems(prev => prev.filter((_, i) => i !== idx))}><Trash2 className="h-3.5 w-3.5" /></Button>
                               </div>
                             </div>
                             <div className="grid grid-cols-2 gap-2">
@@ -635,7 +635,7 @@ const KitchenStock = () => {
                               <span className="font-medium text-sm truncate">{item.name}</span>
                               <div className="flex items-center gap-2 shrink-0">
                                 <Badge variant="secondary" className="text-xs">Kitchen: {Number(stock.find(s => s.ingredient.id === item.ingredientId)?.currentStock ?? 0).toFixed(1)} {item.unit}</Badge>
-                                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setTransferItems(prev => prev.filter((_, i) => i !== idx))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setTransferItems(prev => prev.filter((_, i) => i !== idx))}><Trash2 className="h-3.5 w-3.5" /></Button>
                               </div>
                             </div>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
