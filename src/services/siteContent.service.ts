@@ -134,6 +134,7 @@ export interface WebsiteContent {
   announcement: { on: boolean; text: string; link: string; until: string };
   faqs: { q: string; a: string }[];
   banners: Record<string, { image: string | null; title: string; subtitle: string }>;
+  home: { order: string[]; hidden: string[]; titles: Record<string, { title: string; subtitle: string }> };
 }
 
 export const websiteContentService = {

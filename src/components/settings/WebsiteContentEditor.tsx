@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, HelpCircle, Plus, Trash2, Image as ImageIcon, Loader2, Megaphone, MessageCircle, Share2, Upload, X } from "lucide-react";
+import { LayoutList, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, HelpCircle, Plus, Trash2, Image as ImageIcon, Loader2, Megaphone, MessageCircle, Share2, Upload, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { outletService } from "@/services/outlet.service";
 import { toast } from "sonner";
@@ -18,6 +18,21 @@ import { Section, Field, ToggleRow } from "@/components/settings/SettingsParts";
 import { siteContentService, websiteContentService, type WebsiteContent } from "@/services/siteContent.service";
 
 // What the website shows while a box is empty, so staff see it as the placeholder and in the preview.
+/** Home sections in the order they ship; `fixed` ones have their own layout, so only show/hide and position apply. */
+const HOME_SECTIONS: { key: string; label: string; title?: string; subtitle?: string }[] = [
+  { key: "deals", label: "Today's Hottest Deals", title: "Today's Hottest Deals" },
+  { key: "best", label: "Bestsellers", title: "Our Bestsellers", subtitle: "What this branch's customers ordered most in the last 30 days." },
+  { key: "menu", label: "Explore by Craving", title: "Explore by Craving", subtitle: "Find exactly what you're in the mood for." },
+  { key: "gift", label: "Send a gift" },
+  { key: "new", label: "New on the menu", title: "Discover Our Latest Creations", subtitle: "The latest dishes from our kitchen." },
+  { key: "advance", label: "Advance order", title: "Slow-Cooked Specials" },
+  { key: "soon", label: "Coming soon", title: "What should we cook next?", subtitle: "Vote for the dishes you want on the menu, or suggest your own." },
+  { key: "events", label: "Events and catering", title: "We cover these events" },
+  { key: "how", label: "How it works", title: "Hot food in three steps" },
+  { key: "kitchen", label: "Inside our kitchen", title: "Behind the oven", subtitle: "Photos, videos and stories from the people who make your food." },
+  { key: "visit", label: "Visit us" },
+];
+
 const BANNER_PAGES: { key: string; label: string; title: string; subtitle: string }[] = [
   { key: "menu", label: "Menu", title: "Explore Our Menu", subtitle: "From flame-kissed pizzas to juicy burgers" },
   { key: "reservation", label: "Reservation", title: "Reserve Your Table", subtitle: "Book a table, or schedule a pickup or delivery for later." },
@@ -97,6 +112,16 @@ export function WebsiteContentEditor() {
   if (!draft) return <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]"><Skeleton className="h-96 rounded-xl" /><Skeleton className="h-96 rounded-xl" /></div>;
 
   const { hero, announcement, faqs } = draft;
+  // The full list in staff's order; sections they never placed follow in the shipped order.
+  const homeOrder = [...draft.home.order.filter((k) => HOME_SECTIONS.some((s) => s.key === k)), ...HOME_SECTIONS.map((s) => s.key).filter((k) => !draft.home.order.includes(k))];
+  const setHome = (patch: Partial<WebsiteContent["home"]>) => set({ home: { ...draft.home, order: homeOrder, ...patch } });
+  const moveHome = (i: number, by: number) => {
+    const next = [...homeOrder];
+    [next[i], next[i + by]] = [next[i + by], next[i]];
+    setHome({ order: next });
+  };
+  const setHomeText = (key: string, patch: { title?: string; subtitle?: string }) =>
+    setHome({ titles: { ...draft.home.titles, [key]: { title: "", subtitle: "", ...draft.home.titles[key], ...patch } } });
   const setBanner = (key: string, patch: Partial<WebsiteContent["banners"][string]>) =>
     set({ banners: { ...draft.banners, [key]: { image: null, title: "", subtitle: "", ...draft.banners[key], ...patch } } });
   const setFaq = (i: number, patch: Partial<WebsiteContent["faqs"][number]>) => set({ faqs: faqs.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
@@ -231,6 +256,31 @@ export function WebsiteContentEditor() {
               {textField("primaryLabel", "Main button", 24)}
               {textField("secondaryLabel", "Second button", 24)}
             </div>
+          </Section>
+
+          <Section icon={LayoutList} title="Home sections" description="Show, hide, reorder and re-word the sections under the home page banner. A section with nothing to show (no deals, no dishes) stays out by itself.">
+            {homeOrder.map((key, i) => {
+              const meta = HOME_SECTIONS.find((s) => s.key === key)!;
+              const on = !draft.home.hidden.includes(key);
+              const text = draft.home.titles[key] ?? { title: "", subtitle: "" };
+              return (
+                <div key={key} className="space-y-3 rounded-xl border border-border/70 p-3">
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 text-xs font-semibold tabular-nums text-muted-foreground">{i + 1}</span>
+                    <span className="min-w-0 flex-1 text-sm font-semibold">{meta.label}</span>
+                    <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={i === 0} onClick={() => moveHome(i, -1)} aria-label={`Move ${meta.label} up`}><ArrowUp className="h-4 w-4" /></Button>
+                    <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={i === homeOrder.length - 1} onClick={() => moveHome(i, 1)} aria-label={`Move ${meta.label} down`}><ArrowDown className="h-4 w-4" /></Button>
+                    <Switch aria-label={`Show ${meta.label}`} checked={on} onCheckedChange={(v) => setHome({ hidden: v ? draft.home.hidden.filter((k) => k !== key) : [...draft.home.hidden, key] })} />
+                  </div>
+                  {meta.title && on && (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Field id={`wc-h-${key}-t`} label="Heading"><Input id={`wc-h-${key}-t`} maxLength={60} placeholder={meta.title} value={text.title} onChange={(e) => setHomeText(key, { title: e.target.value })} /></Field>
+                      {meta.subtitle && <Field id={`wc-h-${key}-s`} label="Line under it"><Input id={`wc-h-${key}-s`} maxLength={160} placeholder={meta.subtitle} value={text.subtitle} onChange={(e) => setHomeText(key, { subtitle: e.target.value })} /></Field>}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </Section>
 
           <Section icon={ImageIcon} title="Page banners" description="The photo, heading and line at the top of each page. An empty box keeps what the page already shows.">
