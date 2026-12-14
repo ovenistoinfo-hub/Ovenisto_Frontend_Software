@@ -1,3 +1,4 @@
+import { formatMinutes } from "@/lib/formatMinutes";
 import { useState, useEffect, useCallback, useMemo, Fragment } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -138,7 +139,7 @@ const ItemTimerPill = ({ status, cook, compact = false }: { status: ItemKitchenS
       return (
         <span className={cn(base, "bg-destructive text-destructive-foreground border-destructive shadow-md animate-pulse")}>
           <AlertCircle className={iconCls} />
-          {compact ? `+${cook.overdueMin}m` : `+${cook.overdueMin}m overdue`}
+          {compact ? `+${formatMinutes(cook.overdueMin)}` : `+${formatMinutes(cook.overdueMin)} overdue`}
         </span>
       );
     }
@@ -843,7 +844,7 @@ const OrderStatusBoard = () => {
                 <div className="flex items-center justify-between text-[10px]">
                   <span className={cn("font-bold flex items-center gap-1", cookInfo.isOverdue ? "text-destructive" : cookInfo.remainingMin <= 2 ? statusTone("pending").text : statusTone("preparing").text)}>
                     <ChefHat className="h-3 w-3" />
-                    {cookInfo.isOverdue ? `Overdue +${cookInfo.elapsedMin - cookInfo.maxCookTime}m` : `${cookInfo.remainingMin}m left`}
+                    {cookInfo.isOverdue ? `Overdue +${formatMinutes(cookInfo.elapsedMin - cookInfo.maxCookTime)}` : `${cookInfo.remainingMin}m left`}
                   </span>
                   <span className="text-muted-foreground font-mono">{cookInfo.maxCookTime}m max</span>
                 </div>

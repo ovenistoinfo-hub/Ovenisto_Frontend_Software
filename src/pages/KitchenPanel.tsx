@@ -1,3 +1,4 @@
+import { formatMinutes } from "@/lib/formatMinutes";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -140,7 +141,7 @@ const DishRow = ({ item, isUpdating, clock, onAdvance }: DishRowProps) => {
                 ? "bg-destructive/15 text-destructive border border-destructive/30 animate-pulse"
                 : statusTone("preparing").badge
             )}>
-              {isOverdue ? `+${elapsedMin - cookTime}m` : `${remainingMin}:${String(remainingSec % 60).padStart(2, "0")}`}
+              {isOverdue ? `+${formatMinutes(elapsedMin - cookTime)}` : `${remainingMin}:${String(remainingSec % 60).padStart(2, "0")}`}
             </span>
             <Button
               size="sm"

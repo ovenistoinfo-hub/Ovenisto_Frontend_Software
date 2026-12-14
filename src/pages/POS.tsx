@@ -359,7 +359,8 @@ const POS = () => {
       if (staffList.length > 0) {
         setSelectedStaff(prev => {
           const match = staffList.find(s => s.name === prev);
-          return match ? match.name : staffList[0].name;
+          // Not a waiter (an Admin, say): leave the box empty rather than pick the first person.
+          return match ? match.name : "";
         });
       }
     }).catch(() => {});
@@ -2522,7 +2523,7 @@ const POS = () => {
         subtotal: itemsSubtotal, discount: orderDiscount, tax, total,
         advancePayment: finalAdvancePayment || undefined,
         paymentMethod: payMethodStr,
-        staffName: selectedStaff,
+        staffName: selectedStaff || user?.name,
         tableNumber: orderType === "Dine In" ? tableNumber || null : null,
         deliveryAddress: orderType === "Delivery" ? deliveryAddress : undefined,
         isUrgent,
@@ -2645,7 +2646,7 @@ const POS = () => {
       customerName: selectedCustomerData?.name || "Walk-in",
       customerPhone: (selectedCustomerData as any)?.phone || deliveryPhone || undefined,
       customerAddress: deliveryAddress || undefined,
-      staffName: selectedStaff,
+      staffName: selectedStaff || user?.name,
       items: slipItems,
       subtotal: itemsSubtotal,
       discount: orderDiscount + dealDiscount + pointsDiscount,
@@ -2700,7 +2701,7 @@ const POS = () => {
         tax,
         total,
         paymentMethod: futureAdvancePayment > 0 ? `Advance (${futureAdvanceMethod}): Rs.${futureAdvancePayment}` : "Pending",
-        staffName: selectedStaff,
+        staffName: selectedStaff || user?.name,
         tableNumber: orderType === "Dine In" ? tableNumber || null : null,
         deliveryAddress: orderType === "Delivery" ? deliveryAddress : undefined,
         isFutureSale: true,
@@ -3744,7 +3745,7 @@ const POS = () => {
                   className="group inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-success/25 bg-success/10 hover:bg-success/15 hover:border-success/50 transition-all text-xs font-medium text-success shrink-0 select-none"
                 >
                   <Wallet className="h-3.5 w-3.5 shrink-0" />
-                  <span className="hidden lg:inline font-semibold">My Collection</span>
+                  <span className="hidden 2xl:inline font-semibold">My Collection</span>
                   <span className="font-bold tabular-nums">
                     {effectiveSettings.currency} {myActiveCash!.totalExpected.toLocaleString()}
                   </span>
