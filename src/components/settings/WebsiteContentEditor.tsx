@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Image as ImageIcon, Loader2, MessageCircle, Share2, Upload, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Image as ImageIcon, Loader2, Megaphone, MessageCircle, Share2, Upload, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { outletService } from "@/services/outlet.service";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { KitchenPostsCard } from "@/components/settings/KitchenPostsCard";
@@ -86,7 +87,8 @@ export function WebsiteContentEditor() {
   }
   if (!draft) return <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]"><Skeleton className="h-96 rounded-xl" /><Skeleton className="h-96 rounded-xl" /></div>;
 
-  const { hero } = draft;
+  const { hero, announcement } = draft;
+  const setNotice = (patch: Partial<WebsiteContent["announcement"]>) => setDraft((p) => (p ? { ...p, announcement: { ...p.announcement, ...patch } } : p));
   const set = (patch: Partial<WebsiteContent>) => setDraft((p) => (p ? { ...p, ...patch } : p));
   const setHero = (patch: Partial<WebsiteContent["hero"]>) => setDraft((p) => (p ? { ...p, hero: { ...p.hero, ...patch } } : p));
   const dirty = JSON.stringify(draft) !== saved;
@@ -134,7 +136,7 @@ export function WebsiteContentEditor() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Website content</h2>
-          <p className="text-sm text-muted-foreground">Logo, home page banner, WhatsApp and social links. An empty box keeps what the website already shows.</p>
+          <p className="text-sm text-muted-foreground">Logo, announcement, home page banner, WhatsApp and social links. An empty box keeps what the website already shows.</p>
         </div>
         {user?.role !== "Super Admin" && (
           <Button asChild variant="outline"><Link to="/settings/website"><ArrowLeft className="mr-1.5 h-4 w-4" />Website settings</Link></Button>
@@ -156,6 +158,25 @@ export function WebsiteContentEditor() {
               <Input id="wc-brand" maxLength={40} placeholder={BUILT_IN.brandName} value={draft.brandName} onChange={(e) => set({ brandName: e.target.value })} />
             </Field>
             <ToggleRow id="wc-show" label="Show the name beside the logo" hint="Turn off if your logo already has the name in it." checked={draft.showName} onChange={(showName) => set({ showName })} />
+          </Section>
+
+          <Section
+            icon={Megaphone}
+            title="Announcement bar"
+            description="A thin strip above the website's menu."
+            action={<Switch aria-label="Show the announcement" checked={announcement.on} onCheckedChange={(on) => setNotice({ on })} />}
+          >
+            <Field id="wc-news" label="Message (80 letters)" hint={announcement.on && !announcement.text.trim() ? "Write a message, or nothing shows." : undefined}>
+              <Input id="wc-news" maxLength={80} placeholder="e.g. Free delivery this weekend" value={announcement.text} onChange={(e) => setNotice({ text: e.target.value })} />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field id="wc-news-link" label="Opens (optional)" hint="A website page, like /menu or /events.">
+                <Input id="wc-news-link" maxLength={100} placeholder="/menu" value={announcement.link} onChange={(e) => setNotice({ link: e.target.value })} />
+              </Field>
+              <Field id="wc-news-until" label="Show until (optional)" hint="The last day it shows.">
+                <Input id="wc-news-until" type="date" className="dark:[color-scheme:dark]" value={announcement.until} onChange={(e) => setNotice({ until: e.target.value })} />
+              </Field>
+            </div>
           </Section>
 
           <Section icon={ImageIcon} title="Hero" description="The big banner at the top of the home page.">
@@ -220,6 +241,7 @@ export function WebsiteContentEditor() {
           <p className="text-sm font-semibold">Preview</p>
           <p className="mb-2 text-xs text-muted-foreground">What visitors see after you publish.</p>
           <div className="overflow-hidden rounded-xl border border-border">
+            {announcement.on && announcement.text.trim() && <p className="break-words bg-primary px-3 py-1.5 text-center text-[11px] font-semibold text-primary-foreground">{announcement.text}</p>}
             <div className="flex items-center gap-2 bg-card px-3 py-2">
               {draft.logo ? <img src={draft.logo} alt="" className="h-6 max-w-[90px] object-contain" /> : <span className="h-6 w-6 rounded-md bg-primary" />}
               {draft.showName && <span className="text-sm font-bold text-primary">{draft.brandName || BUILT_IN.brandName}</span>}

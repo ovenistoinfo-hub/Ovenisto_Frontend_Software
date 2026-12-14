@@ -131,6 +131,7 @@ export interface WebsiteContent {
   social: { facebook: string; instagram: string; tiktok: string; youtube: string };
   /** WhatsApp number per outlet id. */
   whatsapp: Record<string, string>;
+  announcement: { on: boolean; text: string; link: string; until: string };
 }
 
 export const websiteContentService = {
