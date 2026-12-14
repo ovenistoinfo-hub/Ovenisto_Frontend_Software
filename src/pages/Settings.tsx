@@ -23,6 +23,7 @@ import { GeneralSettingsTab } from "@/components/settings/GeneralSettingsTab";
 import { CrmSettingsTab } from "@/components/settings/CrmSettingsTab";
 import { WebsiteContentEditor } from "@/components/settings/WebsiteContentEditor";
 import { outletService } from "@/services/outlet.service";
+import KitchenPosts from "@/pages/KitchenPosts";
 
 const tabSlugMap: Record<string, string> = {
   general: "",
@@ -34,10 +35,18 @@ const tabSlugMap: Record<string, string> = {
 const slugTabMap: Record<string, string> = {
   "": "general",
   "website/content": "website",
+  "website/posts": "website",
   "self-order": "self-order",
   warehouses: "warehouses",
   website: "website",
   crm: "crm",
+};
+
+const INTRO: Record<string, string> = {
+  general: "How this branch appears on bills and takes payment.",
+  warehouses: "Where stock is kept.",
+  website: "What customers see and do on the website.",
+  crm: "Customer groups and loyalty points.",
 };
 
 const TYPE_COLOR: Record<WarehouseType, string> = {
@@ -215,16 +224,20 @@ const SettingsPage = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={<SettingsIcon className="h-5 w-5" />} title="Settings" subtitle="System configuration" />
-      <Tabs value={tab} onValueChange={handleTabChange}>
-        <div className="overflow-x-auto -mx-1 px-1">
-          <TabsList className="inline-flex w-auto min-w-full sm:w-full">
+      <Tabs value={tab} onValueChange={handleTabChange} className="space-y-6">
+        <PageHeader
+          icon={<SettingsIcon className="h-5 w-5" />}
+          title="Settings"
+          subtitle={pathSlug === "website/posts" ? "Website, then Kitchen posts." : INTRO[tab]}
+          actions={
+          <TabsList className="h-auto flex-wrap justify-start">
             {user?.role !== "Super Admin" && <TabsTrigger value="general">General</TabsTrigger>}
             <TabsTrigger value="warehouses">Warehouses</TabsTrigger>
             <TabsTrigger value="website">Website</TabsTrigger>
             {user?.role !== "Super Admin" && <TabsTrigger value="crm">CRM</TabsTrigger>}
           </TabsList>
-        </div>
+          }
+        />
 
         {/* General Tab */}
         {user?.role !== "Super Admin" && (
@@ -234,7 +247,7 @@ const SettingsPage = () => {
         {/* Warehouses Tab */}
         <TabsContent value="warehouses"><WarehousesTab /></TabsContent>
         <TabsContent value="website">
-          {pathSlug === "website/content" ? <WebsiteContentEditor /> : user?.role !== "Super Admin" && <WebsiteSettingsTab />}
+          {pathSlug === "website/content" ? <WebsiteContentEditor /> : pathSlug === "website/posts" ? <KitchenPosts /> : user?.role !== "Super Admin" && <WebsiteSettingsTab />}
         </TabsContent>
         {user?.role !== "Super Admin" && <TabsContent value="crm"><CrmSettingsTab /></TabsContent>}
       </Tabs>

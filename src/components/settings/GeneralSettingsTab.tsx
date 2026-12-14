@@ -16,6 +16,7 @@ import { settingsService, type SettingsRecord } from "@/services/settings.servic
 import { mealTypeService, type MealTypeRecord } from "@/services/mealType.service";
 import { parseWebsiteConfig, withServiceHours } from "@/lib/websiteConfig";
 import { formatMealHours, isWindowInside } from "@/lib/mealTime";
+import { WithPreview, ReceiptPreview } from "@/components/settings/SettingsPreviews";
 import { Section, Field, ToggleRow } from "@/components/settings/SettingsParts";
 
 type Times = { open: string; close: string };
@@ -198,7 +199,19 @@ export function GeneralSettingsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 xl:grid-cols-2 items-start">
+      <WithPreview
+        preview={
+          <ReceiptPreview
+            name={form.businessName}
+            address={form.address}
+            phone={form.phone}
+            header={form.receiptHeader}
+            currency={form.currency}
+            taxName={form.taxName}
+            taxRate={Number(form.taxRate) || 0}
+          />
+        }
+      >
         <Section icon={Store} title="Business profile" description="Shown on receipts, the website and customer screens.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="gs-name" label="Business name">
@@ -274,7 +287,6 @@ export function GeneralSettingsTab() {
           icon={UtensilsCrossed}
           title="Meal times"
           description="Outside a meal's time its dishes show “Not available” on POS, Waiter Panel, Self-Order and the website. Times stay inside the opening hours; leave a meal blank to serve it all day."
-          className="xl:col-span-2"
         >
           {mealTypes === null ? (
             <Skeleton className="h-24 w-full" />
@@ -321,7 +333,7 @@ export function GeneralSettingsTab() {
           )}
         </Section>
 
-        <Section icon={Wallet} title="Payment methods" description="The methods offered at checkout on POS and Waiter Panel." className="xl:col-span-2">
+        <Section icon={Wallet} title="Payment methods" description="The methods offered at checkout on POS and Waiter Panel.">
           <div className="flex flex-wrap gap-2">
             {form.paymentMethods.map((pm) => (
               <span key={pm} className="inline-flex items-center gap-1 h-8 pl-3 pr-1 rounded-full border border-border/70 bg-muted/40 text-xs font-semibold">
@@ -351,7 +363,7 @@ export function GeneralSettingsTab() {
             </Button>
           </div>
         </Section>
-      </div>
+      </WithPreview>
 
       {/* Save bar: stays at the bottom of the screen while scrolling. */}
       <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/95 backdrop-blur px-4 py-3 shadow-lg">

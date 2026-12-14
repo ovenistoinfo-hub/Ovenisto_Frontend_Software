@@ -122,7 +122,7 @@ export function ComingSoonSection() {
   const maxVotes = Math.max(1, ...dishes.map((d) => d.votes));
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className="grid grid-cols-1 gap-6">
       <Section
         icon={Sparkles}
         title="Coming soon"

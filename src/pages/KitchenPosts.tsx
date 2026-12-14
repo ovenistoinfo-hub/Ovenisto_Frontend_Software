@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Camera, Plus, Upload, X, Loader2, Pencil, Trash2, Video, Eye, EyeOff } from "lucide-react";
-import { PageHeader } from "@/components/ui/page-header";
+import { ArrowLeft, Camera, Plus, Upload, X, Loader2, Pencil, Trash2, Video, Eye, EyeOff } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +41,8 @@ async function uploadPhoto(file: File): Promise<string> {
 
 /** "Inside our kitchen" posts the website shows: text, photos and a YouTube / Instagram link. */
 export default function KitchenPosts() {
+  // Super Admin has no branch settings, so their way back is the content editor.
+  const backTo = useAuth().user?.role === "Super Admin" ? "/settings/website/content" : "/settings/website";
   const [posts, setPosts] = useState<KitchenPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<KitchenPostInput | null>(null);
@@ -133,12 +136,10 @@ export default function KitchenPosts() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        icon={<Camera className="h-5 w-5" />}
-        title="Kitchen Posts"
-        subtitle="The website's “Inside our kitchen” page: stories, photos and videos from the kitchen. Same posts for every branch."
-        actions={!form && <Button size="sm" onClick={openNew}><Plus className="h-4 w-4 mr-1.5" />New post</Button>}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button asChild variant="outline" size="sm"><Link to={backTo}><ArrowLeft className="mr-1.5 h-4 w-4" />Website settings</Link></Button>
+        {!form && <Button size="sm" onClick={openNew}><Plus className="h-4 w-4 mr-1.5" />New post</Button>}
+      </div>
 
       {form && (
         <Card className="shadow-sm border-primary/30">

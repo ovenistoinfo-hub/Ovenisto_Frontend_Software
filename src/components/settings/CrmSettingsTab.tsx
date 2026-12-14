@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Section, Field } from "@/components/settings/SettingsParts";
 import { LoyaltySettingsCard } from "@/components/settings/LoyaltySettingsCard";
+import { WithPreview, CrmPreview } from "@/components/settings/SettingsPreviews";
 import { SegmentBadge } from "@/components/crm/SegmentBadge";
 import { settingsService } from "@/services/settings.service";
 import { DEFAULT_CRM_CONFIG, type CrmConfig } from "@/services/crm.service";
@@ -100,6 +101,7 @@ export function CrmSettingsTab() {
   const currency = settings.currency || "Rs.";
   return (
     <div className="space-y-4">
+      <WithPreview preview={<CrmPreview newDays={draft.newDays} vipOrders={draft.vipOrders} atRiskDays={draft.atRiskDays} lostDays={draft.lostDays} />}>
       <Section
         icon={Users}
         title="Customer groups"
@@ -128,6 +130,7 @@ export function CrmSettingsTab() {
       </Section>
 
       <LoyaltySettingsCard />
+      </WithPreview>
 
       <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/95 backdrop-blur px-4 py-3 shadow-lg">
         <p className="text-sm text-muted-foreground">{dirty ? "You have unsaved changes." : "All changes saved."}</p>

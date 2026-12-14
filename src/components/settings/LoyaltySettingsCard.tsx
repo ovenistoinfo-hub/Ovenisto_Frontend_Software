@@ -105,6 +105,12 @@ export function LoyaltySettingsCard() {
         </Field>
       </div>
 
+      {whole(draft.amountPerPoint) > 0 && whole(draft.pointsPerAmount) > 0 && whole(draft.redeemRupeesPer100) > 0 && (
+        <p className="rounded-lg border border-dashed border-primary/30 bg-primary/5 px-3 py-2.5 text-xs">
+          A {currency} 2,000 order earns <strong>{Math.floor(2000 / whole(draft.amountPerPoint)) * whole(draft.pointsPerAmount)} points</strong>. 100 points take <strong>{currency} {whole(draft.redeemRupeesPer100)}</strong> off a later bill.
+        </p>
+      )}
+
       <div className="space-y-2">
         <p className="text-sm font-medium">Tiers</p>
         <div className="space-y-2">
