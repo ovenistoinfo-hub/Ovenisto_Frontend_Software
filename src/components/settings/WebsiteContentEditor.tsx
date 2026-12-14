@@ -18,6 +18,15 @@ import { Section, Field, ToggleRow } from "@/components/settings/SettingsParts";
 import { siteContentService, websiteContentService, type WebsiteContent } from "@/services/siteContent.service";
 
 // What the website shows while a box is empty, so staff see it as the placeholder and in the preview.
+const BANNER_PAGES: { key: string; label: string; title: string; subtitle: string }[] = [
+  { key: "menu", label: "Menu", title: "Explore Our Menu", subtitle: "From flame-kissed pizzas to juicy burgers" },
+  { key: "reservation", label: "Reservation", title: "Reserve Your Table", subtitle: "Book a table, or schedule a pickup or delivery for later." },
+  { key: "about", label: "About", title: "About Ovenisto", subtitle: "Pizzas, burgers and more, from our oven to your table." },
+  { key: "contact", label: "Contact", title: "Contact Us", subtitle: "Questions, feedback or a big order?" },
+  { key: "events", label: "Events", title: "Events & Catering", subtitle: "Birthdays, weddings, office lunches or a family dinner." },
+  { key: "kitchen", label: "Kitchen", title: "Inside our Kitchen", subtitle: "How our food gets made." },
+];
+
 const BUILT_IN = {
   brandName: "Ovenisto",
   kicker: "Discover the Ovenisto Experience",
@@ -88,6 +97,8 @@ export function WebsiteContentEditor() {
   if (!draft) return <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]"><Skeleton className="h-96 rounded-xl" /><Skeleton className="h-96 rounded-xl" /></div>;
 
   const { hero, announcement, faqs } = draft;
+  const setBanner = (key: string, patch: Partial<WebsiteContent["banners"][string]>) =>
+    set({ banners: { ...draft.banners, [key]: { image: null, title: "", subtitle: "", ...draft.banners[key], ...patch } } });
   const setFaq = (i: number, patch: Partial<WebsiteContent["faqs"][number]>) => set({ faqs: faqs.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
   const moveFaq = (i: number, by: number) => {
     const next = [...faqs];
@@ -220,6 +231,21 @@ export function WebsiteContentEditor() {
               {textField("primaryLabel", "Main button", 24)}
               {textField("secondaryLabel", "Second button", 24)}
             </div>
+          </Section>
+
+          <Section icon={ImageIcon} title="Page banners" description="The photo, heading and line at the top of each page. An empty box keeps what the page already shows.">
+            {BANNER_PAGES.map((p) => {
+              const b = draft.banners[p.key] ?? { image: null, title: "", subtitle: "" };
+              return (
+                <div key={p.key} className="grid gap-4 rounded-xl border border-border/70 p-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                  <ImagePick label={`${p.label} photo`} hint="Wide photo works best." value={b.image} onChange={(image) => setBanner(p.key, { image })} />
+                  <div className="space-y-3">
+                    <Field id={`wc-b-${p.key}-t`} label="Heading"><Input id={`wc-b-${p.key}-t`} maxLength={40} placeholder={p.title} value={b.title} onChange={(e) => setBanner(p.key, { title: e.target.value })} /></Field>
+                    <Field id={`wc-b-${p.key}-s`} label="Line under it"><Input id={`wc-b-${p.key}-s`} maxLength={120} placeholder={p.subtitle} value={b.subtitle} onChange={(e) => setBanner(p.key, { subtitle: e.target.value })} /></Field>
+                  </div>
+                </div>
+              );
+            })}
           </Section>
 
           <Section

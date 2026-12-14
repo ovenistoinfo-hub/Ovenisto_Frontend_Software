@@ -133,6 +133,7 @@ export interface WebsiteContent {
   whatsapp: Record<string, string>;
   announcement: { on: boolean; text: string; link: string; until: string };
   faqs: { q: string; a: string }[];
+  banners: Record<string, { image: string | null; title: string; subtitle: string }>;
 }
 
 export const websiteContentService = {
