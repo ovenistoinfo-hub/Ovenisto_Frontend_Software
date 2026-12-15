@@ -669,9 +669,9 @@ const Dashboard = () => {
   const { data: doughBatches = [], refetch: refetchDough } = useQuery({
     queryKey: ["dough-batches", outletId],
     queryFn: () => stockService.getDoughBatches({ outletId }),
-    enabled: activeSection === "dough-batches",
+    enabled: activeSection === "dough-batches" && hasPermission("stock"),
   });
-  useVisiblePolling(() => { if (activeSection === "dough-batches") refetchDough(); }, 30000);
+  useVisiblePolling(() => { if (activeSection === "dough-batches" && hasPermission("stock")) refetchDough(); }, 30000);
   // 1-minute client tick so the countdown numbers update live without network calls
   const [, setTick] = useState(0);
   useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 60000); return () => clearInterval(t); }, []);

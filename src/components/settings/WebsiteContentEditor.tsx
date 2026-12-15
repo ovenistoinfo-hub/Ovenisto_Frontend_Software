@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { LayoutList, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, HelpCircle, Plus, Trash2, Image as ImageIcon, Loader2, Megaphone, MessageCircle, Share2, Upload, X } from "lucide-react";
+import { ScrollText, LayoutList, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, HelpCircle, Plus, Trash2, Image as ImageIcon, Loader2, Megaphone, MessageCircle, Share2, Upload, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { outletService } from "@/services/outlet.service";
 import { toast } from "sonner";
@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { KitchenPostsCard } from "@/components/settings/KitchenPostsCard";
 import { Section, Field, ToggleRow } from "@/components/settings/SettingsParts";
-import { siteContentService, websiteContentService, type WebsiteContent } from "@/services/siteContent.service";
+import { siteContentService, websiteContentService, type LegalDoc, type WebsiteContent } from "@/services/siteContent.service";
 
 // What the website shows while a box is empty, so staff see it as the placeholder and in the preview.
 /** Home sections in the order they ship; `fixed` ones have their own layout, so only show/hide and position apply. */
@@ -112,6 +112,13 @@ export function WebsiteContentEditor() {
   if (!draft) return <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]"><Skeleton className="h-96 rounded-xl" /><Skeleton className="h-96 rounded-xl" /></div>;
 
   const { hero, announcement, faqs } = draft;
+  const setLegal = (k: "privacy" | "terms", patch: Partial<LegalDoc>) => set({ legal: { ...draft.legal, [k]: { ...draft.legal[k], ...patch } } });
+  const setLegalSection = (k: "privacy" | "terms", i: number, patch: Partial<LegalDoc["sections"][number]>) => setLegal(k, { sections: draft.legal[k].sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
+  const moveLegal = (k: "privacy" | "terms", i: number, by: number) => {
+    const next = [...draft.legal[k].sections];
+    [next[i], next[i + by]] = [next[i + by], next[i]];
+    setLegal(k, { sections: next });
+  };
   // The full list in staff's order; sections they never placed follow in the shipped order.
   const homeOrder = [...draft.home.order.filter((k) => HOME_SECTIONS.some((s) => s.key === k)), ...HOME_SECTIONS.map((s) => s.key).filter((k) => !draft.home.order.includes(k))];
   const setHome = (patch: Partial<WebsiteContent["home"]>) => set({ home: { ...draft.home, order: homeOrder, ...patch } });
@@ -282,6 +289,36 @@ export function WebsiteContentEditor() {
               );
             })}
           </Section>
+
+          {([["privacy", "Privacy policy"], ["terms", "Terms of use"]] as const).map(([k, label]) => {
+            const doc = draft.legal[k];
+            return (
+              <Section
+                key={k}
+                icon={ScrollText}
+                title={label}
+                description="Plain text. A blank line starts a new paragraph; lines starting with a dash and a space make a list. With no sections here, the website shows its built-in draft."
+                action={<Button type="button" size="sm" variant="outline" disabled={doc.sections.length >= 15} onClick={() => setLegal(k, { sections: [...doc.sections, { title: "", body: "" }] })}><Plus className="mr-1 h-4 w-4" />Add section</Button>}
+              >
+                <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
+                  <Field id={`wc-${k}-up`} label="Last updated"><Input id={`wc-${k}-up`} maxLength={40} placeholder="e.g. 14 October 2026" value={doc.updated} onChange={(e) => setLegal(k, { updated: e.target.value })} /></Field>
+                  <Field id={`wc-${k}-intro`} label="Opening line"><Input id={`wc-${k}-intro`} maxLength={500} value={doc.intro} onChange={(e) => setLegal(k, { intro: e.target.value })} /></Field>
+                </div>
+                {doc.sections.map((s, i) => (
+                  <div key={i} className="space-y-3 rounded-xl border border-border/70 p-3">
+                    <Field id={`wc-${k}-t-${i}`} label={`Section ${i + 1} title`}><Input id={`wc-${k}-t-${i}`} maxLength={80} value={s.title} onChange={(e) => setLegalSection(k, i, { title: e.target.value })} /></Field>
+                    <Field id={`wc-${k}-b-${i}`} label="Text"><Textarea id={`wc-${k}-b-${i}`} rows={5} maxLength={3000} value={s.body} onChange={(e) => setLegalSection(k, i, { body: e.target.value })} /></Field>
+                    <div className="flex justify-end gap-1">
+                      <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={i === 0} onClick={() => moveLegal(k, i, -1)} aria-label={`Move ${label} section ${i + 1} up`}><ArrowUp className="h-4 w-4" /></Button>
+                      <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={i === doc.sections.length - 1} onClick={() => moveLegal(k, i, 1)} aria-label={`Move ${label} section ${i + 1} down`}><ArrowDown className="h-4 w-4" /></Button>
+                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setLegal(k, { sections: doc.sections.filter((_, j) => j !== i) })} aria-label={`Delete ${label} section ${i + 1}`}><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  </div>
+                ))}
+                {doc.sections.length === 0 && <p className="text-sm text-muted-foreground">No text of your own yet: the website shows its built-in draft.</p>}
+              </Section>
+            );
+          })}
 
           <Section icon={ImageIcon} title="Events photos" description="The three pictures beside the Events section on the home page. An empty one keeps the built-in photo.">
             <div className="grid gap-4 sm:grid-cols-3">

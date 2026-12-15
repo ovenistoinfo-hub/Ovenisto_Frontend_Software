@@ -121,6 +121,8 @@ export const kitchenPostService = {
 
 
 /** The website's logo and home hero. Chain-wide; an empty value keeps the built-in one. */
+export interface LegalDoc { updated: string; intro: string; sections: { title: string; body: string }[] }
+
 export interface WebsiteContent {
   brandName: string;
   showName: boolean;
@@ -133,6 +135,7 @@ export interface WebsiteContent {
   whatsapp: Record<string, string>;
   announcement: { on: boolean; text: string; link: string; until: string };
   faqs: { q: string; a: string }[];
+  legal: { privacy: LegalDoc; terms: LegalDoc };
   banners: Record<string, { image: string | null; title: string; subtitle: string }>;
   home: { order: string[]; hidden: string[]; titles: Record<string, { title: string; subtitle: string }>; eventPhotos: string[] };
 }
