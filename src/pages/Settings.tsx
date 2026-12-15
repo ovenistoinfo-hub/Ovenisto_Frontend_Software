@@ -45,6 +45,14 @@ const SettingsPage = () => {
 
   const [tab, setTab] = useState(initialTab);
 
+  // AppLayout's <main> is overflow-auto but as tall as the page, so a sticky save bar sticks to it and never
+  // follows the window. Letting it overflow here makes the bars on these tabs stay at the bottom of the screen.
+  useEffect(() => {
+    const main = document.querySelector("main");
+    main?.classList.add("overflow-visible");
+    return () => main?.classList.remove("overflow-visible");
+  }, []);
+
   useEffect(() => {
     if (user?.role === "Super Admin") {
       if (location.pathname === '/settings' || location.pathname === '/settings/' || location.pathname === '/settings/website' || location.pathname.startsWith('/settings/crm')) {
