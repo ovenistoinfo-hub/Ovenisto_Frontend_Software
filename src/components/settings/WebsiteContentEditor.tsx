@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { KitchenPostsCard } from "@/components/settings/KitchenPostsCard";
 import { Section, Field, ToggleRow } from "@/components/settings/SettingsParts";
-import { BUILT_IN_BANNER_PHOTOS, BUILT_IN_EVENT_PHOTOS, BUILT_IN_FAQS, BUILT_IN_HERO_PHOTOS } from "@/lib/websiteBuiltIn";
+import { BUILT_IN_LEGAL, BUILT_IN_BANNER_PHOTOS, BUILT_IN_EVENT_PHOTOS, BUILT_IN_FAQS, BUILT_IN_HERO_PHOTOS } from "@/lib/websiteBuiltIn";
 import { siteContentService, websiteContentService, type LegalDoc, type WebsiteContent } from "@/services/siteContent.service";
 
 // What the website shows while a box is empty, so staff see it as the placeholder and in the preview.
@@ -83,6 +83,10 @@ function withBuiltInText(c: WebsiteContent): WebsiteContent {
     },
     home: { ...c.home, titles },
     banners,
+    legal: {
+      privacy: c.legal.privacy.sections.length ? c.legal.privacy : { ...BUILT_IN_LEGAL.privacy, sections: BUILT_IN_LEGAL.privacy.sections.map((x) => ({ ...x })) },
+      terms: c.legal.terms.sections.length ? c.legal.terms : { ...BUILT_IN_LEGAL.terms, sections: BUILT_IN_LEGAL.terms.sections.map((x) => ({ ...x })) },
+    },
     faqs: c.faqs.length ? c.faqs : BUILT_IN_FAQS.map((f) => ({ ...f })),
   };
 }
