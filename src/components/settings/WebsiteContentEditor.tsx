@@ -72,6 +72,8 @@ function withBuiltInText(c: WebsiteContent): WebsiteContent {
     brandName: c.brandName || BUILT_IN.brandName,
     hero: {
       ...c.hero,
+      // An empty list shows the built-in photos, so they become real entries: a new photo is added to them, not instead of them.
+      images: c.hero.images.length ? c.hero.images : [...BUILT_IN_HERO_PHOTOS],
       kicker: c.hero.kicker || BUILT_IN.kicker,
       heading1: c.hero.heading1 || BUILT_IN.heading1,
       heading2: c.hero.heading2 || BUILT_IN.heading2,

@@ -2,7 +2,7 @@
 // pages (Index.tsx, ContactPage.tsx, each PageHero); keep them in step when those change.
 const unsplash = (id: string, w: number) => `https://images.unsplash.com/${id}?w=${w}&q=70`;
 
-export const BUILT_IN_HERO_PHOTOS = ["photo-1565299624946-b28f40a0ae38", "photo-1513104890138-7c749659a591", "photo-1574071318508-1cdbab80d002"].map((id) => unsplash(id, 600));
+export const BUILT_IN_HERO_PHOTOS = ["photo-1565299624946-b28f40a0ae38", "photo-1513104890138-7c749659a591", "photo-1574071318508-1cdbab80d002"].map((id) => unsplash(id, 1280));
 
 export const BUILT_IN_EVENT_PHOTOS = ["photo-1555244162-803834f70033", "photo-1530103862676-de8c9debad1d", "photo-1519225421980-715cb0215aed"].map((id) => unsplash(id, 600));
 
