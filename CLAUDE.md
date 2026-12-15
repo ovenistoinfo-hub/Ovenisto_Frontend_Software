@@ -1170,6 +1170,26 @@ Cream/terracotta theme, light and dark, applied to every page (commits on `devel
   - The browser pane is ~430 px wide: judge phone layouts there, not desktop.
 - **Dashboard sections load on demand (2026-11-01).** `Dashboard.tsx` no longer calls `reports/dashboard` (it took ~11 s and only supplied the branch name, now `useData().settings.restaurantName`). Each of the 18 report queries is `enabled: <visible flag> && activeSection === "<id>"`, so opening the page fires ~7 requests and a section fetches only when selected. A new section must gate its query the same way. For readable text use solid tokens (`text-muted-foreground`), never `opacity-*` or alpha like `/70`: that is what made Dashboard words look dim.
 
+## CRM and loyalty points (built 2026-12-10/11, on `develop`, not yet on production)
+- **Backend:** `modules/crm` (`/api/crm`: overview, a customer's notes, follow-ups, tags/consent, bookings; Super Admin / Admin / Manager) and
+  `modules/loyalty` (`/api/loyalty`: branch settings, a customer's points). Website: `GET /website/my/rewards`, `redeemPoints` on quote and order.
+- **Data:** `Settings.crmConfig`, `CustomerNote`, `CustomerFollowUp`, `Customer.tags/marketingConsent`, `LoyaltySettings/Member/Transaction`,
+  `Order.loyaltyPointsRedeemed`, `Deal.tiers`.
+- **Staff app:** `/crm` (permission `crm`: Admin, Manager), Settings → CRM, group + tier on Customers, points at POS and Waiter Panel,
+  "Who can use it" on the deal form. **Website:** `/rewards` and points at checkout.
+- **Customer groups** (New, VIP, Regular, At risk, Lost) are computed at read time from completed orders (`crm.helpers.ts`), never stored.
+  Rules are per branch. Check order: Lost, At risk, New, VIP, Regular.
+- **Points are off until a branch Admin switches them on.** Earned on a COMPLETED order (delivery fee excluded), one earn and one redeem per
+  order. Spent in whole hundreds, never beside a line deal, taken before the order saves, returned on decline, payment expiry or full cancel.
+  An order paid with points cannot have its items edited.
+- **Tier = points earned in the last 12 months.** Don't display the stored `LoyaltyMember.tier`.
+- **Website loyalty matches only a Firebase SMS-verified phone**, never a typed one, so nobody can use another customer's points.
+- **Customer "Due" was removed from the UI** (no credit sales) and the Dashboard's Customer Analytics section moved into `/crm`.
+- **Deploy:** `loyalty_transactions` gained a unique constraint, so production's first `db push` needs `PRISMA_ACCEPT_DATA_LOSS=true` once.
+- Not built: WhatsApp campaigns (Phase 4). The older `Loyalty.tsx` page is still hidden and is not this feature.
+
+---
+
 ## MCP Tools: code-review-graph
 
 **IMPORTANT: This project has a knowledge graph. ALWAYS use the
@@ -1261,3 +1281,17 @@ empty, so the first login lands on a chain with no branches: create them in Outl
   add form; Replace/Add/Remove on each row) and a description (200 chars, renamed from "Short note"). Upload goes through
   `siteContentService.uploadImage` (`/api/upload/image`). Typecheck 21 (baseline), 103 tests.
 - **Regional gift items need no code:** staff add them as ordinary menu items (e.g. a "Gifts" category) in Food Menu.
+
+## Settings redesign (2026-12-14, staff app `develop`)
+- Tabs have a live preview beside the form (`components/settings/SettingsPreviews.tsx`): website cart, printed receipt, CRM timeline. `lib/websitePreview.ts` copies the pricing rules of backend `website.pricing.ts`; keep them in step.
+- Kitchen posts live at `/settings/website/posts`; `/kitchen-posts` redirects there and the sidebar item is gone. Super Admin reaches them from the Website content page. (This replaces any older mention of a `/kitchen-posts` sidebar page.)
+- Settings → Warehouses is a stock flow tree with an inline form (`components/settings/WarehousesTab.tsx`, `lib/warehouseTree.ts`), no popup. The Active switch has no stock check; Delete does.
+
+## Website content staff can edit (2026-12-14/15, develop; no schema change)
+Staff app: Settings → Website → "Website content" (Admin edits; Super Admin too). Stored as one JSON row, `SiteContent` id `website`; backend `site-content/websiteContent.ts` (zod schema + `parseWebsiteContent`, which keeps good fields and drops bad ones), staff `GET|PUT /api/site-content/website`, public `GET /api/website/content`. A save replaces a whole top-level key, so the staff editor always sends the full object.
+- Fields: logo/hero/social/WhatsApp (earlier), `announcement` (strip above the navbar, 80 letters, optional `/page` link, last day), `faqs` (Contact page, max 12; a row missing question or answer is dropped), `banners` (photo + heading + line for menu, reservation, about, contact, events, kitchen; `PageHero page="…"`), `home` (section order, hidden, per-section heading/line, 3 Events photos), `legal` (Privacy/Terms sections as plain text).
+- **Empty always means "keep what the site ships with"**; an older backend that lacks a key just hides the feature.
+- Website: `hooks/useSiteContent.ts` is the one reader; `lib/announcement.ts`, `lib/banner.ts`, `lib/homeSections.ts` and `hooks/useHomeText.ts` are the pure helpers. Home renders its sections from a map in `pages/Index.tsx` in staff's order; a section with nothing to show (no deals, no dishes) stays out either way.
+- Links must start with `/` (no scheme, no `//`); photos must be https; Privacy/Terms text is rendered as plain text, never HTML.
+- Not editable: the Events occasion list (tied to backend `EVENT_TYPES`, the inquiry form's validation).
+- **Railway: the website service needs a manual Approve on every deploy** (Hobby plan, one workspace member, commits come from `MAwais08`). Backend and staff app deploy by themselves. Push backend first, then the frontends.
