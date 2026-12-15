@@ -11,10 +11,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { DatePicker } from "@/components/ui/date-picker";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { KitchenPostsCard } from "@/components/settings/KitchenPostsCard";
 import { Section, Field, ToggleRow } from "@/components/settings/SettingsParts";
+import { BUILT_IN_BANNER_PHOTOS, BUILT_IN_EVENT_PHOTOS, BUILT_IN_FAQS, BUILT_IN_HERO_PHOTOS } from "@/lib/websiteBuiltIn";
 import { siteContentService, websiteContentService, type LegalDoc, type WebsiteContent } from "@/services/siteContent.service";
 
 // What the website shows while a box is empty, so staff see it as the placeholder and in the preview.
@@ -52,10 +54,41 @@ const BUILT_IN = {
   secondaryLabel: "Explore Menu",
 };
 
-const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
+/** Fills every empty text box with the words the website already shows, so staff edit real text instead of reading a placeholder. */
+function withBuiltInText(c: WebsiteContent): WebsiteContent {
+  const titles = { ...c.home.titles };
+  for (const s of HOME_SECTIONS) {
+    if (!s.title) continue;
+    const t = titles[s.key] ?? { title: "", subtitle: "" };
+    titles[s.key] = { title: t.title || s.title, subtitle: t.subtitle || s.subtitle || "" };
+  }
+  const banners = { ...c.banners };
+  for (const p of BANNER_PAGES) {
+    const b = banners[p.key] ?? { image: null, title: "", subtitle: "" };
+    banners[p.key] = { ...b, title: b.title || p.title, subtitle: b.subtitle || p.subtitle };
+  }
+  return {
+    ...c,
+    brandName: c.brandName || BUILT_IN.brandName,
+    hero: {
+      ...c.hero,
+      kicker: c.hero.kicker || BUILT_IN.kicker,
+      heading1: c.hero.heading1 || BUILT_IN.heading1,
+      heading2: c.hero.heading2 || BUILT_IN.heading2,
+      text: c.hero.text || BUILT_IN.text,
+      primaryLabel: c.hero.primaryLabel || BUILT_IN.primaryLabel,
+      secondaryLabel: c.hero.secondaryLabel || BUILT_IN.secondaryLabel,
+    },
+    home: { ...c.home, titles },
+    banners,
+    faqs: c.faqs.length ? c.faqs : BUILT_IN_FAQS.map((f) => ({ ...f })),
+  };
+}
+
+const errorText =(err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
 /** A dashed dropzone with a preview, Replace and Remove. */
-function ImagePick({ label, hint, value, onChange, dark }: { label: string; hint: string; value: string | null; onChange: (url: string | null) => void; dark?: boolean }) {
+function ImagePick({ label, hint, value, onChange, dark, builtIn }: { label: string; hint: string; value: string | null; onChange: (url: string | null) => void; dark?: boolean; builtIn?: string }) {
   const [busy, setBusy] = useState(false);
   const upload = async (file?: File) => {
     if (!file) return;
@@ -72,7 +105,7 @@ function ImagePick({ label, hint, value, onChange, dark }: { label: string; hint
     <div className="space-y-1.5">
       <p className="text-sm font-medium">{label}</p>
       <label className={cn("flex h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-xs text-muted-foreground hover:border-primary/50 focus-within:ring-2 focus-within:ring-ring", dark ? "bg-foreground text-background" : "bg-muted/20")}>
-        {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : value ? <img src={value} alt="" className="max-h-16 max-w-[80%] object-contain" /> : <><Upload className="h-5 w-5" />Upload</>}
+        {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : value ? <img src={value} alt="" className="max-h-16 max-w-[80%] object-contain" /> : builtIn ? <><img src={builtIn} alt="" className="max-h-12 max-w-[80%] rounded object-cover opacity-70" /><span className="text-[10px] font-semibold">Built-in. Click to replace</span></> : <><Upload className="h-5 w-5" />Upload</>}
         <input type="file" accept="image/*" className="sr-only" aria-label={label} disabled={busy} onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
       <div className="flex items-start justify-between gap-2">
@@ -96,7 +129,7 @@ export function WebsiteContentEditor() {
   useEffect(() => {
     if (!canEdit) return;
     websiteContentService.get()
-      .then((c) => { setDraft(c); setSaved(JSON.stringify(c)); })
+      .then((raw) => { const c = withBuiltInText(raw); setDraft(c); setSaved(JSON.stringify(c)); })
       .catch(() => setFailed(true));
   }, [canEdit]);
 
@@ -223,7 +256,7 @@ export function WebsiteContentEditor() {
                 <Input id="wc-news-link" maxLength={100} placeholder="/menu" value={announcement.link} onChange={(e) => setNotice({ link: e.target.value })} />
               </Field>
               <Field id="wc-news-until" label="Show until (optional)" hint="The last day it shows.">
-                <Input id="wc-news-until" type="date" className="dark:[color-scheme:dark]" value={announcement.until} onChange={(e) => setNotice({ until: e.target.value })} />
+                <DatePicker id="wc-news-until" clearable placeholder="No end date" value={announcement.until} onChange={(until) => setNotice({ until })} />
               </Field>
             </div>
           </Section>
@@ -243,18 +276,30 @@ export function WebsiteContentEditor() {
                   </div>
                 ))}
                 {hero.images.length < 5 && (
-                  <label className="flex min-h-[8.5rem] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border bg-muted/20 text-xs text-muted-foreground hover:border-primary/50 focus-within:ring-2 focus-within:ring-ring">
+                  <label className={cn("flex cursor-pointer", hero.images.length === 0 ? "min-h-[5rem]" : "min-h-[8.5rem]", " flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border bg-muted/20 text-xs text-muted-foreground hover:border-primary/50 focus-within:ring-2 focus-within:ring-ring")}>
                     {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Upload className="h-5 w-5" />Add photo</>}
                     <input type="file" accept="image/*" className="sr-only" aria-label="Add a banner photo" disabled={uploading} onChange={(e) => { addPhoto(e.target.files?.[0]); e.target.value = ""; }} />
                   </label>
                 )}
               </div>
-              {hero.images.length === 0 && <p className="text-[11px] text-muted-foreground">No photos of your own yet. The website shows its stock photos.</p>}
+              {hero.images.length === 0 && (
+                <>
+                  <div className="grid grid-cols-3 gap-3">
+                    {BUILT_IN_HERO_PHOTOS.map((src, i) => (
+                      <div key={src} className="relative overflow-hidden rounded-xl border border-dashed border-border/70">
+                        <img src={src} alt={`Built-in banner ${i + 1}`} className="h-20 w-full object-cover opacity-80" />
+                        <span className="absolute left-1.5 top-1.5 rounded bg-background/90 px-1.5 py-0.5 text-[10px] font-semibold">Built-in</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">These are the photos the website shows now. Add your own and they replace these.</p>
+                </>
+              )}
             </div>
             {textField("kicker", "Small line on top", 60)}
             <div className="grid gap-4 sm:grid-cols-2">
-              {textField("heading1", "Heading, first line", 40)}
-              {textField("heading2", "Heading, second line (coloured)", 40)}
+              {textField("heading1", "Heading, line 1", 40)}
+              {textField("heading2", "Heading, line 2 (accent)", 40)}
             </div>
             <Field id="wc-text" label="Text under the heading">
               <Textarea id="wc-text" rows={2} maxLength={200} placeholder={BUILT_IN.text} value={hero.text} onChange={(e) => setHero({ text: e.target.value })} />
@@ -323,7 +368,7 @@ export function WebsiteContentEditor() {
           <Section icon={ImageIcon} title="Events photos" description="The three pictures beside the Events section on the home page. An empty one keeps the built-in photo.">
             <div className="grid gap-4 sm:grid-cols-3">
               {[0, 1, 2].map((i) => (
-                <ImagePick key={i} label={i === 0 ? "Big photo" : `Small photo ${i}`} hint={i === 0 ? "Left, tall." : "Right."} value={draft.home.eventPhotos[i] || null} onChange={(url) => { const next = [0, 1, 2].map((j) => (j === i ? url ?? "" : draft.home.eventPhotos[j] ?? "")); while (next.length && !next[next.length - 1]) next.pop(); setHome({ eventPhotos: next }); }} />
+                <ImagePick key={i} label={i === 0 ? "Big photo" : `Small photo ${i}`} hint={i === 0 ? "Left, tall." : "Right."} builtIn={BUILT_IN_EVENT_PHOTOS[i]} value={draft.home.eventPhotos[i] || null} onChange={(url) => { const next = [0, 1, 2].map((j) => (j === i ? url ?? "" : draft.home.eventPhotos[j] ?? "")); while (next.length && !next[next.length - 1]) next.pop(); setHome({ eventPhotos: next }); }} />
               ))}
             </div>
           </Section>
@@ -333,7 +378,7 @@ export function WebsiteContentEditor() {
               const b = draft.banners[p.key] ?? { image: null, title: "", subtitle: "" };
               return (
                 <div key={p.key} className="grid gap-4 rounded-xl border border-border/70 p-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
-                  <ImagePick label={`${p.label} photo`} hint="Wide photo works best." value={b.image} onChange={(image) => setBanner(p.key, { image })} />
+                  <ImagePick label={`${p.label} photo`} hint="Wide photo works best." builtIn={BUILT_IN_BANNER_PHOTOS[p.key]} value={b.image} onChange={(image) => setBanner(p.key, { image })} />
                   <div className="space-y-3">
                     <Field id={`wc-b-${p.key}-t`} label="Heading"><Input id={`wc-b-${p.key}-t`} maxLength={40} placeholder={p.title} value={b.title} onChange={(e) => setBanner(p.key, { title: e.target.value })} /></Field>
                     <Field id={`wc-b-${p.key}-s`} label="Line under it"><Input id={`wc-b-${p.key}-s`} maxLength={120} placeholder={p.subtitle} value={b.subtitle} onChange={(e) => setBanner(p.key, { subtitle: e.target.value })} /></Field>
@@ -349,7 +394,17 @@ export function WebsiteContentEditor() {
             description="Shown on the Contact page. With none here, the website keeps its built-in questions."
             action={<Button type="button" size="sm" variant="outline" disabled={faqs.length >= 12} onClick={() => set({ faqs: [...faqs, { q: "", a: "" }] })}><Plus className="mr-1 h-4 w-4" />Add question</Button>}
           >
-            {faqs.length === 0 && <p className="text-sm text-muted-foreground">No questions of your own yet.</p>}
+            {faqs.length === 0 && (
+              <div className="space-y-2 rounded-xl border border-dashed border-border/70 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium">Built-in questions the website shows now</p>
+                  <Button type="button" size="sm" variant="outline" onClick={() => set({ faqs: BUILT_IN_FAQS.map((f) => ({ ...f })) })}>Edit these</Button>
+                </div>
+                {BUILT_IN_FAQS.map((f) => (
+                  <div key={f.q} className="text-sm"><p className="font-medium">{f.q}</p><p className="text-muted-foreground">{f.a}</p></div>
+                ))}
+              </div>
+            )}
             {faqs.map((f, i) => (
               <div key={i} className="space-y-3 rounded-xl border border-border/70 p-3">
                 <Field id={`wc-faq-q-${i}`} label="Question"><Input id={`wc-faq-q-${i}`} maxLength={120} value={f.q} onChange={(e) => setFaq(i, { q: e.target.value })} /></Field>
@@ -395,7 +450,7 @@ export function WebsiteContentEditor() {
               {draft.showName && <span className="text-sm font-bold text-primary">{draft.brandName || BUILT_IN.brandName}</span>}
             </div>
             <div className="relative bg-[#140c08] px-4 py-6 text-white">
-              {hero.images[0] && <img src={hero.images[0]} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />}
+              <img src={hero.images[0] || BUILT_IN_HERO_PHOTOS[0]} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
               <div className="relative space-y-1.5">
                 <p className="text-[9px] font-semibold uppercase tracking-widest">{hero.kicker || BUILT_IN.kicker}</p>
                 <p className="text-2xl font-bold leading-tight">{hero.heading1 || BUILT_IN.heading1}<br /><span className="text-primary">{hero.heading2 || BUILT_IN.heading2}</span></p>
