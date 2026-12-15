@@ -283,6 +283,14 @@ export function WebsiteContentEditor() {
             })}
           </Section>
 
+          <Section icon={ImageIcon} title="Events photos" description="The three pictures beside the Events section on the home page. An empty one keeps the built-in photo.">
+            <div className="grid gap-4 sm:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <ImagePick key={i} label={i === 0 ? "Big photo" : `Small photo ${i}`} hint={i === 0 ? "Left, tall." : "Right."} value={draft.home.eventPhotos[i] || null} onChange={(url) => { const next = [0, 1, 2].map((j) => (j === i ? url ?? "" : draft.home.eventPhotos[j] ?? "")); while (next.length && !next[next.length - 1]) next.pop(); setHome({ eventPhotos: next }); }} />
+              ))}
+            </div>
+          </Section>
+
           <Section icon={ImageIcon} title="Page banners" description="The photo, heading and line at the top of each page. An empty box keeps what the page already shows.">
             {BANNER_PAGES.map((p) => {
               const b = draft.banners[p.key] ?? { image: null, title: "", subtitle: "" };
