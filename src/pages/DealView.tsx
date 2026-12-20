@@ -169,7 +169,7 @@ export default function DealView() {
         {[
           { label: "Customer gets", value: benefit, long: true },
           { label: "Times used", value: canReport ? (report ? used.toLocaleString() : "...") : "n/a", sub: deal.maxUses ? `of ${deal.maxUses.toLocaleString()} allowed` : "no limit" },
-          { label: "Deal sales", value: canReport ? (ins ? money(ins.dealSales) : "...") : "n/a", sub: ins ? `${ins.sharePct}% of all orders` : undefined },
+          { label: "Deal sales", value: canReport ? (ins ? money(ins.dealSales) : "...") : "n/a", sub: canReport && ins ? `${ins.sharePct}% of all orders` : undefined },
           { label: "Profit margin", value: eco?.marginPct != null ? `${eco.marginPct}%` : "n/a", sub: eco ? eco.basis : "depends on what the customer picks" },
         ].map((t) => (
           <Card key={t.label} className="shadow-xs border-border/80">
