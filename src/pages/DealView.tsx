@@ -154,7 +154,7 @@ export default function DealView() {
             <h1 className="truncate text-xl font-semibold tracking-tight text-foreground sm:text-2xl">{deal.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <Badge variant="outline">{TYPE_LABEL[deal.type]}</Badge>
-              <Badge variant="outline">{status}</Badge>
+              <Badge variant="outline" className={cn("gap-1.5", status === "Active" && "border-success/40 text-success")}><span className={cn("h-1.5 w-1.5 rounded-full", status === "Active" ? "bg-success" : "bg-muted-foreground")} />{status}</Badge>
               {deal.code && <span className="rounded border border-border/60 bg-muted/50 px-2 py-0.5 font-mono text-xs font-semibold">{deal.code}</span>}
             </div>
           </div>
@@ -163,6 +163,23 @@ export default function DealView() {
           <Button variant="outline" size="sm" onClick={() => navigate("/deals")}>Back</Button>
           <Button size="sm" className="bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary/90" onClick={() => navigate(`/deals/edit/${deal.id}`)}><Pencil className="mr-1.5 h-4 w-4" />Edit deal</Button>
         </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          { label: "Customer gets", value: benefit, long: true },
+          { label: "Times used", value: canReport ? (report ? used.toLocaleString() : "...") : "n/a", sub: deal.maxUses ? `of ${deal.maxUses.toLocaleString()} allowed` : "no limit" },
+          { label: "Deal sales", value: canReport ? (ins ? money(ins.dealSales) : "...") : "n/a", sub: ins ? `${ins.sharePct}% of all orders` : undefined },
+          { label: "Profit margin", value: eco?.marginPct != null ? `${eco.marginPct}%` : "n/a", sub: eco ? eco.basis : "depends on what the customer picks" },
+        ].map((t) => (
+          <Card key={t.label} className="shadow-xs border-border/80">
+            <CardContent className="p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t.label}</p>
+              <p className={cn("mt-1.5 font-semibold tabular-nums text-foreground", t.long ? "text-sm leading-snug" : "text-2xl")}>{t.value}</p>
+              {t.sub && <p className="mt-0.5 text-xs text-muted-foreground">{t.sub}</p>}
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       <Block n={1} title="Basic information & targeting">
@@ -219,7 +236,7 @@ export default function DealView() {
         </div>
       </Block>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid items-start gap-5 lg:grid-cols-2">
         <Card className="shadow-xs border-border/80 overflow-hidden">
           <CardHeader className="pb-3 border-b bg-muted/20"><CardTitle className="text-sm font-semibold text-foreground">Profitability summary</CardTitle></CardHeader>
           <CardContent className="p-5">
@@ -288,7 +305,7 @@ export default function DealView() {
         <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
           <Fact label="Min. order amount">{deal.minSpend ? money(deal.minSpend) : "No minimum"}</Fact>
           <Fact label="Max total uses">
-            {deal.maxUses ? `${deal.maxUses.toLocaleString()} total${canReport && perf ? ` (${used.toLocaleString()} used, ${Math.max(0, deal.maxUses - used).toLocaleString()} left)` : ""}` : "Unlimited"}
+            {deal.maxUses ? `${deal.maxUses.toLocaleString()} total${canReport && report ? ` (${used.toLocaleString()} used, ${Math.max(0, deal.maxUses - used).toLocaleString()} left)` : ""}` : "Unlimited"}
           </Fact>
           <Fact label="Max uses per customer">{deal.maxUsesPerCustomer ? `${deal.maxUsesPerCustomer} per customer${deal.usePeriod ? ` per ${deal.usePeriod}` : ""}` : "Unlimited"}</Fact>
           <Fact label="Customer group">{deal.customerGroups?.length ? deal.customerGroups.map(groupLabel).join(", ") : "All customers"}</Fact>
