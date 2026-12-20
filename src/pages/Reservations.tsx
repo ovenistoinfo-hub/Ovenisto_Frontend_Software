@@ -31,7 +31,7 @@ import { menuService, type MenuItemRecord, type MenuItemVariant, type CategoryRe
 import { orderService } from "@/services/order.service";
 import { reportService } from "@/services/report.service";
 import { dealService, type DealRecord } from "@/services/deal.service";
-import {
+import { itemDealDiscount, itemDealLabel,
   isDealLive, isDealAvailableForChannel, dealChannelPrice, dealChannelPercent, allocateDealDiscount,
   dealBogoSides, dealBogoSideMode, dealBogoOptionGroups, capFreeUnitPrice, type DealOptionItemForBogo,
 } from "@/lib/deals";
@@ -895,7 +895,7 @@ const Reservations = () => {
     const unitPrice = menuItemChannelPrice(menuItem, variant);
     const percent = dealChannelPercent(deal, orderTypeForDeals, deal.discountPercent ?? 0);
     const qty = Math.max(1, pickedDealQty);
-    const discount = Math.min(unitPrice * qty, unitPrice * qty * (percent / 100));
+    const discount = itemDealDiscount(deal, unitPrice, qty, percent);
 
     const newItem: PreOrderItem = {
       name: `${menuItem.name}${variant ? ` (${variant.name})` : ""}`,
@@ -914,7 +914,7 @@ const Reservations = () => {
       return `Rs. ${dealChannelPrice(deal, orderTypeForDeals).toLocaleString()}`;
     }
     if (deal.type === "percentage") {
-      return `${dealChannelPercent(deal, orderTypeForDeals, deal.discountPercent ?? 0)}% OFF`;
+      return `${itemDealLabel(deal, dealChannelPercent(deal, orderTypeForDeals, deal.discountPercent ?? 0))} OFF`;
     }
     const coverage = dealChannelPercent(deal, orderTypeForDeals, 100);
     return coverage >= 100 ? "Get item free" : `Get item ${coverage}% off`;
@@ -2373,7 +2373,7 @@ const Reservations = () => {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{pickingDeal?.name}</DialogTitle>
-            <DialogDescription>Pick which item this {pickingDeal?.discountPercent}% discount applies to.</DialogDescription>
+            <DialogDescription>Pick which item this {pickingDeal ? itemDealLabel(pickingDeal, pickingDeal.discountPercent ?? 0) : ""} discount applies to.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">

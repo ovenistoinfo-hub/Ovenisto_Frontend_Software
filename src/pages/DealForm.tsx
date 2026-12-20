@@ -32,6 +32,9 @@ import { TimePicker, formatTimeLabel } from "@/components/ui/time-picker";
 import { useAuth } from "@/contexts/AuthContext";
 import { DealOutletPicker } from "@/components/deals/DealOutletPicker";
 import { DealTierPicker } from "@/components/deals/DealTierPicker";
+import { DealLimitsCard } from "@/components/deals/DealLimitsCard";
+import { EMPTY_LIMITS, limitsFromDeal, limitsPayload, type DealLimits } from "@/lib/dealLimits";
+import { itemDealDiscount } from "@/lib/deals";
 import { CategoryVariantPicker, type CategoryVariantPick } from "@/components/deals/CategoryVariantPicker";
 
 /** One item in a Fixed Bundle. `categoryId` is a UI-only filter that narrows the
@@ -273,6 +276,7 @@ const DealForm = () => {
   const [outletIds, setOutletIds] = useState<string[]>([]);
   // Loyalty tiers allowed to use this deal — [] = everyone.
   const [tiers, setTiers] = useState<string[]>([]);
+  const [limits, setLimits] = useState<DealLimits>(EMPTY_LIMITS);
 
   // Category bulk picker — one shared picker, opened against whichever
   // target row-list is currently active.
@@ -437,6 +441,8 @@ const DealForm = () => {
     setAvailableDelivery(existingDeal.availableDelivery ?? true);
     setOutletIds(existingDeal.outletIds ?? []);
     setTiers(existingDeal.tiers ?? []);
+    setLimits(limitsFromDeal(existingDeal));
+    setMinSpend(existingDeal.minSpend != null ? String(existingDeal.minSpend) : "");
 
     // Set last, in the same batch as every setter above, so the baseline below
     // is taken from a form that already holds the loaded deal.
@@ -462,7 +468,7 @@ const DealForm = () => {
         validFrom, validTo, alwaysActive, activeDays,
         hasTimeRestriction, startTime, endTime,
         minSpend, orderDiscountValueMode, flatDiscountAmount, orderDiscountPercent,
-        availableDineIn, availableTakeaway, availableDelivery, outletIds, tiers,
+        availableDineIn, availableTakeaway, availableDelivery, outletIds, tiers, limits,
       ]),
     [
       name, code, description, imageUrl, dealType, isActive,
@@ -474,7 +480,7 @@ const DealForm = () => {
       validFrom, validTo, alwaysActive, activeDays,
       hasTimeRestriction, startTime, endTime,
       minSpend, orderDiscountValueMode, flatDiscountAmount, orderDiscountPercent,
-      availableDineIn, availableTakeaway, availableDelivery, outletIds, tiers,
+      availableDineIn, availableTakeaway, availableDelivery, outletIds, tiers, limits,
     ]
   );
 
@@ -1159,7 +1165,7 @@ const DealForm = () => {
 
     for (const unit of units) {
       if (unit.price <= 0) continue;
-      const after = unit.price * (1 - pct / 100);
+      const after = unit.price - itemDealDiscount({ flatDiscount: Number(limits.itemOff) > 0 ? Number(limits.itemOff) : null, maxDiscount: Number(limits.maxDiscount) || null }, unit.price, 1, pct);
       minBefore = Math.min(minBefore, unit.price);
       maxBefore = Math.max(maxBefore, unit.price);
       minAfter = Math.min(minAfter, after);
@@ -1202,7 +1208,7 @@ const DealForm = () => {
       avgMenuMargin: menuMarginCount > 0 ? Math.round(menuMarginSum / menuMarginCount) : null,
       pricedUnits: marginCount,
     };
-  }, [discountScopeItems, discountPercent]);
+  }, [discountScopeItems, discountPercent, limits.itemOff, limits.maxDiscount]);
 
   /**
    * What a Buy X Get Y offer earns and gives away, across every item on both
@@ -1439,7 +1445,7 @@ const DealForm = () => {
         return;
       }
     } else if (dealType === "percentage") {
-      if (!discountPercent || discountPercent <= 0 || discountPercent > 100) {
+      if (!(Number(limits.itemOff) > 0) && (!discountPercent || discountPercent <= 0 || discountPercent > 100)) {
         toast.error("Please specify a discount percentage between 1 and 100");
         return;
       }
@@ -1622,12 +1628,12 @@ const DealForm = () => {
         buyGroups: dealType === "buy_x_get_y" && buyMode === "customizable" ? toOptionGroupInput(buyGroups) : [],
         getGroups: dealType === "buy_x_get_y" && getMode === "customizable" ? toOptionGroupInput(getGroups) : [],
         // A promo code may carry an optional floor too; the server already honours it.
-        minSpend:
-          dealType === "min_spend" || (dealType === "promo_code" && Number(minSpend) > 0) ? Number(minSpend) : null,
+        minSpend: Number(minSpend) > 0 ? Number(minSpend) : null,
         flatDiscount:
           (dealType === "promo_code" || dealType === "min_spend") && !usingOrderDiscountPercent
             ? Number(flatDiscountAmount)
             : null,
+        ...limitsPayload(limits, dealType),
       };
 
       if (isEdit && id) {
@@ -3305,9 +3311,9 @@ const DealForm = () => {
                         <span className="text-xs font-semibold text-primary">
                           Deal Price
                         </span>
-                        {(discountPercent || 0) > 0 && (
+                        {((discountPercent || 0) > 0 || Number(limits.itemOff) > 0) && (
                           <span className="text-xs font-bold text-primary px-2 py-0.5 rounded bg-primary/10">
-                            {discountPercent}% OFF
+                            {Number(limits.itemOff) > 0 ? `Rs. ${limits.itemOff}` : `${discountPercent}%`} OFF
                           </span>
                         )}
                       </div>
@@ -4110,6 +4116,14 @@ const DealForm = () => {
               <DealTierPicker value={tiers} onChange={setTiers} canLoadBranchTiers={!isSuperAdmin} />
             </CardContent>
           </Card>
+
+          <DealLimitsCard
+            type={dealType}
+            value={limits}
+            onChange={(patch) => setLimits((l) => ({ ...l, ...patch }))}
+            minOrder={minSpend}
+            onMinOrder={setMinSpend}
+          />
 
           {/* SECTION 4: Availability & Rules */}
           <Card className="shadow-xs border-border/80 overflow-hidden">

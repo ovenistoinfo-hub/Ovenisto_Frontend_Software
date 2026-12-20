@@ -428,7 +428,7 @@ export const orderService = {
    *  figure charged. Returns null when nothing applies. Pass `code` only when
    *  the customer typed one — a Minimum Spend deal needs no code and resolves
    *  from the subtotal alone. */
-  async validateCoupon(input: { subtotal: number; orderType?: string; code?: string | null; customerId?: string }): Promise<OrderCouponPreview | null> {
+  async validateCoupon(input: { subtotal: number; orderType?: string; code?: string | null; customerId?: string; items?: { menuItemId?: string | null; amount: number }[] }): Promise<OrderCouponPreview | null> {
     const res = await api.post<{ success: boolean; data: OrderCouponPreview | null }>('/orders/validate-coupon', input);
     return res.data;
   },

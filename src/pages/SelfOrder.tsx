@@ -27,7 +27,7 @@ import {
   type SelfOrderDeal,
   type SelfOrderDealOptionItem,
 } from "@/services/self-order.service";
-import { allocateDealDiscount, dealBogoSides, dealBogoSideMode, dealBogoOptionGroups, capFreeUnitPrice, type DealOptionItemForBogo } from "@/lib/deals";
+import { itemDealDiscount, itemDealLabel, allocateDealDiscount, dealBogoSides, dealBogoSideMode, dealBogoOptionGroups, capFreeUnitPrice, type DealOptionItemForBogo } from "@/lib/deals";
 
 interface CartItem {
   id: string;
@@ -517,7 +517,7 @@ const SelfOrder = () => {
     }
     let cancelled = false;
     selfOrderService
-      .validateCoupon({ tableId: table.tableId, subtotal: cartTotal })
+      .validateCoupon({ tableId: table.tableId, subtotal: cartTotal, phone: customerPhone })
       .then((result) => { if (!cancelled) setAppliedCoupon(result); })
       .catch(() => { if (!cancelled) setAppliedCoupon(null); });
     return () => { cancelled = true; };
@@ -532,6 +532,7 @@ const SelfOrder = () => {
         tableId: table.tableId,
         code: couponInput.trim(),
         subtotal: cartTotal,
+        phone: customerPhone,
       });
       setAppliedCoupon(result);
       setManualCouponApplied(true);
@@ -982,7 +983,7 @@ const SelfOrder = () => {
     const unitPrice = menuItemUnitPrice(menuItem, variant);
     const percent = deal.discountPercent ?? 0;
     const qty = 1;
-    const discount = Math.min(unitPrice * qty, unitPrice * qty * (percent / 100));
+    const discount = itemDealDiscount(deal, unitPrice, qty, percent);
 
     const lineId = `deal-${deal.id}-${Date.now()}`;
     const newItem: CartItem = {
@@ -1047,12 +1048,12 @@ const SelfOrder = () => {
         else prices.push(m.price);
       });
       if (prices.length === 0) {
-        return { lines, priceLabel: `${percent}% OFF`, regularLabel: null, regularStrike: false, savingsPercent: percent };
+        return { lines, priceLabel: `${itemDealLabel(deal, percent)} OFF`, regularLabel: null, regularStrike: false, savingsPercent: percent };
       }
       const min = Math.min(...prices);
       const max = Math.max(...prices);
-      const afterMin = Math.round(min * (1 - percent / 100));
-      const afterMax = Math.round(max * (1 - percent / 100));
+      const afterMin = Math.round(min - itemDealDiscount(deal, min, 1, percent));
+      const afterMax = Math.round(max - itemDealDiscount(deal, max, 1, percent));
       return {
         lines,
         priceLabel: afterMin === afterMax ? `${currency} ${afterMin.toLocaleString()}` : `${currency} ${afterMin.toLocaleString()} – ${afterMax.toLocaleString()}`,
@@ -2609,7 +2610,7 @@ const SelfOrder = () => {
               <span>{pickingDeal?.name}</span>
             </DialogTitle>
             <DialogDescription>
-              Pick an eligible item below to apply this {pickingDeal?.discountPercent}% discount.
+              Pick an eligible item below to apply this {pickingDeal ? itemDealLabel(pickingDeal, pickingDeal.discountPercent ?? 0) : ""} discount.
             </DialogDescription>
           </DialogHeader>
 
@@ -2699,7 +2700,7 @@ const SelfOrder = () => {
                         const variantOutOfStock = isMenuItemUnavailable(menuItem.id, v.id);
                         const rawPrice = menuItemUnitPrice(menuItem, v);
                         const pct = pickingDeal.discountPercent ?? 0;
-                        const discPrice = Math.max(0, rawPrice - (rawPrice * pct) / 100);
+                        const discPrice = Math.max(0, rawPrice - itemDealDiscount(pickingDeal, rawPrice, 1, pct));
 
                         return (
                           <button

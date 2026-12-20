@@ -50,7 +50,9 @@ import {
   Loader2,
   Check,
   Building2,
+  Eye,
 } from "lucide-react";
+import { DealViewDialog } from "@/components/deals/DealViewDialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { TablePagination, paginate } from "@/components/TablePagination";
 import { dealService, type DealRecord } from "@/services/deal.service";
@@ -83,6 +85,7 @@ const Deals = () => {
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<DealRecord | null>(null);
 
   const { data: deals = [], isLoading } = useQuery({
     queryKey: ["deals"],
@@ -594,7 +597,9 @@ const Deals = () => {
 
                           {/* Deal Name */}
                           <TableCell className="py-3 font-semibold text-xs text-foreground whitespace-nowrap" title={deal.name}>
-                            {deal.name}
+                            <button type="button" className="font-semibold hover:text-primary hover:underline" onClick={() => setViewing(deal)}>
+                              {deal.name}
+                            </button>
                           </TableCell>
 
                           {/* Deal Code */}
@@ -678,6 +683,18 @@ const Deals = () => {
                                 title={deal.isActive ? "Deactivate deal" : "Activate deal"}
                               />
 
+                              {/* View */}
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                                onClick={() => setViewing(deal)}
+                                title="View Deal"
+                                aria-label={`View ${deal.name}`}
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                              </Button>
+
                               {/* Edit */}
                               <Button
                                 variant="ghost"
@@ -742,6 +759,18 @@ const Deals = () => {
           )}
         </CardContent>
       </Card>
+
+      {viewing && (
+        <DealViewDialog
+          deal={viewing}
+          typeLabel={formatTypeMap[viewing.type]?.label ?? viewing.type}
+          statusLabel={getDealStatus(viewing).label}
+          channels={getAppliesToChannels(viewing)}
+          branches={getBranchesLabel(viewing)}
+          onClose={() => setViewing(null)}
+          onEdit={() => navigate(`/deals/edit/${viewing.id}`)}
+        />
+      )}
     </div>
   );
 };

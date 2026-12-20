@@ -98,8 +98,18 @@ export interface DealRecord {
   // of the two the deal's own `type` now is — `code` above is only ever set
   // on a promo_code deal).
   minSpend: number | null;
-  /** Flat Rs. off the order. Null = use discountPercent instead. */
+  /** Flat Rs. off the order, or off each item on a percentage-format deal. Null = use discountPercent instead. */
   flatDiscount: number | null;
+  /** Usage limits and targeting; null / empty = no limit. */
+  maxUses: number | null;
+  maxUsesPerCustomer: number | null;
+  usePeriod: "day" | "month" | null;
+  maxDiscount: number | null;
+  customerGroups: string[];
+  availableWebsite: boolean;
+  priority: number;
+  excludedCategories: string[];
+  excludedItems: string[];
 }
 
 /** One item on one side of a Buy X Get Y offer. Both sides hold several. */
@@ -171,6 +181,15 @@ export interface DealInput {
   optionGroups?: DealOptionGroupInput[];
   // percentage
   discountPercent?: number | null;
+  maxUses?: number | null;
+  maxUsesPerCustomer?: number | null;
+  usePeriod?: "day" | "month" | null;
+  maxDiscount?: number | null;
+  customerGroups?: string[];
+  availableWebsite?: boolean;
+  priority?: number;
+  excludedCategories?: string[];
+  excludedItems?: string[];
   applicableItems?: string[];
   applicableCategories?: string[];
   // buy_x_get_y — each side independently "fixed" (buyItems/getItems, the

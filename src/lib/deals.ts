@@ -301,3 +301,23 @@ export function capFreeUnitPrice(pinnedVariantId: string | null | undefined, sub
   if (pinnedVariantId) return submittedUnitPrice;
   return Math.min(submittedUnitPrice, cheapestVariantPrice);
 }
+
+/** A percentage-format deal may take "Rs. X off each" instead, and may cap what it takes off.
+ *  `flatDiscount` is the staff record's field; the public self-order one calls it `itemDiscount`. */
+export interface ItemDiscountRule {
+  flatDiscount?: number | null;
+  itemDiscount?: number | null;
+  maxDiscount?: number | null;
+}
+
+/** What such a deal takes off one line. Mirrors the server's revalidatePercentageLine. */
+export function itemDealDiscount(deal: ItemDiscountRule, unitPrice: number, qty: number, percent: number): number {
+  const flat = deal.flatDiscount ?? deal.itemDiscount;
+  const raw = flat != null ? Math.min(flat, unitPrice) * qty : Math.min(unitPrice * qty, unitPrice * qty * (percent / 100));
+  return deal.maxDiscount ? Math.min(raw, deal.maxDiscount) : raw;
+}
+
+export function itemDealLabel(deal: ItemDiscountRule, percent: number): string {
+  const flat = deal.flatDiscount ?? deal.itemDiscount;
+  return flat != null ? `Rs. ${flat.toLocaleString()} off` : `${percent}%`;
+}

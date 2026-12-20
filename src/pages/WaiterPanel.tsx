@@ -47,7 +47,7 @@ import { reservationService, type Reservation } from "@/services/reservation.ser
 import { customerService, type CustomerRecord } from "@/services/customer.service";
 import { settingsService } from "@/services/settings.service";
 import { dealService, type DealRecord, type DealOptionItemRecord } from "@/services/deal.service";
-import { isDealLive, isDealAvailableForChannel, dealChannelPrice, dealChannelPercent, allocateDealDiscount, dealBogoSides, dealBogoSideMode, dealBogoOptionGroups, capFreeUnitPrice, type DealOptionItemForBogo } from "@/lib/deals";
+import { itemDealDiscount, itemDealLabel, isDealLive, isDealAvailableForChannel, dealChannelPrice, dealChannelPercent, allocateDealDiscount, dealBogoSides, dealBogoSideMode, dealBogoOptionGroups, capFreeUnitPrice, type DealOptionItemForBogo } from "@/lib/deals";
 import { warehouseService, type WarehouseStockRecord } from "@/services/warehouse.service";
 import { stockService, type ProductionStockRecord } from "@/services/stock.service";
 import { calculateFoodAvailability, isFullyOutOfStock } from "@/utils/foodAvailability";
@@ -788,7 +788,10 @@ const WaiterPanel = () => {
     let cancelled = false;
     const timer = setTimeout(() => {
       orderService
-        .validateCoupon({ subtotal: cartTotal, orderType: "Dine In", customerId: selectedCustomerId || undefined })
+        .validateCoupon({
+          subtotal: cartTotal, orderType: "Dine In", customerId: selectedCustomerId || undefined,
+          items: cartItems.map((c) => ({ menuItemId: c.menuItemId, amount: c.price * c.qty - (c.discount || 0) })),
+        })
         .then((res) => { if (!cancelled) setDealPreview(res); })
         .catch(() => { if (!cancelled) setDealPreview(null); });
     }, 400);
@@ -1250,7 +1253,7 @@ const WaiterPanel = () => {
     const unitPrice = menuItemPrice(menuItem, variant);
     const percent = dealChannelPercent(deal, "Dine In", deal.discountPercent ?? 0);
     const qty = Math.max(1, pickedDealQty);
-    const discount = Math.min(unitPrice * qty, unitPrice * qty * (percent / 100));
+    const discount = itemDealDiscount(deal, unitPrice, qty, percent);
 
     const lineId = `deal-${deal.id}-${Date.now()}`;
     const newItem: CartItem = {
@@ -1360,12 +1363,12 @@ const WaiterPanel = () => {
         else prices.push(dineInPrice(m));
       });
       if (prices.length === 0) {
-        return { lines, priceLabel: `${percent}% OFF`, regularLabel: null, regularStrike: false, savingsPercent: percent };
+        return { lines, priceLabel: `${itemDealLabel(deal, percent)} OFF`, regularLabel: null, regularStrike: false, savingsPercent: percent };
       }
       const min = Math.min(...prices);
       const max = Math.max(...prices);
-      const afterMin = Math.round(min * (1 - percent / 100));
-      const afterMax = Math.round(max * (1 - percent / 100));
+      const afterMin = Math.round(min - itemDealDiscount(deal, min, 1, percent));
+      const afterMax = Math.round(max - itemDealDiscount(deal, max, 1, percent));
       return {
         lines,
         priceLabel: afterMin === afterMax ? `Rs. ${afterMin.toLocaleString()}` : `Rs. ${afterMin.toLocaleString()} – ${afterMax.toLocaleString()}`,
@@ -3759,7 +3762,7 @@ const WaiterPanel = () => {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{pickingDeal?.name}</DialogTitle>
-            <DialogDescription>Pick which item this {pickingDeal?.discountPercent}% discount applies to.</DialogDescription>
+            <DialogDescription>Pick which item this {pickingDeal ? itemDealLabel(pickingDeal, pickingDeal.discountPercent ?? 0) : ""} discount applies to.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">

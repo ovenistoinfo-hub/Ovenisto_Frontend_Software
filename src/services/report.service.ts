@@ -496,6 +496,18 @@ export interface NetProfitReport {
   wasteByReason: { name: string; value: number }[];
 }
 
+export interface DealInsights {
+  totalOrders: number;
+  dealOrders: number;
+  sharePct: number;
+  dealAverage: number | null;
+  otherAverage: number | null;
+  upliftPct: number | null;
+  newCustomers: number;
+  returning: number;
+  walkIns: number;
+}
+
 export interface DealPerformanceRow {
   dealId: string;
   name: string;
@@ -829,6 +841,12 @@ export const reportService = {
     if (params.outletId && params.outletId !== 'all') q.set('outletId', params.outletId);
     else q.set('outletId', 'all');
     const res = await api.get<{ success: boolean; data: NetProfitReport }>(`/reports/net-profit?${q.toString()}`);
+    return res.data;
+  },
+
+  async getDealInsights(params: { dealId: string; from: string; to: string }): Promise<DealInsights> {
+    const q = new URLSearchParams({ ...params, outletId: 'all' });
+    const res = await api.get<{ success: boolean; data: DealInsights }>(`/reports/deal-insights?${q.toString()}`);
     return res.data;
   },
 

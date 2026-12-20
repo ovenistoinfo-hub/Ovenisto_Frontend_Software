@@ -55,7 +55,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { Shift } from "@/contexts/DataContext";
 import { getRiderCollectAmount } from "@/utils/deliveryPayment";
 import { dealService, type DealRecord, type DealOptionItemRecord } from "@/services/deal.service";
-import { isDealLive, isDealAvailableForChannel, dealChannelPrice, dealChannelPercent, allocateDealDiscount, dealBogoSides, dealBogoSideMode, dealBogoOptionGroups, capFreeUnitPrice, type DealOptionItemForBogo } from "@/lib/deals";
+import { itemDealDiscount, itemDealLabel, isDealLive, isDealAvailableForChannel, dealChannelPrice, dealChannelPercent, allocateDealDiscount, dealBogoSides, dealBogoSideMode, dealBogoOptionGroups, capFreeUnitPrice, type DealOptionItemForBogo } from "@/lib/deals";
 import { OrderPlacedPrintModal, type PlacedOrderSlipData } from "@/components/pos/OrderPlacedPrintModal";
 import { WebsitePickupPaymentDialog, type PickupPaymentOrder } from "@/components/pos/WebsitePickupPaymentDialog";
 import { isCollectablePickup } from "@/lib/websitePickup";
@@ -1001,7 +1001,7 @@ const POS = () => {
     const unitPrice = resolvePrice(variant || menuItem, orderType);
     const percent = dealChannelPercent(deal, orderType, deal.discountPercent ?? 0);
     const qty = Math.max(1, pickedDealQty);
-    const discount = Math.min(unitPrice * qty, unitPrice * qty * (percent / 100));
+    const discount = itemDealDiscount(deal, unitPrice, qty, percent);
 
     const lineId = `deal-${deal.id}-${Date.now()}`;
     const newItem: CartItem = {
@@ -1139,12 +1139,12 @@ const POS = () => {
         else prices.push(resolvePrice(m, orderType));
       });
       if (prices.length === 0) {
-        return { lines, priceLabel: `${percent}% OFF`, regularLabel: null, regularStrike: false, savingsPercent: percent };
+        return { lines, priceLabel: `${itemDealLabel(deal, percent)} OFF`, regularLabel: null, regularStrike: false, savingsPercent: percent };
       }
       const min = Math.min(...prices);
       const max = Math.max(...prices);
-      const afterMin = Math.round(min * (1 - percent / 100));
-      const afterMax = Math.round(max * (1 - percent / 100));
+      const afterMin = Math.round(min - itemDealDiscount(deal, min, 1, percent));
+      const afterMax = Math.round(max - itemDealDiscount(deal, max, 1, percent));
       return {
         lines,
         priceLabel: afterMin === afterMax ? `Rs. ${afterMin.toLocaleString()}` : `Rs. ${afterMin.toLocaleString()} – ${afterMax.toLocaleString()}`,
@@ -2223,7 +2223,10 @@ const POS = () => {
     let cancelled = false;
     const timer = setTimeout(() => {
       orderService
-        .validateCoupon({ subtotal: itemsSubtotal, orderType, customerId: selectedCustomer || undefined })
+        .validateCoupon({
+          subtotal: itemsSubtotal, orderType, customerId: selectedCustomer || undefined,
+          items: cart.map((c) => ({ menuItemId: c.menuItemId, amount: c.price * c.qty - (c.discount || 0) })),
+        })
         .then((res) => { if (!cancelled) setDealPreview(res); })
         .catch(() => { if (!cancelled) setDealPreview(null); });
     }, 400);
@@ -4267,7 +4270,7 @@ const POS = () => {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{pickingDeal?.name}</DialogTitle>
-            <DialogDescription>Pick which item this {pickingDeal?.discountPercent}% discount applies to.</DialogDescription>
+            <DialogDescription>Pick which item this {pickingDeal ? itemDealLabel(pickingDeal, pickingDeal.discountPercent ?? 0) : ""} discount applies to.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
