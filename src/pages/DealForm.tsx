@@ -1621,7 +1621,9 @@ const DealForm = () => {
         getItems: dealType === "buy_x_get_y" && getMode === "fixed" ? toBogoInput(getRows) : [],
         buyGroups: dealType === "buy_x_get_y" && buyMode === "customizable" ? toOptionGroupInput(buyGroups) : [],
         getGroups: dealType === "buy_x_get_y" && getMode === "customizable" ? toOptionGroupInput(getGroups) : [],
-        minSpend: dealType === "min_spend" ? Number(minSpend) : null,
+        // A promo code may carry an optional floor too; the server already honours it.
+        minSpend:
+          dealType === "min_spend" || (dealType === "promo_code" && Number(minSpend) > 0) ? Number(minSpend) : null,
         flatDiscount:
           (dealType === "promo_code" || dealType === "min_spend") && !usingOrderDiscountPercent
             ? Number(flatDiscountAmount)
@@ -3987,6 +3989,26 @@ const DealForm = () => {
                   </div>
                 )}
 
+                {dealType === "promo_code" && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="promo-min-spend" className="text-xs font-semibold text-foreground">
+                      Minimum Order Amount (Rs.) <span className="font-normal text-muted-foreground">(optional)</span>
+                    </Label>
+                    <Input
+                      id="promo-min-spend"
+                      type="number"
+                      min={0}
+                      value={minSpend}
+                      onChange={(e) => setMinSpend(e.target.value)}
+                      placeholder="e.g. 2000"
+                      className="h-9 text-sm max-w-xs"
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      The code only works when the order's items total at least this much, before any discount. Empty means any order.
+                    </p>
+                  </div>
+                )}
+
                 {/* Value — Rs./% shared toggle, same pattern as every other
                     amount-or-percent input group in this form. Both Promo
                     Code and Minimum Spend may use either. */}
@@ -4047,7 +4069,7 @@ const DealForm = () => {
                           ? `${orderDiscountPercent || "0"}%`
                           : `Rs. ${flatDiscountAmount || "0"}`;
                       return dealType === "promo_code"
-                        ? `Code "${code || "..."}" = ${valueLabel} off the order`
+                        ? `Code "${code || "..."}" = ${valueLabel} off ${Number(minSpend) > 0 ? `orders of Rs. ${minSpend}+` : "the order"}`
                         : `${valueLabel} off orders of Rs. ${minSpend || "0"}+, applied automatically`;
                     })()}
                   </p>
