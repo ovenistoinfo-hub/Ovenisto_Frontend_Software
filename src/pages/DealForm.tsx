@@ -3512,7 +3512,10 @@ const DealForm = () => {
                   </div>
                 </div>
 
-                {renderChannelPercentOverrides(
+                {/* "Rs. off each item" has no percentage for a channel to override. */}
+                {Number(limits.itemOff) > 0 ? (
+                  <p className="text-xs text-muted-foreground">Rs. {limits.itemOff} off each item is set under "Limits and eligibility", so the percentage above and channel overrides don't apply.</p>
+                ) : renderChannelPercentOverrides(
                   "Channel Discount Overrides",
                   Math.round(discountPercent || 0),
                   `Leave empty to use the base discount (${Math.round(discountPercent || 0)}%)`

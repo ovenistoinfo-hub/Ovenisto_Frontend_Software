@@ -1374,7 +1374,7 @@ const WaiterPanel = () => {
         priceLabel: afterMin === afterMax ? `Rs. ${afterMin.toLocaleString()}` : `Rs. ${afterMin.toLocaleString()} – ${afterMax.toLocaleString()}`,
         regularLabel: min === max ? `Rs. ${min.toLocaleString()}` : `Rs. ${min.toLocaleString()} – ${max.toLocaleString()}`,
         regularStrike: false,
-        savingsPercent: percent,
+        savingsPercent: Math.round((itemDealDiscount(deal, max, 1, percent) / max) * 100),
       };
     }
     // buy_x_get_y — a Fixed side lists its exact rows; a Customizable side

@@ -1059,7 +1059,7 @@ const SelfOrder = () => {
         priceLabel: afterMin === afterMax ? `${currency} ${afterMin.toLocaleString()}` : `${currency} ${afterMin.toLocaleString()} – ${afterMax.toLocaleString()}`,
         regularLabel: min === max ? `${currency} ${min.toLocaleString()}` : `${currency} ${min.toLocaleString()} – ${max.toLocaleString()}`,
         regularStrike: false,
-        savingsPercent: percent,
+        savingsPercent: Math.round((itemDealDiscount(deal, max, 1, percent) / max) * 100),
       };
     }
     // buy_x_get_y — a Fixed side lists its exact rows; a Customizable side
