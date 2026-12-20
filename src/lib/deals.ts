@@ -317,7 +317,8 @@ export function itemDealDiscount(deal: ItemDiscountRule, unitPrice: number, qty:
   return deal.maxDiscount ? Math.min(raw, deal.maxDiscount) : raw;
 }
 
+/** "Rs. 20" or "20%" — read it as "<label> discount" or "<label> OFF". */
 export function itemDealLabel(deal: ItemDiscountRule, percent: number): string {
   const flat = deal.flatDiscount ?? deal.itemDiscount;
-  return flat != null ? `Rs. ${flat.toLocaleString()} off` : `${percent}%`;
+  return flat != null ? `Rs. ${flat.toLocaleString()}` : `${percent}%`;
 }
