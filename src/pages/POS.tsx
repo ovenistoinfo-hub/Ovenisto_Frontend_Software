@@ -5461,15 +5461,14 @@ const POS = () => {
                       className="h-9 text-sm" min={0} max={total} />
                   </div>
                   <div>
-                    <select
-                      value={futureAdvanceMethod}
-                      onChange={e => setFutureAdvanceMethod(e.target.value)}
-                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {(effectiveSettings?.paymentMethods ?? ["Cash", "Credit Card", "Account", "JazzCash", "EasyPaisa"]).map(pm => (
-                        <option key={pm} value={pm}>{pm}</option>
-                      ))}
-                    </select>
+                    <Select value={futureAdvanceMethod} onValueChange={setFutureAdvanceMethod}>
+                      <SelectTrigger className="h-9 w-full text-sm"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {(effectiveSettings?.paymentMethods ?? ["Cash", "Credit Card", "Account", "JazzCash", "EasyPaisa"]).map(pm => (
+                          <SelectItem key={pm} value={pm}>{pm}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
                 {futureAdvancePayment > 0 && (

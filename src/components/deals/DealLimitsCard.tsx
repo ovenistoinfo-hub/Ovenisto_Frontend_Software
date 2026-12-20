@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { menuService } from "@/services/menu.service";
 import type { DealTypeValue } from "@/services/deal.service";
@@ -12,7 +13,7 @@ import { CUSTOMER_GROUPS, type DealLimits } from "@/lib/dealLimits";
 
 const Chip = ({ on, children, onClick }: { on: boolean; children: React.ReactNode; onClick: () => void }) => (
   <button type="button" aria-pressed={on} onClick={onClick}
-    className={cn("min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors", on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-muted/40 text-muted-foreground hover:bg-muted")}>
+    className={cn("min-h-9 rounded-full border px-3 text-xs font-semibold transition-all duration-150 motion-safe:active:scale-95", on ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-muted/40 text-muted-foreground hover:border-primary/40 hover:bg-muted hover:text-foreground")}>
     {children}
   </button>
 );
@@ -62,12 +63,14 @@ export function DealLimitsCard({ type, value, onChange, minOrder, onMinOrder }: 
             <Label htmlFor="deal-max-per" className="text-xs font-semibold text-foreground">Uses per customer</Label>
             <div className="flex gap-2">
               <Input id="deal-max-per" type="number" min={0} value={value.maxUsesPerCustomer} onChange={(e) => onChange({ maxUsesPerCustomer: e.target.value })} className="h-9 text-sm" />
-              <select aria-label="Per-customer window" value={value.usePeriod} onChange={(e) => onChange({ usePeriod: e.target.value as DealLimits["usePeriod"] })}
-                className="h-9 rounded-md border border-input bg-background px-2 text-sm">
-                <option value="">ever</option>
-                <option value="day">per day</option>
-                <option value="month">per month</option>
-              </select>
+              <Select value={value.usePeriod || "ever"} onValueChange={(v) => onChange({ usePeriod: (v === "ever" ? "" : v) as DealLimits["usePeriod"] })}>
+                <SelectTrigger aria-label="Per-customer window" className="h-9 w-32 shrink-0 text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ever">ever</SelectItem>
+                  <SelectItem value="day">per day</SelectItem>
+                  <SelectItem value="month">per month</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <p className="text-[11px] text-muted-foreground">The order then needs the customer's phone number.</p>
           </div>

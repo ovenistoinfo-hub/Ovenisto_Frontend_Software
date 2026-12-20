@@ -1304,3 +1304,7 @@ Staff app: Settings → Website → "Website content" (Admin edits; Super Admin 
 - **Cart pricing of a percentage deal** goes through `itemDealDiscount` (staff `lib/deals.ts`; the website has the same rule in its `lib/deals.ts`). Keep them equal to the server's `revalidatePercentageLine`.
 - **View:** Deals list → name or eye icon → page `/deals/view/:id` (`pages/DealView.tsx`, laid out like the PDF: basics, items, profit ring from `lib/dealEconomics.ts`, sales from `GET /api/reports/deal-insights`, timing, limits).
 - Loyalty "reward" stays the CRM points system, not a deal type.
+
+## UI house rules (2026-12-20, owner)
+- **No raw browser controls:** use `components/ui/select`, `DatePicker`, `TimePicker`, `Switch`; never `<select>` or `type="date"`.
+- **Every section added or edited gets micro interactions** (staggered rise-and-fade entrance, hover lift, press scale, animated rings/numbers), all behind `motion-safe:`. Reference: `pages/DealView.tsx` (`rise`, `delay`).

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, Pencil, Tag } from "lucide-react";
@@ -24,9 +24,13 @@ const TYPE_LABEL: Record<DealRecord["type"], string> = {
 };
 const date = (v: string) => v.slice(0, 10).split("-").reverse().join("/");
 
+/** Entrance for every card: a short rise and fade, staggered by position, skipped for users who prefer less motion. */
+const rise = "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:fill-mode-both";
+const delay = (i: number) => ({ animationDelay: `${i * 70}ms` });
+
 function Block({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <Card className="shadow-xs border-border/80 overflow-hidden">
+    <Card className={cn("shadow-xs border-border/80 overflow-hidden transition-shadow duration-200 hover:shadow-md", rise)} style={delay(n + 3)}>
       <CardHeader className="pb-3 border-b bg-muted/20">
         <CardTitle className="text-sm font-semibold uppercase tracking-wider text-foreground">{n}. {title}</CardTitle>
       </CardHeader>
@@ -52,11 +56,13 @@ const Line = ({ label, value, strong, bad }: { label: string; value: ReactNode; 
 /** A ring that fills to `pct` (0-100). */
 function Ring({ pct, label }: { pct: number | null; label: string }) {
   const r = 34, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, pct ?? 0));
+  const [shown, setShown] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setShown(true), 200); return () => clearTimeout(t); }, []);
   return (
     <div className="relative h-24 w-24 shrink-0" role="img" aria-label={pct == null ? `${label}: not known` : `${label} ${pct}%`}>
       <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
         <circle cx="40" cy="40" r={r} fill="none" strokeWidth="8" className="stroke-muted" />
-        {pct != null && <circle cx="40" cy="40" r={r} fill="none" strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} className={pct < 0 ? "stroke-destructive" : "stroke-primary"} />}
+        {pct != null && <circle cx="40" cy="40" r={r} fill="none" strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - (shown ? v : 0) / 100)} className={cn("motion-safe:transition-[stroke-dashoffset] motion-safe:duration-1000 motion-safe:ease-out", pct < 0 ? "stroke-destructive" : "stroke-primary")} />}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-base font-bold tabular-nums">{pct == null ? "n/a" : `${pct}%`}</span>
@@ -161,7 +167,7 @@ export default function DealView() {
         </div>
         <div className="flex items-center gap-2 self-end sm:self-auto">
           <Button variant="outline" size="sm" onClick={() => navigate("/deals")}>Back</Button>
-          <Button size="sm" className="bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary/90" onClick={() => navigate(`/deals/edit/${deal.id}`)}><Pencil className="mr-1.5 h-4 w-4" />Edit deal</Button>
+          <Button size="sm" className="bg-primary px-5 font-semibold text-primary-foreground transition-transform hover:bg-primary/90 motion-safe:active:scale-95" onClick={() => navigate(`/deals/edit/${deal.id}`)}><Pencil className="mr-1.5 h-4 w-4" />Edit deal</Button>
         </div>
       </div>
 
@@ -171,8 +177,8 @@ export default function DealView() {
           { label: "Times used", value: canReport ? (report ? used.toLocaleString() : "...") : "n/a", sub: deal.maxUses ? `of ${deal.maxUses.toLocaleString()} allowed` : "no limit" },
           { label: "Deal sales", value: canReport ? (ins ? money(ins.dealSales) : "...") : "n/a", sub: canReport && ins ? `${ins.sharePct}% of all orders` : undefined },
           { label: "Profit margin", value: eco?.marginPct != null ? `${eco.marginPct}%` : "n/a", sub: eco ? eco.basis : "depends on what the customer picks" },
-        ].map((t) => (
-          <Card key={t.label} className="shadow-xs border-border/80">
+        ].map((t, i) => (
+          <Card key={t.label} className={cn("shadow-xs border-border/80 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md", rise)} style={delay(i)}>
             <CardContent className="p-4">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t.label}</p>
               <p className={cn("mt-1.5 font-semibold tabular-nums text-foreground", t.long ? "text-sm leading-snug" : "text-2xl")}>{t.value}</p>

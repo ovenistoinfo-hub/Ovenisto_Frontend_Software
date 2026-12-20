@@ -10,6 +10,7 @@ import {
 import { DatePicker } from "@/components/ui/date-picker";
 import { Badge } from "@/components/ui/badge";
 import { TimePicker, formatTimeLabel } from "@/components/ui/time-picker";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -1586,17 +1587,14 @@ const Dashboard = () => {
                 </span>
               </div>
             </div>
-            <select
-              value={activeSection}
-              onChange={(e) => handleSelectSection(e.target.value)}
-              className="text-xs bg-muted text-foreground border border-border rounded-lg px-2.5 py-1.5 font-medium focus:outline-none focus:ring-1 focus:ring-primary shrink-0"
-            >
-              {visibleSections.map((sec) => (
-                <option key={sec.id} value={sec.id}>
-                  {sec.label}
-                </option>
-              ))}
-            </select>
+            <Select value={activeSection} onValueChange={handleSelectSection}>
+              <SelectTrigger className="h-8 w-auto max-w-[60vw] shrink-0 gap-2 text-xs font-medium"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {visibleSections.map((sec) => (
+                  <SelectItem key={sec.id} value={sec.id}>{sec.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Fallback header when Sales By Channel is not visible */}
