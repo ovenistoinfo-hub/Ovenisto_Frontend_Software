@@ -361,7 +361,7 @@ const CashHub = () => {
 
       {/* 4 Summary Stats Cards — Responsive Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-5">
-        <Card className="bg-card/90 border border-warning/20 border-l-4 border-l-amber-500 shadow-sm hover:shadow-md transition-all">
+        <Card className="bg-card/90 border border-warning/20 border-l-4 border-l-warning shadow-sm hover:shadow-md transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-1.5 pt-4">
             <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Uncleared Floor Collections
@@ -380,7 +380,7 @@ const CashHub = () => {
           </CardContent>
         </Card>
 
-        <Card className="bg-card/90 border border-info/20 border-l-4 border-l-blue-500 shadow-sm hover:shadow-md transition-all">
+        <Card className="bg-card/90 border border-info/20 border-l-4 border-l-info shadow-sm hover:shadow-md transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-1.5 pt-4">
             <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Staff Holding Collections
@@ -421,7 +421,7 @@ const CashHub = () => {
           </CardContent>
         </Card>
 
-        <Card className="bg-card/90 border border-info/20 border-l-4 border-l-indigo-500 shadow-sm hover:shadow-md transition-all">
+        <Card className="bg-card/90 border border-info/20 border-l-4 border-l-info shadow-sm hover:shadow-md transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-1.5 pt-4">
             <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Today Net Difference

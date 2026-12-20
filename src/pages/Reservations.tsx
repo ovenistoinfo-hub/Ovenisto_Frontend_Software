@@ -570,7 +570,7 @@ const Reservations = () => {
         }];
       }
 
-      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty - (i.discount || 0)), 0);
       const tax = Math.round(subtotal * 0.16); // 16% standard tax
       const totalAmount = subtotal + tax;
 
@@ -600,7 +600,7 @@ const Reservations = () => {
         return ci;
       }).filter(Boolean) as PreOrderItem[];
 
-      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty - (i.discount || 0)), 0);
       const tax = Math.round(subtotal * 0.16);
       const totalAmount = subtotal + tax;
 
@@ -626,7 +626,7 @@ const Reservations = () => {
         return item;
       }).filter(Boolean) as PreOrderItem[];
 
-      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty - (i.discount || 0)), 0);
       const tax = Math.round(subtotal * 0.16);
       const totalAmount = subtotal + tax;
 
@@ -663,7 +663,7 @@ const Reservations = () => {
     if (preOrderLocked) return;
     setForm(prev => {
       const updated = [...(prev.preOrderItems || []), ...newItems];
-      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty - (i.discount || 0)), 0);
       const tax = Math.round(subtotal * 0.16);
       const totalAmount = subtotal + tax;
       return { ...prev, preOrderItems: updated, subtotal, tax, totalAmount };
@@ -1847,7 +1847,7 @@ const Reservations = () => {
                             </span>
                           ) : (
                             <span className="text-muted-foreground text-[11px] block font-mono">
-                              Food Total: PKR {(r.subtotal || r.preOrderItems.reduce((sum: number, i: any) => sum + (Number(i.price) * Number(i.qty)), 0)).toLocaleString()}
+                              Food Total: PKR {(r.subtotal || r.preOrderItems.reduce((sum: number, i: any) => sum + (Number(i.price) * Number(i.qty) - Number(i.discount || 0)), 0)).toLocaleString()}
                             </span>
                           )}
                         </div>

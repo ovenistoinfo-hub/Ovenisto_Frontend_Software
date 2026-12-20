@@ -649,9 +649,9 @@ const StockAdjustments = () => {
                         <TableCell className="font-medium">{r.itemName || "—"}</TableCell>
                         <TableCell>
                           {r.kind === "correction"
-                            ? <Badge className="bg-info text-info text-[10px]">Correction</Badge>
+                            ? <Badge className="bg-info/10 text-info text-[10px]">Correction</Badge>
                             : r.orderId
-                              ? <Badge className="bg-warning text-warning text-[10px]"><ShoppingBag className="h-3 w-3 mr-1" />Order Cancel</Badge>
+                              ? <Badge className="bg-warning/10 text-warning text-[10px]"><ShoppingBag className="h-3 w-3 mr-1" />Order Cancel</Badge>
                               : <Badge variant="secondary" className="text-[10px]">Manual</Badge>
                           }
                         </TableCell>
@@ -687,10 +687,10 @@ const StockAdjustments = () => {
             <DialogTitle className="flex items-center gap-3">
               {showDetail?.kind === "correction" ? <Trash2 className="h-5 w-5 text-info" /> : <Trash2 className="h-5 w-5 text-destructive" />}
               <span>{showDetail?.kind === "correction" ? "Stock Correction" : "Waste Record"}</span>
-              {showDetail?.kind === "correction" && <Badge className="bg-info text-info">Correction</Badge>}
+              {showDetail?.kind === "correction" && <Badge className="bg-info/10 text-info">Correction</Badge>}
               {showDetail?.kind === "waste" && (
                 showDetail.orderId
-                  ? <Badge className="bg-warning text-warning"><ShoppingBag className="h-3 w-3 mr-1" />Order Cancellation</Badge>
+                  ? <Badge className="bg-warning/10 text-warning"><ShoppingBag className="h-3 w-3 mr-1" />Order Cancellation</Badge>
                   : <Badge variant="secondary">Manual Entry</Badge>
               )}
             </DialogTitle>
@@ -819,7 +819,7 @@ const StockAdjustments = () => {
                         <TableCell className="font-medium">{a.ingredient?.name ?? "—"}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{a.ingredient?.category?.name ?? "—"}</TableCell>
                         <TableCell className="text-sm">{a.ingredient?.unit?.symbol || a.ingredient?.unit?.name || "—"}</TableCell>
-                        <TableCell><Badge className="bg-info text-info">Correction</Badge></TableCell>
+                        <TableCell><Badge className="bg-info/10 text-info">Correction</Badge></TableCell>
                         <TableCell className="text-right text-lg font-bold text-info">+{a.quantity} {a.ingredient?.unit?.symbol || a.ingredient?.unit?.name || ""}</TableCell>
                       </TableRow>
                     </TableBody>

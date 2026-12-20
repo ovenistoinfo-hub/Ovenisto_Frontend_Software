@@ -33,7 +33,7 @@ import { useVisiblePolling } from "@/hooks/use-visible-polling";
 
 const LEAVE_TYPE_COLORS: Record<string, string> = {
   sick:      "bg-destructive/10 text-destructive",
-  casual:    "bg-info text-info",
+  casual:    "bg-info/10 text-info",
   annual:    "bg-success/10 text-success",
   emergency: "bg-warning/10 text-warning",
 };
@@ -45,12 +45,12 @@ const LEAVE_STATUS_COLORS: Record<string, string> = {
 const ATT_STATUS_COLORS: Record<string, string> = {
   present: "bg-success/10 text-success",
   late:    "bg-warning/10 text-warning",
-  halfday: "bg-primary text-primary",
+  halfday: "bg-primary/10 text-primary",
   absent:  "bg-destructive/10 text-destructive",
   off:     "bg-muted text-muted-foreground",
-  leave:   "bg-success text-success",
-  upcoming: "bg-info text-info",
-  "waiting for clock in": "bg-warning text-warning",
+  leave:   "bg-success/10 text-success",
+  upcoming: "bg-info/10 text-info",
+  "waiting for clock in": "bg-warning/10 text-warning",
 };
 
 type ShiftName = "morning" | "evening" | "night";

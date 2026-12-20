@@ -42,7 +42,7 @@ function getStatus(s: WarehouseStockRecord): StockStatus {
 
 const STATUS_STYLE: Record<StockStatus, string> = {
   EMPTY: "bg-destructive/10 text-destructive",
-  LOW: "bg-warning text-warning",
+  LOW: "bg-warning/10 text-warning",
   NORMAL: "bg-success/10 text-success",
 };
 const STATUS_ORDER: Record<StockStatus, number> = { EMPTY: 0, LOW: 1, NORMAL: 2 };
@@ -1379,7 +1379,7 @@ const Warehouses = () => {
                           <div className="text-lg font-bold">{gi + 1}. {g.ingredientName}</div>
                           <div className="text-xs text-muted-foreground mt-0.5">{g.brand ? `${g.brand} · ` : ""}{g.unit || "—"}</div>
                         </div>
-                        <Badge variant="secondary" className={`text-sm px-3 py-1 ${isExpiredView ? "bg-destructive/10 text-destructive" : "bg-primary text-primary"}`}>
+                        <Badge variant="secondary" className={`text-sm px-3 py-1 ${isExpiredView ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>
                           {g.affectedQty} {g.unit} {isExpiredView ? "expired" : "expiring soon"}
                         </Badge>
                       </div>
@@ -1402,7 +1402,7 @@ const Warehouses = () => {
                                   <div className="text-xs text-muted-foreground">Expiry: {b.expiryDate} · Purchased: {b.purchasedAt}</div>
                                 </div>
                               </div>
-                              <Badge variant="secondary" className={daysLeft < 0 ? "bg-destructive/10 text-destructive" : "bg-primary text-primary"}>
+                              <Badge variant="secondary" className={daysLeft < 0 ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}>
                                 {daysLeft < 0 ? "Expired" : `${daysLeft}d left`}
                               </Badge>
                             </div>

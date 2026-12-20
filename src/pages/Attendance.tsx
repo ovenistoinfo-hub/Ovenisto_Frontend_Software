@@ -69,7 +69,7 @@ const DEFAULT_SHIFT_CONFIG: ShiftConfig = {
 
 const LEAVE_TYPE_COLORS: Record<string, string> = {
   sick:      "bg-destructive/10 text-destructive",
-  casual:    "bg-info text-info",
+  casual:    "bg-info/10 text-info",
   annual:    "bg-success/10 text-success",
   emergency: "bg-warning/10 text-warning",
 };
@@ -81,12 +81,12 @@ const LEAVE_STATUS_COLORS: Record<string, string> = {
 const ATT_STATUS_COLORS: Record<string, string> = {
   present: "bg-success/10 text-success",
   late:    "bg-warning/10 text-warning",
-  halfday: "bg-primary text-primary",
+  halfday: "bg-primary/10 text-primary",
   absent:  "bg-destructive/10 text-destructive",
   off:     "bg-muted text-muted-foreground",
-  leave:   "bg-success text-success",
-  upcoming: "bg-info text-info",
-  "waiting for clock in": "bg-warning text-warning",
+  leave:   "bg-success/10 text-success",
+  upcoming: "bg-info/10 text-info",
+  "waiting for clock in": "bg-warning/10 text-warning",
 };
 
 function getWeekStart(offset = 0): string {
@@ -535,26 +535,26 @@ export default function AttendancePage() {
   const weekSections = [
     {
       key: "prev" as const, label: "Last Week", weekStart: prevWeekStart, schedules: prevSchedules,
-      headerBg:   "bg-primary text-primary",
+      headerBg:   "bg-primary/10 text-primary",
       cellBg:     "bg-primary/40",
       dot:        "bg-primary",
-      tabActive:  "bg-primary border-primary",
+      tabActive:  "bg-primary/10 border-primary",
       tabText:    "text-primary",
     },
     {
       key: "current" as const, label: "Current Week", weekStart: currentWeekStart, schedules: currSchedules,
-      headerBg:   "bg-success text-success",
+      headerBg:   "bg-success/10 text-success",
       cellBg:     "bg-success/40",
       dot:        "bg-success",
-      tabActive:  "bg-success border-success",
+      tabActive:  "bg-success/10 border-success",
       tabText:    "text-success",
     },
     {
       key: "next" as const, label: "Next Week", weekStart: nextWeekStart, schedules: nextSchedules,
-      headerBg:   "bg-info text-info",
+      headerBg:   "bg-info/10 text-info",
       cellBg:     "bg-info/40",
       dot:        "bg-info",
-      tabActive:  "bg-info border-info",
+      tabActive:  "bg-info/10 border-info",
       tabText:    "text-info",
     },
   ];

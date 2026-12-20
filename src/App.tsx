@@ -61,6 +61,7 @@ const CustomerDisplay = lazy(() => import("./pages/CustomerDisplay"));
 const OrderStatusBoard = lazy(() => import("./pages/OrderStatusBoard"));
 const Deals = lazy(() => import("./pages/Deals"));
 const DealForm = lazy(() => import("./pages/DealForm"));
+const DealView = lazy(() => import("./pages/DealView"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // New pages
@@ -167,6 +168,7 @@ function AppRoutes() {
       <Route path="/delivery" element={<ProtectedRoute module="sales"><AppLayout><Delivery /></AppLayout></ProtectedRoute>} />
       <Route path="/deals" element={<ProtectedRoute module="sales"><AppLayout><Deals /></AppLayout></ProtectedRoute>} />
       <Route path="/deals/add" element={<ProtectedRoute module="sales"><AppLayout><DealForm /></AppLayout></ProtectedRoute>} />
+      <Route path="/deals/view/:id" element={<ProtectedRoute module="sales"><AppLayout><DealView /></AppLayout></ProtectedRoute>} />
       <Route path="/deals/edit/:id" element={<ProtectedRoute module="sales"><AppLayout><DealForm /></AppLayout></ProtectedRoute>} />
       <Route path="/reservations" element={<ProtectedRoute module="customers"><AppLayout><Reservations /></AppLayout></ProtectedRoute>} />
       <Route path="/event-inquiries" element={<ProtectedRoute module="reservations"><AppLayout><EventInquiries /></AppLayout></ProtectedRoute>} />

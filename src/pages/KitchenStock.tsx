@@ -37,7 +37,7 @@ function getStatus(s: WarehouseStockRecord): StockStatus {
 
 const STATUS_STYLE: Record<StockStatus, string> = {
   EMPTY: "bg-destructive/10 text-destructive",
-  LOW: "bg-warning text-warning",
+  LOW: "bg-warning/10 text-warning",
   NORMAL: "bg-success/10 text-success",
 };
 const STATUS_ORDER: Record<StockStatus, number> = { EMPTY: 0, LOW: 1, NORMAL: 2 };
@@ -554,7 +554,7 @@ const KitchenStock = () => {
                     ) : (
                       <div className="space-y-2">
                         {demandItems.map((item, idx) => (
-                          <div key={idx} className="border rounded-lg p-3 space-y-2 border-l-2 border-l-orange-400/60 bg-primary/30">
+                          <div key={idx} className="border rounded-lg p-3 space-y-2 border-l-2 border-l-warning/60 bg-primary/30">
                             <div className="flex items-center justify-between gap-2 min-w-0">
                               <span className="font-medium text-sm truncate">{item.name}</span>
                               <div className="flex items-center gap-2 shrink-0">
@@ -806,7 +806,7 @@ const KitchenStock = () => {
                           <div className="text-lg font-bold">{gi + 1}. {g.ingredientName}</div>
                           <div className="text-xs text-muted-foreground mt-0.5">{g.brand ? `${g.brand} · ` : ""}{g.unit || "—"}</div>
                         </div>
-                        <Badge variant="secondary" className={`text-sm px-3 py-1 ${isExpiredView ? "bg-destructive/10 text-destructive" : "bg-primary text-primary"}`}>
+                        <Badge variant="secondary" className={`text-sm px-3 py-1 ${isExpiredView ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>
                           {g.affectedQty} {g.unit} {isExpiredView ? "expired" : "expiring soon"}
                         </Badge>
                       </div>
@@ -837,7 +837,7 @@ const KitchenStock = () => {
                                   <div className="text-xs text-muted-foreground">Expiry: {b.expiryDate} · Purchased: {b.purchasedAt}</div>
                                 </div>
                               </div>
-                              <Badge variant="secondary" className={daysLeft < 0 ? "bg-destructive/10 text-destructive" : "bg-primary text-primary"}>
+                              <Badge variant="secondary" className={daysLeft < 0 ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}>
                                 {daysLeft < 0 ? "Expired" : `${daysLeft}d left`}
                               </Badge>
                             </div>

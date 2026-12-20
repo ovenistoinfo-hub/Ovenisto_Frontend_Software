@@ -24,8 +24,8 @@ import { useOutletFilter } from "@/hooks/useOutletFilter";
 import { useModuleEvents } from "@/hooks/use-module-events";
 
 const STATUS_STYLE: Record<string, string> = {
-  PENDING: "bg-warning text-warning",
-  APPROVED: "bg-info text-info",
+  PENDING: "bg-warning/10 text-warning",
+  APPROVED: "bg-info/10 text-info",
   FULFILLED: "bg-success/10 text-success",
   REJECTED: "bg-muted text-muted-foreground",
   CANCELLED: "bg-muted text-muted-foreground",

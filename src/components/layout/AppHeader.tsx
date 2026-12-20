@@ -114,6 +114,13 @@ function getBreadcrumbs(pathname: string) {
         { label: "Add New" },
       ];
     }
+    if (pathname.startsWith("/deals/view/")) {
+      return [
+        { label: "Home", url: "/" },
+        { label: "Deals & Combos", url: "/deals" },
+        { label: "View" },
+      ];
+    }
     if (pathname.startsWith("/deals/edit/")) {
       return [
         { label: "Home", url: "/" },

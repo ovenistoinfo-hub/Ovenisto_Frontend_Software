@@ -349,9 +349,9 @@ const Suppliers = () => {
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-medium">{p.invoiceNumber || `Purchase #${p.id.slice(0, 8)}`}</span>
                             <Badge variant="secondary" className={
-                              p.status === 'paid' ? 'bg-success text-success' :
-                              p.status === 'unpaid' ? 'bg-destructive text-destructive' :
-                              'bg-warning text-warning'
+                              p.status === 'paid' ? 'bg-success/10 text-success' :
+                              p.status === 'unpaid' ? 'bg-destructive/10 text-destructive' :
+                              'bg-warning/10 text-warning'
                             }>{p.status}</Badge>
                           </div>
                           <div className="grid grid-cols-3 gap-2 text-xs">

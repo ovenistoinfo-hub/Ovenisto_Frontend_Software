@@ -786,7 +786,7 @@ const Payroll = () => {
                           <TableCell>
                             {(row.advanceDeducted > 0 || row.advancePaidThisMonth > 0) ? (
                               <div className="space-y-0.5">
-                                <Badge variant="secondary" className="bg-warning text-warning border-warning font-semibold text-[11px]">
+                                <Badge variant="secondary" className="bg-warning/10 text-warning border-warning font-semibold text-[11px]">
                                   - Rs. {row.advanceDeducted || row.advancePaidThisMonth}
                                 </Badge>
                                 {row.lastAdvanceDate && (

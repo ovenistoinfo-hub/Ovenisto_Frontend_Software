@@ -24,8 +24,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { useModuleEvents } from "@/hooks/use-module-events";
 
 const STATUS_STYLE: Record<string, string> = {
-  PENDING:    "bg-warning text-warning",
-  DISPATCHED: "bg-info text-info",
+  PENDING:    "bg-warning/10 text-warning",
+  DISPATCHED: "bg-info/10 text-info",
   RECEIVED:   "bg-success/10 text-success",
   CANCELLED:  "bg-muted text-muted-foreground",
 };
@@ -1165,11 +1165,11 @@ const Transfers = () => {
                   <span>Stock Demand: {showDetail.demand.demandNo}</span>
                   <Badge variant="secondary" className={
                     showDetail.demand.status === "APPROVED" || showDetail.demand.status === "FULFILLED"
-                      ? "bg-success text-success"
+                      ? "bg-success/10 text-success"
                       : showDetail.demand.status === "REJECTED"
-                      ? "bg-destructive text-destructive"
+                      ? "bg-destructive/10 text-destructive"
                       : showDetail.demand.status === "PENDING"
-                      ? "bg-warning text-warning"
+                      ? "bg-warning/10 text-warning"
                       : ""
                   }>
                     Demand: {showDetail.demand.status}
@@ -1916,7 +1916,7 @@ const Transfers = () => {
                   {receiveItems.map((ri, idx) => {
                     const netReceived = ri.receivedQty - ri.wasteQty;
                     return (
-                      <div key={ri.id} className="border rounded-lg p-3 space-y-2 border-l-2 border-l-green-400/60 bg-success/30">
+                      <div key={ri.id} className="border rounded-lg p-3 space-y-2 border-l-2 border-l-success/60 bg-success/30">
                         <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
                           <span className="font-medium text-sm truncate min-w-0">{ri.ingredientName}</span>
                           <Badge variant="secondary" className="text-xs shrink-0">

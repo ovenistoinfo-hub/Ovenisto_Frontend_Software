@@ -499,6 +499,8 @@ export interface NetProfitReport {
 export interface DealInsights {
   totalOrders: number;
   dealOrders: number;
+  dealSales: number;
+  totalSales: number;
   sharePct: number;
   dealAverage: number | null;
   otherAverage: number | null;
