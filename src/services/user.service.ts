@@ -158,11 +158,4 @@ export const userService = {
     const res = await api.put<UserResponse>(`/users/${id}`, data);
     return res.data;
   },
-
-  /**
-   * Deactivate a user (soft delete)
-   */
-  async deleteUser(id: string): Promise<void> {
-    await api.delete(`/users/${id}`);
-  },
 };

@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Plus, Search, Pencil, Trash2, Shield, User, Mail, Phone, Lock, Building2,
+  Plus, Search, Pencil, Ban, Shield, User, Mail, Phone, Lock, Building2,
   UserCheck, Crown, Sparkles, CheckCircle2, AlertCircle, Info, KeyRound,
   Users as UsersIcon, Check, Loader2, RotateCcw, Eye, ShieldCheck, UserPlus
 } from "lucide-react";
@@ -22,6 +22,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { canManageRole } from "@/lib/userRank";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const roleColors: Record<string, string> = {
   "Super Admin": "bg-primary/15 text-primary border-primary/30",
@@ -107,15 +112,15 @@ const Users = () => {
   // Roles manager is NOT allowed to create or see
   const ownerRoles = ["Admin", "Super Admin"];
 
-  // Roles available in the dropdown depending on actor
-  const availableRoles = isManager
-    ? roles.filter(r => !ownerRoles.includes(r))
-    : roles;
+  // Nobody gives a role equal to or above their own (a Super Admin may give any).
+  const actorRole = authUser?.role ?? "";
+  const isSuperAdmin = actorRole === "Super Admin";
+  const availableRoles = roles.filter(r => canManageRole(actorRole, r));
 
   // Roles that can be created without linking an onboarded Employee
   const independentRoles = ["Super Admin", "Admin", "Customer Screen"];
-  const ownerModeRoles = isAdminOrHigher ? independentRoles : independentRoles.filter(r => r === "Customer Screen");
-  const employeeModeRoles = roles.filter(r => !independentRoles.includes(r));
+  const ownerModeRoles = availableRoles.filter(r => independentRoles.includes(r));
+  const employeeModeRoles = availableRoles.filter(r => !independentRoles.includes(r));
 
   const [showDialog, setShowDialog] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -124,6 +129,7 @@ const Users = () => {
   const [form, setForm] = useState({ name: "", email: "", phone: "", role: "Cashier", password: "", branch: "", outletId: "" });
   const [perms, setPerms] = useState<Record<string, string[]>>(rolePresets["Cashier"]);
   const [saving, setSaving] = useState(false);
+  const [statusTarget, setStatusTarget] = useState<UserRecord | null>(null);
   const [outlets, setOutlets] = useState<OutletRecord[]>([]);
   const [unlinkedEmployees, setUnlinkedEmployees] = useState<UnlinkedEmployee[]>([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("none");
@@ -196,7 +202,7 @@ const Users = () => {
     if (emp) {
       const fullName = [emp.firstName, emp.lastName].filter(Boolean).join(" ");
       const empDesig = emp.designation.toLowerCase();
-      const matchingRole = roles.find(r =>
+      const matchingRole = availableRoles.find(r =>
         r.toLowerCase() === empDesig ||
         empDesig.includes(r.toLowerCase()) ||
         r.toLowerCase().includes(empDesig)
@@ -291,16 +297,16 @@ const Users = () => {
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (isManager) return;
-    if (!confirm(`Permanently delete user "${name}" from database? This action cannot be undone.`)) return;
+  // Accounts are never deleted: suspending signs the person out and keeps their history.
+  const handleStatusChange = async () => {
+    if (!statusTarget) return;
+    const suspend = statusTarget.status === "active";
     try {
-      await userService.deleteUser(id);
-      toast.success("User permanently deleted");
+      await userService.updateUser(statusTarget.id, { status: suspend ? "inactive" : "active" });
+      toast.success(suspend ? "Account suspended" : "Account reactivated");
       queryClient.invalidateQueries({ queryKey: ["users"] });
-      queryClient.invalidateQueries({ queryKey: ["unlinked-employees"] });
     } catch (err: any) {
-      toast.error(err.message || "Failed to delete user");
+      toast.error(err.message || "Could not change the account");
     }
   };
 
@@ -398,27 +404,29 @@ const Users = () => {
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="w-12 text-center">#</TableHead>
                     <TableHead>Staff Member</TableHead>
-                    <TableHead>Email</TableHead>
                     <TableHead>Phone</TableHead>
                     <TableHead>Role</TableHead>
                     <TableHead>Branch / Outlet</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Last login</TableHead>
                     <TableHead className="text-right pr-4">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filtered.map((u, i) => (
-                    <TableRow key={u.id} className="hover:bg-muted/30 transition-colors">
+                    <TableRow key={u.id} className="hover:bg-muted/30 transition-colors motion-safe:animate-in fade-in slide-in-from-bottom-1 duration-300 fill-mode-both" style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
                       <TableCell className="text-center font-mono text-xs text-muted-foreground">{i + 1}</TableCell>
                       <TableCell className="font-semibold text-sm text-foreground">
                         <div className="flex items-center gap-3">
                           <div className="h-8 w-8 rounded-full bg-primary/10 ring-1 ring-primary/20 text-primary flex items-center justify-center font-semibold text-xs shrink-0">
                             {u.name.charAt(0).toUpperCase()}
                           </div>
-                          <span>{u.name}</span>
+                          <div className="min-w-0">
+                            <span className="block whitespace-nowrap">{u.name}</span>
+                            <span className="block text-xs font-mono font-normal text-muted-foreground">{u.email}</span>
+                          </div>
                         </div>
                       </TableCell>
-                      <TableCell className="text-xs font-mono text-muted-foreground">{u.email}</TableCell>
                       <TableCell className="text-xs font-mono text-muted-foreground">{u.phone || "—"}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className={cn("text-[11px] font-semibold px-2 py-0.5 whitespace-nowrap", roleColors[u.role] || "")}>
@@ -427,7 +435,7 @@ const Users = () => {
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {u.outlet?.name ? (
-                          <span className="flex items-center gap-1">
+                          <span className="flex items-center gap-1 whitespace-nowrap">
                             <Building2 className="h-3 w-3 text-muted-foreground shrink-0" />
                             {u.outlet.name}
                           </span>
@@ -435,20 +443,35 @@ const Users = () => {
                       </TableCell>
                       <TableCell>
                         <Badge variant="secondary" className={cn("text-[10px] uppercase tracking-wider font-semibold", u.status === "active" ? "bg-success/15 text-success border-success/30" : "bg-destructive/15 text-destructive border-destructive/30")}>
-                          {u.status}
+                          {u.status === "active" ? "active" : "suspended"}
                         </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                        {u.lastLogin ? new Date(u.lastLogin).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Never"}
                       </TableCell>
                       <TableCell className="text-right pr-4">
                         <div className="flex items-center justify-end gap-1">
-                          {isAdminOrHigher && (
+                          {isAdminOrHigher && u.id !== authUser?.id && canManageRole(actorRole, u.role) && (
                             <>
-                              <Button aria-label="Edit" variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" onClick={() => openEdit(u)}>
+                              <Button aria-label="Edit" variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted motion-safe:active:scale-95" onClick={() => openEdit(u)}>
                                 <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                               </Button>
-                              <Button aria-label="Delete" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => handleDelete(u.id, u.name)}>
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
+                              {u.status === "active" ? (
+                                <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive motion-safe:active:scale-95" onClick={() => setStatusTarget(u)}>
+                                  <Ban className="h-3.5 w-3.5" /> Suspend
+                                </Button>
+                              ) : isSuperAdmin ? (
+                                <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs motion-safe:active:scale-95" onClick={() => setStatusTarget(u)}>
+                                  <RotateCcw className="h-3.5 w-3.5" /> Reactivate
+                                </Button>
+                              ) : null}
                             </>
+                          )}
+                          {isAdminOrHigher && u.id === authUser?.id && (
+                            <span className="text-[11px] text-muted-foreground italic">You</span>
+                          )}
+                          {isAdminOrHigher && u.id !== authUser?.id && !canManageRole(actorRole, u.role) && (
+                            <span className="text-[11px] text-muted-foreground italic">Protected</span>
                           )}
                           {isManager && (
                             <span className="text-[11px] text-muted-foreground italic">View only</span>
@@ -463,6 +486,23 @@ const Users = () => {
           )}
         </CardContent>
       </Card>
+
+      <AlertDialog open={!!statusTarget} onOpenChange={(open) => !open && setStatusTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{statusTarget?.status === "active" ? "Suspend" : "Reactivate"} {statusTarget?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {statusTarget?.status === "active"
+                ? "They are signed out at once and cannot sign in. Their history stays. Only a Super Admin can reactivate the account."
+                : "They will be able to sign in again."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleStatusChange}>{statusTarget?.status === "active" ? "Suspend" : "Reactivate"}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* ── POLISHED ADD / EDIT USER DIALOG ── */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>

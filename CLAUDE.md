@@ -1313,3 +1313,10 @@ Staff app: Settings → Website → "Website content" (Admin edits; Super Admin 
 - The menu lives in `Ovenisto_Frontend_Software/src/components/layout/navSections.ts` (not AppSidebar); AppSidebar and NavDrawer both render it as collapsible folders.
 - New on-screen names: New order (POS), Tables, Live orders (Order Monitor), Cancellations, Event bookings, Kitchen screen, Delivery orders, Cash & shift closing (Cash Hub), Wastage & damage (Stock Adjustments), Staff records, HR & attendance, Users & access, My shift (My Portal). Routes and permissions did not change.
 - A nav change must keep `__tests__/navSections.test.ts` passing: it fixes which permission each page needs.
+
+## Account rules (2026-12-21, client PDF "Users and security")
+- Rank: Super Admin > Admin > Manager > everyone else. A non-Super-Admin creates, gives or manages only roles below their own (so only a Super Admin makes an Admin).
+- Nobody changes their own account through `/users/:id` (name and password are on Profile).
+- Accounts are never deleted (no `DELETE /users/:id`). Suspend = `status: inactive`, which also drops open sockets; only a Super Admin reactivates.
+- Backend rule: `modules/users/user.access.ts`; staff mirror: `src/lib/userRank.ts`. Keep them in step.
+- `lastLogin` is written only at sign-in, not on token refresh: never use it to auto-suspend unused accounts.
