@@ -580,7 +580,7 @@ export default function AttendancePage() {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <PageHeader
           icon={<Clock className="h-5 w-5" />}
-          title="HR Management"
+          title="HR & attendance"
           subtitle="Attendance, leave requests, and schedules"
         />
         <OutletFilterSelect outletId={selectedOutletId} setOutletId={setOutletId} outlets={outlets} isSuperAdmin={isSuperAdminFilter} />

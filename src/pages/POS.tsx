@@ -2323,8 +2323,8 @@ const POS = () => {
       setConfirmPrompt({
         title: `Stop editing ${orderNo}?`,
         description: hasUnsavedOrderChanges
-          ? "Your unsaved changes will be discarded. The order is NOT cancelled — it stays active in Order Monitor."
-          : "The order is NOT cancelled — it stays active in Order Monitor.",
+          ? "Your unsaved changes will be discarded. The order is NOT cancelled — it stays active in Live orders."
+          : "The order is NOT cancelled — it stays active in Live orders.",
         confirmLabel: "Stop Editing",
         onConfirm: cancelOrder,
       });
@@ -5212,7 +5212,7 @@ const POS = () => {
                             <div className="space-y-2 pt-1">
                               {status === "ready" && order.type === "Take Away" && (
                                 <div className={cn("w-full flex items-center justify-center gap-1.5 text-xs font-bold py-2 rounded-xl", statusTone("ready").badge)}>
-                                  <CheckCircle2 className="h-4 w-4" /> Ready — Complete via Order Monitor
+                                  <CheckCircle2 className="h-4 w-4" /> Ready — Complete via Live orders
                                 </div>
                               )}
 
@@ -6832,7 +6832,7 @@ const POS = () => {
                   </div>
                   {paidOnline && (
                     <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs font-semibold text-foreground">
-                      Paid online ({effectiveSettings.currency} {order.total.toLocaleString()}). Refund it from the Safepay dashboard, then mark it under Refunds due in Order Monitor.
+                      Paid online ({effectiveSettings.currency} {order.total.toLocaleString()}). Refund it from the Safepay dashboard, then mark it under Refunds due in Live orders.
                     </p>
                   )}
                   <div className="grid grid-cols-2 gap-2 items-end">

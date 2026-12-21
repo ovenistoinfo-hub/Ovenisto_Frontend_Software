@@ -255,7 +255,7 @@ const TableLayout = () => {
       <div className="space-y-6 flex-grow">
       <PageHeader
         icon={<LayoutGrid className="h-5 w-5" />}
-        title="Table Layout"
+        title="Tables"
         subtitle="Restaurant floor plan and table management"
         actions={!isSuperAdmin ? <Button className="gradient-primary text-primary-foreground" onClick={openAdd}><Plus className="h-4 w-4 mr-2" />Add Table</Button> : undefined}
       />

@@ -1807,7 +1807,7 @@ const WaiterPanel = () => {
           .filter(({ r }) => r.status === "rejected");
         if (failed.length > 0) {
           console.error("Failed to complete orders during End Sitting:", failed.map(f => f.order.orderNumber));
-          toast.warning(`Table released, but ${failed.length} order(s) could not be marked completed — check Order Monitor.`);
+          toast.warning(`Table released, but ${failed.length} order(s) could not be marked completed — check Live orders.`);
         }
       }
 
@@ -3038,7 +3038,7 @@ const WaiterPanel = () => {
                   <CardContent className="flex flex-col items-center justify-center py-12 gap-3 text-muted-foreground">
                     <UtensilsCrossed className="h-10 w-10 opacity-30" />
                     <p className="text-sm font-medium">No tables found</p>
-                    <p className="text-xs">Try clearing the status filter or configure tables in Table Layout</p>
+                    <p className="text-xs">Try clearing the status filter or configure tables in Tables</p>
                   </CardContent>
                 </Card>
               ) : (

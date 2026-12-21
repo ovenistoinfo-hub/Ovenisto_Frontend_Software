@@ -330,7 +330,7 @@ const Deals = () => {
       {/* Page Header */}
       <PageHeader
         icon={<Tag className="h-5 w-5" />}
-        title="Deals & Combos"
+        title="Deals & combos"
         subtitle="Manage combo meals, bundles, and promotional offers"
         actions={
           <Button

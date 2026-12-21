@@ -806,7 +806,7 @@ const Shifts = () => {
           </DialogHeader>
           <div className="space-y-3">
             <div className="p-3 rounded-xl bg-info/10 border border-info/20 text-xs text-info font-medium">
-              ℹ️ <strong>Cash Drawer Scope:</strong> This register shift reconciles direct counter POS cash sales and opening drawer float. Waiter table sales and Delivery Rider COD cash are reconciled separately in <strong>Cash Hub (/cash-hub)</strong>.
+              ℹ️ <strong>Cash Drawer Scope:</strong> This register shift reconciles direct counter POS cash sales and opening drawer float. Waiter table sales and Delivery Rider COD cash are reconciled separately in <strong>Cash & shift closing</strong>.
             </div>
             <div className="rounded-lg bg-muted/50 p-3 text-sm space-y-1">
               <div className="flex justify-between text-muted-foreground">

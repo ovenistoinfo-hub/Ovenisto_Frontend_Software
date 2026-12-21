@@ -450,7 +450,7 @@ const Employees = () => {
     <div className="space-y-6">
       <PageHeader
         icon={<IdCard className="h-5 w-5" />}
-        title="Employees"
+        title="Staff records"
         subtitle={`${list.length} employee records`}
         actions={
           <div className="flex items-center gap-2">

@@ -344,7 +344,7 @@ const CashHub = () => {
       {/* Page Header */}
       <PageHeader
         icon={<Coins className="h-6 w-6 text-warning" />}
-        title="Collections & Cash Hub"
+        title="Cash & shift closing"
         subtitle="Active staff collections & settlement approvals"
         actions={
           <Button

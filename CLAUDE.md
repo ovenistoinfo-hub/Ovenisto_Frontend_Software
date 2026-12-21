@@ -204,7 +204,7 @@ plus a body explaining _why_ the change was made when that is not obvious.
   then unwrap `res.data` — never `res.data.data`, matching the backend's `ApiResponse.success()`
   shape. Use `deal.service.ts` or `menu.service.ts` as the template for a new one.
 - **A new page needs three separate registrations, not one** — `App.tsx` (lazy import + `<Route>`),
-  `AppSidebar.tsx`'s `navSections` (nav entry), and `AppHeader.tsx`'s `breadcrumbConfig` (plus a
+  `components/layout/navSections.ts` (nav entry), and `AppHeader.tsx`'s `breadcrumbConfig` (plus a
   special-case block for any `/x/add`, `/x/edit/:id` sub-routes). Missing one leaves the page
   reachable-but-unlisted, or listed-but-breadcrumb-less — grep all three before assuming a page
   isn't wired up.
@@ -1308,3 +1308,8 @@ Staff app: Settings → Website → "Website content" (Admin edits; Super Admin 
 ## UI house rules (2026-12-20, owner)
 - **No raw browser controls:** use `components/ui/select`, `DatePicker`, `TimePicker`, `Switch`; never `<select>` or `type="date"`.
 - **Every section added or edited gets micro interactions** (staggered rise-and-fade entrance, hover lift, press scale, animated rings/numbers), all behind `motion-safe:`. Reference: `pages/DealView.tsx` (`rise`, `delay`).
+
+## Side menu folders (2026-12-21, client PDF)
+- The menu lives in `Ovenisto_Frontend_Software/src/components/layout/navSections.ts` (not AppSidebar); AppSidebar and NavDrawer both render it as collapsible folders.
+- New on-screen names: New order (POS), Tables, Live orders (Order Monitor), Cancellations, Event bookings, Kitchen screen, Delivery orders, Cash & shift closing (Cash Hub), Wastage & damage (Stock Adjustments), Staff records, HR & attendance, Users & access, My shift (My Portal). Routes and permissions did not change.
+- A nav change must keep `__tests__/navSections.test.ts` passing: it fixes which permission each page needs.

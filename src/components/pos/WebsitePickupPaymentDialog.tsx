@@ -135,7 +135,7 @@ function PickupPaymentForm({ order, methods, taxPercent, onBeforeWrite, onDone }
         await orderService.updateOrderStatus(order.id, "completed");
         toast.success(`Order ${order.orderNumber} paid and handed over`);
       } catch {
-        toast.error("Payment recorded, but the order could not be completed. Complete it from Order Monitor.");
+        toast.error("Payment recorded, but the order could not be completed. Complete it from Live orders.");
       }
     } else {
       toast.success(`Payment collected for ${order.orderNumber}. It is still in the kitchen.`);
@@ -374,7 +374,7 @@ function PickupPaymentForm({ order, methods, taxPercent, onBeforeWrite, onDone }
 
           {!isReady && (
             <p className="text-[11px] text-muted-foreground px-1">
-              Still in the kitchen. Once it's ready, complete it from Order Monitor.
+              Still in the kitchen. Once it's ready, complete it from Live orders.
             </p>
           )}
 

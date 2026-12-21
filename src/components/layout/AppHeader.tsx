@@ -40,40 +40,40 @@ const breadcrumbConfig: Record<string, { label: string; parent?: { label: string
   "/production": { label: "Production" },
   "/stock": { label: "Overview", parent: { label: "Stock", url: "/stock" } },
   "/stock/low-stock": { label: "Low Stock Alerts", parent: { label: "Stock", url: "/stock" } },
-  "/stock/adjustments": { label: "Adjustments", parent: { label: "Stock", url: "/stock" } },
+  "/stock/adjustments": { label: "Wastage & damage", parent: { label: "Stock", url: "/stock" } },
   "/stock/stock-take": { label: "Stock Take", parent: { label: "Stock", url: "/stock" } },
   "/sales": { label: "Sales" },
   "/customers": { label: "Customers" },
   "/crm": { label: "CRM" },
-  "/rider-portal": { label: "Rider Portal" },
-  "/delivery": { label: "Delivery" },
+  "/rider-portal": { label: "Rider portal" },
+  "/delivery": { label: "Delivery orders" },
   "/reservations": { label: "Reservations" },
-  "/event-inquiries": { label: "Event Inquiries" },
-  "/deals": { label: "Deals & Combos" },
-  "/table-layout": { label: "Table Layout" },
+  "/event-inquiries": { label: "Event bookings" },
+  "/deals": { label: "Deals & combos" },
+  "/table-layout": { label: "Tables" },
   "/shifts": { label: "Shifts" },
   "/purchases": { label: "Purchases" },
   "/suppliers": { label: "Suppliers" },
   "/expenses": { label: "Expenses" },
   "/transfers": { label: "Transfers" },
-  "/users": { label: "Users" },
-  "/employees": { label: "Employees" },
+  "/users": { label: "Users & access" },
+  "/employees": { label: "Staff records" },
   "/settings/website/content": { label: "Website content" },
   "/settings/website/posts": { label: "Kitchen posts" },
   "/payroll": { label: "Payroll" },
-  "/demands": { label: "Demand Lists" },
-  "/purchase-requests": { label: "Purchase Requests" },
+  "/demands": { label: "Demand lists" },
+  "/purchase-requests": { label: "Purchase requests" },
   "/warehouses": { label: "Warehouses" },
   "/kitchen-stock": { label: "Kitchen Stock" },
   "/items/meal-types": { label: "Meal Types", parent: { label: "Items", url: "/items/food-menu" } },
   "/settings/warehouses": { label: "Warehouses", parent: { label: "Settings", url: "/settings" } },
-  "/my-portal": { label: "My Portal" },
+  "/my-portal": { label: "My shift" },
   "/self-order": { label: "Self Order" },
-  "/attendance": { label: "Attendance" },
-  "/cancellation-requests": { label: "Cancellation Requests" },
-  "/cash-hub": { label: "Cash Hub" },
+  "/attendance": { label: "HR & attendance" },
+  "/cancellation-requests": { label: "Cancellations" },
+  "/cash-hub": { label: "Cash & shift closing" },
   "/profile": { label: "Profile" },
-  "/order-status": { label: "Order Monitor" },
+  "/order-status": { label: "Live orders" },
   "/customer-display": { label: "Customer Display" },
 };
 
@@ -110,21 +110,21 @@ function getBreadcrumbs(pathname: string) {
     if (pathname === "/deals/add") {
       return [
         { label: "Home", url: "/" },
-        { label: "Deals & Combos", url: "/deals" },
+        { label: "Deals & combos", url: "/deals" },
         { label: "Add New" },
       ];
     }
     if (pathname.startsWith("/deals/view/")) {
       return [
         { label: "Home", url: "/" },
-        { label: "Deals & Combos", url: "/deals" },
+        { label: "Deals & combos", url: "/deals" },
         { label: "View" },
       ];
     }
     if (pathname.startsWith("/deals/edit/")) {
       return [
         { label: "Home", url: "/" },
-        { label: "Deals & Combos", url: "/deals" },
+        { label: "Deals & combos", url: "/deals" },
         { label: "Edit" },
       ];
     }

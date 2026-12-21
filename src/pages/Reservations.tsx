@@ -1829,7 +1829,7 @@ const Reservations = () => {
                             {r.advanceCollectedByName ? ` · taken by ${r.advanceCollectedByName}` : ""}
                           </p>
                           {r.advanceRefunded && <p className="text-[10px] text-muted-foreground">Refunded</p>}
-                          {r.advanceSettlementId && <p className="text-[10px] text-muted-foreground">Handed over in Cash Hub</p>}
+                          {r.advanceSettlementId && <p className="text-[10px] text-muted-foreground">Handed over in Cash & shift closing</p>}
                         </div>
                       ) : (
                         <span className="text-xs text-muted-foreground">No Deposit</span>
@@ -2449,7 +2449,7 @@ const Reservations = () => {
             <AlertDialogDescription asChild>
               {cancelTarget?.advanceSettlementId ? (
                 <p>
-                  The PKR {(cancelTarget.advancePaid || 0).toLocaleString()} advance was already handed over in Cash Hub.
+                  The PKR {(cancelTarget.advancePaid || 0).toLocaleString()} advance was already handed over in Cash & shift closing.
                   If you give it back, record the refund as an expense.
                 </p>
               ) : (
@@ -2460,7 +2460,7 @@ const Reservations = () => {
                     {cancelTarget?.advanceCollectedByName ? `, taken by ${cancelTarget.advanceCollectedByName}` : ""}. Was it given back?
                   </p>
                   <p className="text-xs">
-                    Refunded: it comes off their Cash Hub balance. Not refunded: it stays on their balance until it is settled.
+                    Refunded: it comes off their Cash & shift closing balance. Not refunded: it stays on their balance until it is settled.
                   </p>
                 </div>
               )}

@@ -481,7 +481,7 @@ export default function EmployeePortal() {
     <div className="space-y-6">
       <PageHeader
         icon={<Timer className="h-5 w-5" />}
-        title="My Portal"
+        title="My shift"
         subtitle={`Welcome, ${user?.name || "Staff"}`}
       />
 

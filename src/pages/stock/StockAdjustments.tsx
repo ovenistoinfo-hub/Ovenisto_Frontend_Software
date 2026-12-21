@@ -349,7 +349,7 @@ const StockAdjustments = () => {
     <div className="space-y-6">
       <PageHeader
         icon={<Trash2 className="h-5 w-5" />}
-        title="Stock Adjustments"
+        title="Wastage & damage"
         subtitle="Track waste, damage & stock corrections"
         actions={canRecord ? (
           <Button className="gradient-primary text-primary-foreground" onClick={() => { if (showAdd) { setShowAdd(false); } else { openAdd(); } }}>

@@ -422,7 +422,7 @@ const Demands = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={<ClipboardList className="h-5 w-5" />} title="Demand Lists" subtitle="Warehouse stock request and approval management" actions={
+      <PageHeader icon={<ClipboardList className="h-5 w-5" />} title="Demand lists" subtitle="Warehouse stock request and approval management" actions={
         <div className="flex items-center gap-2">
           {canCreate && (<Button className="gradient-primary text-primary-foreground" onClick={() => { if (showDialog) { setShowDialog(false); } else { openAdd(); } }}>{showDialog ? <><X className="h-4 w-4 mr-2" />Close Form</> : <><Plus className="h-4 w-4 mr-2" />New Demand</>}</Button>)}
         </div>

@@ -171,7 +171,7 @@ const CancellationRequests = () => {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <PageHeader
           icon={<Ban className="h-5 w-5" />}
-          title="Cancellation Requests"
+          title="Cancellations"
           subtitle="Review and approve/reject order-cancellation requests from staff"
         />
         <OutletFilterSelect outletId={selectedOutletId} setOutletId={setOutletId} outlets={outlets} isSuperAdmin={isSuperAdmin} />
