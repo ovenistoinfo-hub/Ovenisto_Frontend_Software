@@ -26,7 +26,7 @@ export const navSections: NavSection[] = [
     { title: "My shift", url: "/my-portal", icon: UserCircle, module: "my-portal" },
   ]},
   { label: "Sell", items: [
-    { title: "New order", url: "/pos", icon: ShoppingCart, module: "pos" },
+    { title: "POS", url: "/pos", icon: ShoppingCart, module: "pos" },
     { title: "Tables", url: "/table-layout", icon: LayoutGrid, module: "table-layout" },
     { title: "Waiter panel", url: "/waiter", icon: UtensilsCrossed, module: "waiter" },
     { title: "Live orders", url: "/order-status", icon: BarChart3, module: "order-status" },
@@ -71,13 +71,11 @@ export const navSections: NavSection[] = [
     { title: "Transfers", url: "/transfers", icon: ArrowLeftRight, module: "transfers" },
     { title: "Demand lists", url: "/demands", icon: ClipboardList, module: "demands" },
     { title: "Wastage & damage", url: "/stock/adjustments", icon: Trash2, module: "stock" },
-    { title: "Warehouses", url: "/settings/warehouses", icon: Package, module: "settings" },
   ]},
   { label: "Customers & marketing", items: [
     { title: "Customers", url: "/customers", icon: Users, module: "customers" },
     { title: "CRM", url: "/crm", icon: HeartHandshake, module: "crm", isNew: true },
     { title: "Deals & combos", url: "/deals", icon: Tag, module: "sales" },
-    { title: "Website ordering", url: "/settings/website", icon: Globe, module: "settings", hideForSuperAdmin: true },
   ]},
   { label: "Team", items: [
     { title: "Staff records", url: "/employees", icon: IdCard, module: "employees" },
@@ -87,7 +85,9 @@ export const navSections: NavSection[] = [
   { label: "Settings & security", items: [
     { title: "General settings", url: "/settings", icon: Settings, module: "settings", hideForSuperAdmin: true },
     { title: "Outlets", url: "/outlets", icon: Store, module: "outlets" },
+    { title: "Website ordering", url: "/settings/website", icon: Globe, module: "settings", hideForSuperAdmin: true },
     { title: "CRM settings", url: "/settings/crm", icon: HeartHandshake, module: "settings", hideForSuperAdmin: true },
+    { title: "Warehouses", url: "/settings/warehouses", icon: Package, module: "settings" },
   ]},
 ];
 
@@ -107,7 +107,7 @@ export function visibleNavSections(role: string | undefined, can: (module: strin
     .filter((section) => section.items.length > 0);
 }
 
-/** "/" and "/settings" have sub-pages that sit in other folders, so they match exactly. */
+/** "/" and "/settings" have sub-pages with their own menu items, so they match exactly. */
 export function isNavActive(pathname: string, url?: string): boolean {
   if (!url) return false;
   if (url === "/" || url === "/settings") return pathname === url;

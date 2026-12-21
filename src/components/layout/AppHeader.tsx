@@ -1,11 +1,10 @@
 import { useState, useEffect } from "react";
 import { useLocation, Link } from "react-router-dom";
 import {
-  ShoppingCart, Bell, ChefHat, FileText, Truck, BarChart3, User, Settings, LogOut, ChevronRight, Sun, Moon
+  ShoppingCart, ChefHat, FileText, Truck, BarChart3, User, Settings, LogOut, ChevronRight, Sun, Moon
 } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -189,13 +188,6 @@ export function AppHeader() {
 
         <Button aria-label="Switch theme" variant="ghost" size="icon" className="h-8 w-8" onClick={toggleTheme}>
           {theme === "dark" ? <Sun className="h-4 w-4 text-warning" /> : <Moon className="h-4 w-4 text-muted-foreground" />}
-        </Button>
-
-        <Button variant="ghost" size="icon" className="relative h-8 w-8">
-          <Bell className="h-4 w-4 text-muted-foreground" />
-          <Badge className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center text-[9px] gradient-primary text-primary-foreground border-0">
-            3
-          </Badge>
         </Button>
 
         <DropdownMenu>

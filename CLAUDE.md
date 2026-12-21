@@ -1311,7 +1311,7 @@ Staff app: Settings → Website → "Website content" (Admin edits; Super Admin 
 
 ## Side menu folders (2026-12-21, client PDF)
 - The menu lives in `Ovenisto_Frontend_Software/src/components/layout/navSections.ts` (not AppSidebar); AppSidebar and NavDrawer both render it as collapsible folders.
-- New on-screen names: New order (POS), Tables, Live orders (Order Monitor), Cancellations, Event bookings, Kitchen screen, Delivery orders, Cash & shift closing (Cash Hub), Wastage & damage (Stock Adjustments), Staff records, HR & attendance, Users & access, My shift (My Portal). Routes and permissions did not change.
+- New on-screen names (POS keeps its name): Tables, Live orders (Order Monitor), Cancellations, Event bookings, Kitchen screen, Delivery orders, Cash & shift closing (Cash Hub), Wastage & damage (Stock Adjustments), Staff records, HR & attendance, Users & access, My shift (My Portal). Routes and permissions did not change.
 - A nav change must keep `__tests__/navSections.test.ts` passing: it fixes which permission each page needs.
 
 ## Account rules (2026-12-21, client PDF "Users and security")
