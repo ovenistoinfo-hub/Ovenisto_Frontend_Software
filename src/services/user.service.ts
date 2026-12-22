@@ -17,6 +17,43 @@ export interface UserRecord {
   lastLogin: string | null;
   createdAt: string;
   outlet: { id: string; name: string; code: string } | null;
+  /** Set on a create/update answer when the change waits for the owner (Super Admin). */
+  pendingApproval?: AccountApprovalType | null;
+}
+
+export type AccountApprovalType = 'new_account' | 'role_change' | 'reactivate';
+
+export interface AccountApproval {
+  id: string;
+  type: AccountApprovalType;
+  status: 'pending' | 'approved' | 'rejected';
+  targetUserId: string;
+  targetName: string;
+  targetEmail: string | null;
+  targetRole: string | null;
+  targetStatus: string | null;
+  outletId: string | null;
+  requestedById: string;
+  requestedByName: string;
+  fromRole: string | null;
+  newRole: string | null;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  note: string | null;
+  createdAt: string;
+  /** Approve stays unavailable for a new account until an employee record is linked. */
+  employeeLinked: boolean;
+}
+
+export interface ActivityEntry {
+  id: string;
+  outletId: string | null;
+  actorName: string;
+  action: string;
+  targetUserId: string | null;
+  targetName: string | null;
+  summary: string;
+  createdAt: string;
 }
 
 interface UsersListResponse {
@@ -157,5 +194,24 @@ export const userService = {
   async updateUser(id: string, data: UpdateUserInput): Promise<UserRecord> {
     const res = await api.put<UserResponse>(`/users/${id}`, data);
     return res.data;
+  },
+
+  /** Owner approval requests: open ones, or decided ones (newest first). */
+  async getApprovals(status: 'pending' | 'decided' = 'pending'): Promise<AccountApproval[]> {
+    const res = await api.get<{ success: boolean; data: AccountApproval[] }>(`/users/approvals?status=${status}&limit=100`);
+    return res.data;
+  },
+
+  /** Super Admin only. */
+  async decideApproval(id: string, decision: 'approve' | 'reject', note?: string): Promise<void> {
+    await api.post(`/users/approvals/${id}/decide`, { decision, ...(note ? { note } : {}) });
+  },
+
+  /** Account activity, newest first (Super Admin, Admin). */
+  async getActivity(page = 1, limit = 30, filters: { from?: string; to?: string; type?: string } = {}): Promise<{ data: ActivityEntry[]; meta: UsersListResponse['meta'] }> {
+    const q = new URLSearchParams({ page: String(page), limit: String(limit) });
+    Object.entries(filters).forEach(([k, v]) => v && q.set(k, v));
+    const res = await api.get<{ success: boolean; data: ActivityEntry[]; meta: UsersListResponse['meta'] }>(`/users/activity?${q}`);
+    return { data: res.data, meta: res.meta };
   },
 };

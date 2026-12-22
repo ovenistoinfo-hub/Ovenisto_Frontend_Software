@@ -70,8 +70,8 @@ subscribe and invalidate the matching query keys.
 
 ### Deployment
 
-Vercel (staging at `ovenisto-staging.vercel.app`). The backend's Socket.IO CORS allows
-any `*.vercel.app` origin, so preview deploys connect without extra configuration.
+Railway: staging `software-staging.up.railway.app` (`develop`), production
+`ovenistosoftware-production.up.railway.app` (`main`). The old Vercel staging URL still answers but is not deployed.
 
 ## Commands
 
@@ -472,28 +472,6 @@ plus a body explaining _why_ the change was made when that is not obvious.
   That broke reloading a running order for edit — `menuItemId`/`variantId` went out as `null` on
   `updateOrder`, and a deal redemption lost its grouping. Fixed 2026-08-27; keep the spread-first
   shape if this mapper changes again.
-- **`Dashboard.tsx`'s role-filtered tiles are `src/lib/dashboardTiles.ts`'s `DASHBOARD_TILES`**
-  (Phase 2 of the Dashboard/Analytics merge, 2026-09-07) — `{id, zone, module, title, icon, route,
-  superAdminRoute?}`, filtered with `DASHBOARD_TILES.filter(t => hasPermission(t.module))`, the
-  same idiom `AppSidebar.tsx` uses for `navSections`. **`module` must equal the `module` string the
-  tile's destination `<ProtectedRoute>` requires in `App.tsx`** — a mismatch either hides a tile a
-  viewer could use or shows one that bounces off `ProtectedRoute`'s redirect; verify both whenever
-  adding a tile. Not every card on the page is a tile: only ones that gate/navigate on a specific
-  permission go in `DASHBOARD_TILES` (Top 10 Items → `reports`, Payment Methods → `cash-hub`,
-  Top 10 Customers → `customers`) — the always-on KPI cards (day-wise chart, channel cards,
-  Financial Overview, and Phase 3's Customer Intelligence charts) stay as plain JSX, individually
-  wrapped in the page's local `ClickableCard` component and gated only on `hasPermission("sales")`
-  (or, for the Customer Intelligence zone, a direct `hasPermission("customers")` check — the zone
-  has no single click destination, so it doesn't fit the `DashboardTile` shape at all, unlike its
-  one real tile, Top 10 Customers, whose rows individually navigate to `/customers/:id`) for the
-  click affordance, never hidden outright (see the plan doc's Section-B resolution).
-  `ClickableCard` (page-local, not extracted — only this page uses it so far)
-  reuses POS.tsx's menu-card hover/press classes (`hover:shadow-xl hover:border-primary/40
-  hover:-translate-y-0.5 active:scale-[0.99]`) and renders a muted `ChevronRight` only when
-  `interactive` — a non-interactive card gets no chevron and no hover lift. **Super Admin's
-  `cash-hub` entry in `AuthContext.tsx`'s `superAdminExcluded` list means the Payment Methods tile
-  (and any future `cash-hub`-gated tile) is invisible to Super Admin** — not a bug, the same
-  branch-vs-HQ exclusion that already hides the Cash Hub nav item in `AppSidebar.tsx`.
 - **This app's theme (`src/index.css`) only has TWO CSS-variable hues safe for a categorical
   chart series** (found running the `dataviz` skill's palette validator while building
   Dashboard's Customer Intelligence charts, 2026-09) — `--primary` (12°) and `--info` (217°)
@@ -516,13 +494,7 @@ plus a body explaining _why_ the change was made when that is not obvious.
   `rolePermissions`; only the separate `"Delivery Manager"` role does, and that role never
   sees the Dashboard. So a link/tile whose intent is "visible to everyone who can reach
   `/delivery`" must use `module: "sales"` — grep `App.tsx` per-route rather than trusting a
-  route's own name. **The Dashboard's Delivery *zone* deliberately does the opposite**
-  (`dashboardTiles.ts`, `active-deliveries` tile → `module: "delivery"`, a review follow-up
-  2026-09-08): it's a chain-oversight zone, so gating it on `"delivery"` keeps it
-  Admin/Super-Admin-only and off a branch Cashier's/Manager's dashboard. That's safe
-  because every `"delivery"` holder who can reach the Dashboard also has `"sales"` (or
-  `"*"`), so the click-through never bounces — a zone gated *narrower* than its route is
-  fine; *wider* is what breaks.
+  route's own name.
 - **Not every "pending count" badge is a react-query cache you can casually reuse.**
   `AppSidebar.tsx`'s cancellation-requests badge (`pendingCancelCount`) is plain
   `useState` + a manual `cancellationRequestService.list(...).then(...)` call, refreshed by
@@ -1317,6 +1289,22 @@ Staff app: Settings → Website → "Website content" (Admin edits; Super Admin 
 ## Account rules (2026-12-21, client PDF "Users and security")
 - Rank: Super Admin > Admin > Manager > everyone else. A non-Super-Admin creates, gives or manages only roles below their own (so only a Super Admin makes an Admin).
 - Nobody changes their own account through `/users/:id` (name and password are on Profile).
-- Accounts are never deleted (no `DELETE /users/:id`). Suspend = `status: inactive`, which also drops open sockets; only a Super Admin reactivates.
+- Accounts are never deleted (no `DELETE /users/:id`). Suspend = `status: inactive`, which also drops open sockets and applies at once.
 - Backend rule: `modules/users/user.access.ts`; staff mirror: `src/lib/userRank.ts`. Keep them in step.
 - `lastLogin` is written only at sign-in, not on token refresh: never use it to auto-suspend unused accounts.
+- **Account approval (owner's rule, 2026-12-22; differs from the client PDF):** the Super Admin owns the chain and a
+  branch Admin owns their branch, so their changes apply at once (still rank-limited: an Admin can't make an Admin).
+  A Manager's new account becomes an `AccountApproval` row (`account_approvals`, pushed to staging 2026-12-21). A new account is saved `status: 'pending'` and login refuses it;
+  a rejected one becomes `'rejected'` and frees its employee record. Its email can be requested again (createUser reuses the rejected row). A branch Admin (own branch, roles below Admin) or the Super Admin approves, never their own request,
+  and not for a new account without an employee record (except Super Admin / Admin / Customer Screen). Rules:
+  backend `users/user.approval.ts` (tested), staff mirror `src/lib/accountApproval.ts`. A pending/rejected account's status
+  changes only through its request (PUT gives 400); a second open request of the same type gives 409 (checked under a
+  `FOR UPDATE` lock on the user row).
+- **Activity log:** `ActivityLog` (`activity_logs`), written in the same transaction as each account change, plus sign-in,
+  wrong password and refused sign-in. Endpoints: `GET /users/approvals` (Super Admin all, Admin/Manager own branch),
+  `POST /users/approvals/:id/decide` (Super Admin; Admin own branch), `GET /users/activity` (Super Admin, Admin; branch-scoped). The staff
+  Users page shows them as tabs (Accounts, Approvals, Activity) (`components/users/AccountApprovals.tsx`, `AccountActivity.tsx`); no
+  separate pages or menu items.
+- `GET /users/activity` also takes `from`/`to` (PKT dates) and `type` (`signins` | `problems` | `changes`), via pure `activityWhere` (tested). On desktop only the list under each tab scrolls.
+- The account transactions use `{ timeout: 20000 }`: the 5 s default hit P2028 over the public DB proxy.
+- Not built: device registration, authenticator codes, owner alerts, the 30-day auto-suspend.

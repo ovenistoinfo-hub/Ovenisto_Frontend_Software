@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   Plus, Search, Pencil, Ban, Shield, User, Mail, Phone, Lock, Building2,
   UserCheck, Crown, Sparkles, CheckCircle2, AlertCircle, Info, KeyRound,
-  Users as UsersIcon, Check, Loader2, RotateCcw, Eye, ShieldCheck, UserPlus
+  Users as UsersIcon, Check, Loader2, RotateCcw, Eye, ShieldCheck, UserPlus, History
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/ui/page-header";
@@ -20,9 +20,12 @@ import { userService, type UserRecord, type UnlinkedEmployee } from "@/services/
 import { outletService, type OutletRecord } from "@/services/outlet.service";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "react-router-dom";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { canManageRole } from "@/lib/userRank";
+import { accountStatusLabel, savedMessage } from "@/lib/accountApproval";
+import { AccountApprovals } from "@/components/users/AccountApprovals";
+import { AccountActivity } from "@/components/users/AccountActivity";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -155,10 +158,16 @@ const Users = () => {
   }, [list, isManager, search, filterRole]);
 
   const stats = useMemo(() => {
-    const active = list.filter(u => u.status === "active").length;
-    const adminCount = list.filter(u => ownerRoles.includes(u.role)).length;
-    return { total: list.length, active, adminCount, unlinkedCount: unlinkedEmployees.length };
-  }, [list, unlinkedEmployees]);
+    const count = (status: string) => list.filter(u => u.status === status).length;
+    return { total: list.length, active: count("active"), suspended: count("inactive"), waiting: count("pending") };
+  }, [list]);
+
+  // A save can come back as a request for the owner; refresh the lists that show it.
+  const refreshAccounts = () => {
+    queryClient.invalidateQueries({ queryKey: ["users"] });
+    queryClient.invalidateQueries({ queryKey: ["account-approvals"] });
+    queryClient.invalidateQueries({ queryKey: ["account-activity"] });
+  };
 
   const openAdd = () => {
     setEditingId(null);
@@ -272,11 +281,11 @@ const Users = () => {
         const updates: any = { name: form.name, email: form.email, phone: form.phone || null, role: form.role };
         if (form.outletId) updates.outletId = form.outletId;
         if (form.password) updates.password = form.password;
-        await userService.updateUser(editingId, updates);
-        toast.success("User updated successfully");
+        const saved = await userService.updateUser(editingId, updates);
+        toast.success(savedMessage(saved.pendingApproval, "User updated successfully"));
       } else {
         if (!form.password) { toast.error("Password is required for new users"); setSaving(false); return; }
-        await userService.createUser({
+        const created = await userService.createUser({
           name: form.name,
           email: form.email,
           password: form.password,
@@ -285,11 +294,11 @@ const Users = () => {
           outletId: form.outletId || null,
           employeeId: accountMode === "employee" ? selectedEmployeeId : null,
         });
-        toast.success("User account created successfully");
+        toast.success(savedMessage(created.pendingApproval, "User account created successfully"));
       }
       setShowDialog(false);
       setEditingId(null);
-      queryClient.invalidateQueries({ queryKey: ["users"] });
+      refreshAccounts();
     } catch (err: any) {
       toast.error(err.message || "Failed to save user");
     } finally {
@@ -302,9 +311,9 @@ const Users = () => {
     if (!statusTarget) return;
     const suspend = statusTarget.status === "active";
     try {
-      await userService.updateUser(statusTarget.id, { status: suspend ? "inactive" : "active" });
-      toast.success(suspend ? "Account suspended" : "Account reactivated");
-      queryClient.invalidateQueries({ queryKey: ["users"] });
+      const saved = await userService.updateUser(statusTarget.id, { status: suspend ? "inactive" : "active" });
+      toast.success(savedMessage(saved.pendingApproval, suspend ? "Account suspended" : "Account reactivated"));
+      refreshAccounts();
     } catch (err: any) {
       toast.error(err.message || "Could not change the account");
     }
@@ -343,9 +352,9 @@ const Users = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { label: "Total Accounts", value: stats.total, icon: UsersIcon, tone: "text-foreground" },
-          { label: "Active Staff", value: stats.active, icon: CheckCircle2, tone: "text-success" },
-          { label: "Admin / Owners", value: stats.adminCount, icon: Crown, tone: "text-foreground" },
-          { label: "Pending Logins", value: stats.unlinkedCount, icon: UserPlus, tone: "text-foreground" },
+          { label: "Active", value: stats.active, icon: CheckCircle2, tone: "text-success" },
+          { label: "Suspended", value: stats.suspended, icon: Ban, tone: "text-foreground" },
+          { label: "New accounts waiting", value: stats.waiting, icon: UserPlus, tone: stats.waiting ? "text-warning" : "text-foreground" },
         ].map(({ label, value, icon: Icon, tone }) => (
           <Card key={label}>
             <CardContent className="p-4 flex items-center justify-between gap-3">
@@ -362,7 +371,16 @@ const Users = () => {
       </div>
 
       {/* Main Table Card */}
-      <Card className="overflow-hidden">
+      <Tabs defaultValue="accounts" className="space-y-4">
+        {(isAdminOrHigher || isManager) && (
+          <TabsList className="h-auto flex-wrap justify-start">
+            <TabsTrigger value="accounts" className="rounded-lg gap-2 px-4 h-9 motion-safe:transition-all motion-safe:active:scale-95"><UsersIcon className="h-4 w-4" /> Accounts</TabsTrigger>
+            <TabsTrigger value="approvals" className="rounded-lg gap-2 px-4 h-9 motion-safe:transition-all motion-safe:active:scale-95"><ShieldCheck className="h-4 w-4" /> Approvals</TabsTrigger>
+            {isAdminOrHigher && <TabsTrigger value="activity" className="rounded-lg gap-2 px-4 h-9 motion-safe:transition-all motion-safe:active:scale-95"><History className="h-4 w-4" /> Activity</TabsTrigger>}
+          </TabsList>
+        )}
+        <TabsContent value="accounts" className="mt-0">
+      <Card className="overflow-hidden motion-safe:animate-in fade-in slide-in-from-bottom-2 duration-300">
         <CardHeader className="pb-4">
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="relative flex-1 max-w-md">
@@ -398,9 +416,9 @@ const Users = () => {
               </Button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto md:max-h-[max(16rem,calc(100dvh-30rem))] md:overflow-y-auto">
               <Table>
-                <TableHeader>
+                <TableHeader className="md:sticky md:top-0 md:z-10 bg-card">
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="w-12 text-center">#</TableHead>
                     <TableHead>Staff Member</TableHead>
@@ -442,9 +460,19 @@ const Users = () => {
                         ) : u.branch || "Chain-wide / All"}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="secondary" className={cn("text-[10px] uppercase tracking-wider font-semibold", u.status === "active" ? "bg-success/15 text-success border-success/30" : "bg-destructive/15 text-destructive border-destructive/30")}>
-                          {u.status === "active" ? "active" : "suspended"}
-                        </Badge>
+                        {(() => {
+                          const { label, tone } = accountStatusLabel(u.status);
+                          return (
+                            <Badge variant="secondary" className={cn("text-[10px] uppercase tracking-wider font-semibold whitespace-nowrap", {
+                              success: "bg-success/15 text-success border-success/30",
+                              destructive: "bg-destructive/15 text-destructive border-destructive/30",
+                              warning: "bg-warning/15 text-warning border-warning/30",
+                              muted: "bg-muted text-muted-foreground",
+                            }[tone])}>
+                              {label}
+                            </Badge>
+                          );
+                        })()}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                         {u.lastLogin ? new Date(u.lastLogin).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Never"}
@@ -460,8 +488,8 @@ const Users = () => {
                                 <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive motion-safe:active:scale-95" onClick={() => setStatusTarget(u)}>
                                   <Ban className="h-3.5 w-3.5" /> Suspend
                                 </Button>
-                              ) : isSuperAdmin ? (
-                                <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs motion-safe:active:scale-95" onClick={() => setStatusTarget(u)}>
+                              ) : u.status === "inactive" ? (
+                                <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs whitespace-nowrap motion-safe:active:scale-95" onClick={() => setStatusTarget(u)}>
                                   <RotateCcw className="h-3.5 w-3.5" /> Reactivate
                                 </Button>
                               ) : null}
@@ -486,6 +514,12 @@ const Users = () => {
           )}
         </CardContent>
       </Card>
+        </TabsContent>
+        {(isAdminOrHigher || isManager) && (
+          <TabsContent value="approvals" className="mt-0"><AccountApprovals canDecide={isAdminOrHigher} meId={authUser?.id} /></TabsContent>
+        )}
+        {isAdminOrHigher && <TabsContent value="activity" className="mt-0"><AccountActivity /></TabsContent>}
+      </Tabs>
 
       <AlertDialog open={!!statusTarget} onOpenChange={(open) => !open && setStatusTarget(null)}>
         <AlertDialogContent>
@@ -493,7 +527,7 @@ const Users = () => {
             <AlertDialogTitle>{statusTarget?.status === "active" ? "Suspend" : "Reactivate"} {statusTarget?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
               {statusTarget?.status === "active"
-                ? "They are signed out at once and cannot sign in. Their history stays. Only a Super Admin can reactivate the account."
+                ? "They are signed out at once and cannot sign in. Their history stays. You can switch the account back on later."
                 : "They will be able to sign in again."}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -503,6 +537,7 @@ const Users = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
 
       {/* ── POLISHED ADD / EDIT USER DIALOG ── */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
