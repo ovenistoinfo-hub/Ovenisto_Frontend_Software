@@ -151,7 +151,8 @@ const Users = () => {
     staleTime: 0,
   });
   useVisiblePolling(refetchOnline, 60_000);
-  const online = useMemo(() => new Set(onlineIds), [onlineIds]);
+  // You are online by definition; right after a reload the server may not have your new connection yet.
+  const online = useMemo(() => new Set([...(onlineIds ?? []), authUser?.id]), [onlineIds, authUser?.id]);
 
   // Fetch outlets for the dropdown
   useEffect(() => {
