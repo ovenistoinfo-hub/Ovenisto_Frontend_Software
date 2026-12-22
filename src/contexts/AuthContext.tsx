@@ -56,7 +56,8 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
+  /** Signs in. Returns null on success, else the reason to show. */
+  login: (email: string, password: string) => Promise<string | null>;
   logout: () => void;
   hasPermission: (module: string) => boolean;
   updateUser: (updates: Partial<User>) => void;
@@ -132,7 +133,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user) getSocket();
   }, [user]);
 
-  const login = useCallback(async (email: string, password: string): Promise<boolean> => {
+  const login = useCallback(async (email: string, password: string): Promise<string | null> => {
     try {
       const data = await authService.login(email, password);
       const authUser: User = {
@@ -148,9 +149,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(authUser);
       localStorage.setItem("ovenisto_user", JSON.stringify(authUser));
       resetSocket();
-      return true;
-    } catch {
-      return false;
+      return null;
+    } catch (err) {
+      return err instanceof ApiError ? err.message : "Couldn't reach the server. Check the internet and try again.";
     }
   }, []);
 

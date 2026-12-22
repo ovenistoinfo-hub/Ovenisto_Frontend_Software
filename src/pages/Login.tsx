@@ -50,16 +50,16 @@ const Login = () => {
     if (!email.trim() || !password.trim()) { toast.error("Email and password are required"); return; }
     localStorage.setItem("ovenisto_remember", remember ? "true" : "false");
     setLoading(true);
-    const ok = await login(email, password);
+    const error = await login(email, password);
     setLoading(false);
-    if (ok) {
+    if (!error) {
       toast.success("Welcome back!");
       // Read the stored user to get their role for navigation
       const stored = localStorage.getItem("ovenisto_user");
       const userData = stored ? JSON.parse(stored) : null;
       navigate(getDefaultRouteForRole(userData?.role));
     }
-    else { toast.error("Invalid email or password"); }
+    else { toast.error(error); }
   };
 
   const handleForgotPassword = () => {
