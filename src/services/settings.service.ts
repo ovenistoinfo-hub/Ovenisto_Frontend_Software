@@ -24,6 +24,8 @@ export interface SettingsRecord {
   shiftConfig: Record<string, unknown>;
   crmConfig?: Record<string, unknown>;
   graceMinutes?: number;
+  /** Staff discount above this % of a bill raises an alert. Null = no alert. */
+  discountAlertPercent?: number | null;
   paymentMethods?: string[];
   updatedAt: string;
 }
@@ -46,6 +48,8 @@ export interface UpdateSettingsInput {
   shiftConfig?: Record<string, unknown>;
   crmConfig?: Record<string, unknown>;
   graceMinutes?: number;
+  /** Staff discount above this % of a bill raises an alert. Null = no alert. */
+  discountAlertPercent?: number | null;
   paymentMethods?: string[];
 }
 

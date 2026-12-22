@@ -1,5 +1,5 @@
 import {
-  Banknote, CalendarCheck, CalendarOff, ChefHat, ClipboardList, Globe, Hourglass, PackageMinus, PartyPopper, Trash2, Truck, Undo2,
+  Banknote, CalendarCheck, CalendarOff, ChefHat, ClipboardList, Globe, Hourglass, PackageMinus, PartyPopper, Percent, Trash2, Truck, Undo2,
   UserCheck, UserCog, XCircle, Bike, type LucideIcon,
 } from "lucide-react";
 import type { AlertKind } from "@/services/alert.service";
@@ -12,6 +12,7 @@ const MAIN = "text-primary bg-primary/10";
 export const alertMeta: Record<AlertKind, { Icon: LucideIcon; tone: string; url?: string; module?: string }> = {
   cash_difference: { Icon: Banknote, tone: BAD, url: "/cash-hub", module: "cash-hub" },
   refund_due: { Icon: Undo2, tone: BAD, url: "/order-status?tab=website", module: "website-orders" },
+  big_discount: { Icon: Percent, tone: WARN, url: "/sales", module: "sales" },
   cancellation: { Icon: XCircle, tone: WARN, url: "/cancellation-requests?status=pending", module: "cancellation-requests" },
   website_order: { Icon: Globe, tone: BAD, url: "/order-status?tab=website", module: "website-orders" },
   kitchen_delay: { Icon: ChefHat, tone: WARN, url: "/order-status", module: "order-status" },

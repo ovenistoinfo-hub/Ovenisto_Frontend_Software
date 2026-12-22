@@ -34,6 +34,8 @@ interface GeneralForm {
   tableManagement: boolean;
   onlineOrders: boolean;
   graceMinutes: number;
+  /** "" = no alert. */
+  discountAlert: string;
   /** "" = not set. */
   hours: Times;
   /** Per MealType id; keeps entries of inactive meal types too. */
@@ -58,6 +60,7 @@ function formFromSettings(data: SettingsRecord): GeneralForm {
     tableManagement: data.tableManagement,
     onlineOrders: data.onlineOrders,
     graceMinutes: data.graceMinutes ?? 15,
+    discountAlert: data.discountAlertPercent == null ? "" : String(data.discountAlertPercent),
     hours: hours ?? NO_TIMES,
     mealTimes: mealHours,
   };
@@ -143,6 +146,8 @@ export function GeneralSettingsTab() {
     if (isNaN(rate) || rate < 0 || rate > 100) return toast.error("Tax rate must be between 0 and 100");
     if (form.email && !form.email.includes("@")) return toast.error("Invalid email format");
     if (form.graceMinutes < 10 || form.graceMinutes > 30) return toast.error("Grace period must be between 10 and 30 minutes");
+    const discountAlert = form.discountAlert.trim() === "" ? null : Number(form.discountAlert);
+    if (discountAlert !== null && (!Number.isInteger(discountAlert) || discountAlert < 0 || discountAlert > 99)) return toast.error("Discount alert must be a whole number from 0 to 99, or empty");
     if (hoursState === "invalid") return toast.error("Set both opening and closing time (different), or clear both");
     const mealHours: Record<string, Times> = {};
     for (const [id, t] of Object.entries(form.mealTimes)) {
@@ -168,6 +173,7 @@ export function GeneralSettingsTab() {
         tableManagement: form.tableManagement,
         onlineOrders: form.onlineOrders,
         graceMinutes: form.graceMinutes,
+        discountAlertPercent: discountAlert,
         paymentMethods: form.paymentMethods,
         websiteConfig,
       });
@@ -280,6 +286,9 @@ export function GeneralSettingsTab() {
                 {[10, 15, 20, 25, 30].map((m) => <SelectItem key={m} value={String(m)}>{m} minutes</SelectItem>)}
               </SelectContent>
             </Select>
+          </Field>
+          <Field id="gs-discount-alert" label="Discount alert (%)" hint="Super Admin, Admins and Managers get an alert when staff take more than this off a bill on POS. Deals and promo codes don't count. Leave empty for no alert.">
+            <Input id="gs-discount-alert" type="number" min="0" max="99" step="1" placeholder="No alert" value={form.discountAlert} onChange={(e) => set("discountAlert", e.target.value)} />
           </Field>
         </Section>
 
