@@ -1304,7 +1304,7 @@ Staff app: Settings → Website → "Website content" (Admin edits; Super Admin 
   `POST /users/approvals/:id/decide` (Super Admin; Admin own branch), `GET /users/activity` (Super Admin, Admin; branch-scoped). The staff
   Users page shows them as tabs (Accounts, Approvals, Activity) (`components/users/AccountApprovals.tsx`, `AccountActivity.tsx`); no
   separate pages or menu items.
-- `GET /users/activity` also takes `from`/`to` (PKT dates) and `type` (`signins` | `problems` | `changes`), via pure `activityWhere` (tested). On desktop only the list under each tab scrolls.
+- `GET /users/activity` also takes `from`/`to` (PKT dates) and `type` (`signins` | `problems` | `changes`), via pure `activityWhere` (tested). On desktop only the list under each tab scrolls. The tab groups rows by PKT day and folds repeats (`lib/accountActivity.ts`). A Manager has the `users` permission: Accounts (view only), Approvals and Add User Account, no Activity.
 - The account transactions use `{ timeout: 20000 }`: the 5 s default hit P2028 over the public DB proxy.
 - **Leaving a job suspends the login (2026-12-22):** terminate, deactivate and an edit to `inactive` all go through `endEmployment`
   (`employees/employee.controller.ts`): employee row, login and activity row change in one transaction, then sockets drop. It uses the
