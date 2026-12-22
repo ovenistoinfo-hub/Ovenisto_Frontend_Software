@@ -16,14 +16,20 @@ export interface AuthUser {
   outlet?: { id: string; name: string; code: string } | null;
 }
 
-interface LoginResponse {
-  success: boolean;
-  data: {
-    user: AuthUser;
-    accessToken: string;
-    refreshToken: string;
-  };
-  message: string;
+interface Session {
+  user: AuthUser;
+  accessToken: string;
+  refreshToken: string;
+  /** Only right after a first setup; shown once. */
+  backupCodes?: string[];
+}
+
+/** Super Admin and Admin: the password was right, now a code is needed. `setup` also carries the QR code to scan. */
+export interface TwoFactorChallenge {
+  twoFactor: 'setup' | 'code';
+  challenge: string;
+  secret?: string;
+  otpauthUrl?: string;
 }
 
 interface MeResponse {
@@ -45,10 +51,23 @@ export const authService = {
   /**
    * Login with email and password
    */
-  async login(email: string, password: string): Promise<AuthUser> {
-    const res = await api.post<LoginResponse>('/auth/login', { email, password });
-    setTokens(res.data.accessToken, res.data.refreshToken);
-    return res.data.user;
+  async login(email: string, password: string): Promise<AuthUser | TwoFactorChallenge> {
+    const { data } = await api.post<ApiSuccessResponse<Session | TwoFactorChallenge>>('/auth/login', { email, password });
+    if ('twoFactor' in data) return data;
+    setTokens(data.accessToken, data.refreshToken);
+    return data.user;
+  },
+
+  /** The authenticator or backup code. The path keeps /auth/login so api.ts doesn't treat a wrong code as an expired session. */
+  async verifyLogin(challenge: string, code: string): Promise<{ user: AuthUser; backupCodes?: string[] }> {
+    const { data } = await api.post<ApiSuccessResponse<Session>>('/auth/login/verify', { challenge, code });
+    setTokens(data.accessToken, data.refreshToken);
+    return { user: data.user, backupCodes: data.backupCodes };
+  },
+
+  /** Forget your own phone; the next sign-in shows a new QR code. */
+  async resetTwoFactor(password: string, code: string): Promise<void> {
+    await api.post('/auth/two-factor/reset', { password, code });
   },
 
   /**

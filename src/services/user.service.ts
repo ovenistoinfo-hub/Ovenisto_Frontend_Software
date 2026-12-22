@@ -17,6 +17,8 @@ export interface UserRecord {
   lastLogin: string | null;
   createdAt: string;
   outlet: { id: string; name: string; code: string } | null;
+  /** An authenticator app is set up (list only). */
+  twoFactorOn?: boolean;
   /** Set on a create/update answer when the change waits for the owner (Super Admin). */
   pendingApproval?: AccountApprovalType | null;
 }
@@ -200,6 +202,11 @@ export const userService = {
   async updateUser(id: string, data: UpdateUserInput): Promise<UserRecord> {
     const res = await api.put<UserResponse>(`/users/${id}`, data);
     return res.data;
+  },
+
+  /** Forget someone's lost phone; their next sign-in shows a new QR code. */
+  async resetTwoFactor(id: string): Promise<void> {
+    await api.post(`/users/${id}/two-factor/reset`);
   },
 
   /** Owner approval requests: open ones, or decided ones (newest first). */

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { PageHeader } from "@/components/ui/page-header";
+import { AuthenticatorCard } from "@/components/auth/AuthenticatorCard";
 import { useAuth } from "@/contexts/AuthContext";
 import { authService } from "@/services/auth.service";
 import { toast } from "sonner";
@@ -101,6 +102,7 @@ const Profile = () => {
             <div><label className="text-sm font-medium">Confirm Password</label><Input type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} /></div>
             <Button variant="outline" onClick={handleUpdatePassword} disabled={savingPw}>{savingPw ? "Updating..." : "Update Password"}</Button>
           </CardContent></Card>
+          {(user?.role === "Super Admin" || user?.role === "Admin") && <AuthenticatorCard />}
           {canSetCancellationPin && (
             <Card className="shadow-sm"><CardHeader><CardTitle className="text-base">Cancellation PIN</CardTitle></CardHeader><CardContent className="space-y-4">
               <p className="text-xs text-muted-foreground">This 4-digit PIN is required to authorize order cancellations at the POS.</p>

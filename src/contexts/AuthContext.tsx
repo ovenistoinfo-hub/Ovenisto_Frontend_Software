@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
-import { authService, type AuthUser } from "@/services/auth.service";
+import { authService, type TwoFactorChallenge, type AuthUser } from "@/services/auth.service";
 import { getAccessToken, clearTokens, ApiError } from "@/services/api";
 import { getSocket, resetSocket } from "@/lib/socket";
 
@@ -56,8 +56,10 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  /** Signs in. Returns null on success, else the reason to show. */
-  login: (email: string, password: string) => Promise<string | null>;
+  /** Signs in. Returns null on success, the reason to show on a failure, or the code step (Super Admin, Admin). */
+  login: (email: string, password: string) => Promise<string | TwoFactorChallenge | null>;
+  /** Ends a sign-in that needed a code. */
+  finishLogin: (user: AuthUser) => void;
   logout: () => void;
   hasPermission: (module: string) => boolean;
   updateUser: (updates: Partial<User>) => void;
@@ -133,27 +135,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user) getSocket();
   }, [user]);
 
-  const login = useCallback(async (email: string, password: string): Promise<string | null> => {
+  const finishLogin = useCallback((data: AuthUser) => {
+    const authUser: User = {
+      id: data.id,
+      name: data.name,
+      email: data.email,
+      role: data.role,
+      avatar: data.avatar,
+      phone: data.phone,
+      branch: data.branch,
+      outletId: data.outletId,
+    };
+    setUser(authUser);
+    localStorage.setItem("ovenisto_user", JSON.stringify(authUser));
+    resetSocket();
+  }, []);
+
+  const login = useCallback(async (email: string, password: string): Promise<string | TwoFactorChallenge | null> => {
     try {
       const data = await authService.login(email, password);
-      const authUser: User = {
-        id: data.id,
-        name: data.name,
-        email: data.email,
-        role: data.role,
-        avatar: data.avatar,
-        phone: data.phone,
-        branch: data.branch,
-        outletId: data.outletId,
-      };
-      setUser(authUser);
-      localStorage.setItem("ovenisto_user", JSON.stringify(authUser));
-      resetSocket();
+      if ("twoFactor" in data) return data;
+      finishLogin(data);
       return null;
     } catch (err) {
       return err instanceof ApiError ? err.message : "Couldn't reach the server. Check the internet and try again.";
     }
-  }, []);
+  }, [finishLogin]);
 
   const logout = useCallback(async () => {
     await authService.logout();
@@ -203,7 +210,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, logout, hasPermission, updateUser }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, finishLogin, logout, hasPermission, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   Plus, Search, Pencil, Ban, Shield, User, Mail, Phone, Lock, Building2,
   UserCheck, Crown, Sparkles, CheckCircle2, AlertCircle, Info, KeyRound,
-  Users as UsersIcon, Check, Loader2, RotateCcw, Eye, ShieldCheck, UserPlus, History
+  Users as UsersIcon, Check, Loader2, RotateCcw, Smartphone, Eye, ShieldCheck, UserPlus, History
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/ui/page-header";
@@ -135,6 +135,7 @@ const Users = () => {
   const [perms, setPerms] = useState<Record<string, string[]>>(rolePresets["Cashier"]);
   const [saving, setSaving] = useState(false);
   const [statusTarget, setStatusTarget] = useState<UserRecord | null>(null);
+  const [codeTarget, setCodeTarget] = useState<UserRecord | null>(null);
   const [outlets, setOutlets] = useState<OutletRecord[]>([]);
   const [unlinkedEmployees, setUnlinkedEmployees] = useState<UnlinkedEmployee[]>([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("none");
@@ -319,6 +320,17 @@ const Users = () => {
   };
 
   // Accounts are never deleted: suspending signs the person out and keeps their history.
+  const handleCodeReset = async () => {
+    if (!codeTarget) return;
+    try {
+      await userService.resetTwoFactor(codeTarget.id);
+      toast.success("Authenticator reset");
+      refreshAccounts();
+    } catch (err: any) {
+      toast.error(err.message || "Could not reset the authenticator");
+    }
+  };
+
   const handleStatusChange = async () => {
     if (!statusTarget) return;
     const suspend = statusTarget.status === "active";
@@ -516,6 +528,11 @@ const Users = () => {
                               <Button aria-label="Edit" variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted motion-safe:active:scale-95" onClick={() => openEdit(u)}>
                                 <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                               </Button>
+                              {u.twoFactorOn && (
+                                <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs whitespace-nowrap motion-safe:active:scale-95" onClick={() => setCodeTarget(u)}>
+                                  <Smartphone className="h-3.5 w-3.5" /> Reset code
+                                </Button>
+                              )}
                               {u.status === "active" ? (
                                 <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive motion-safe:active:scale-95" onClick={() => setStatusTarget(u)}>
                                   <Ban className="h-3.5 w-3.5" /> Suspend
@@ -570,6 +587,21 @@ const Users = () => {
         </AlertDialogContent>
       </AlertDialog>
 
+
+      <AlertDialog open={!!codeTarget} onOpenChange={(open) => !open && setCodeTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reset the authenticator for {codeTarget?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Use this when they lost their phone. Their old codes stop working, and whoever signs in next with their password sets up a new phone, so tell them to do it now.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleCodeReset}>Reset</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* ── POLISHED ADD / EDIT USER DIALOG ── */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
