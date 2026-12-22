@@ -473,6 +473,8 @@ export interface TopItemsReport {
 export interface NetProfitReport {
   from: string;
   to: string;
+  /** Completed + cashApproved orders behind the revenue. */
+  orders: number;
   /** Σ Order.total (completed + cashApproved). */
   revenue: number;
   /** Recipe-ingredient cost of everything sold. */

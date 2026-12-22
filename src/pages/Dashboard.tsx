@@ -5,7 +5,7 @@ import {
   UtensilsCrossed, Percent, X, Layers, CreditCard, Banknote, Smartphone, TrendingDown,
   Tag, Info, Building2, Receipt, Trash2, CalendarClock, Truck,
   Flame, Sparkles, Menu, ChefHat, Sun, Moon, User, Settings, LogOut, ShoppingCart,
-  LayoutGrid, Search, PanelLeftClose, PanelLeftOpen,
+  LayoutGrid, Search, PanelLeftClose, PanelLeftOpen, GitCompareArrows,
 } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
 import { AlertsBell } from "@/components/alerts/AlertsBell";
+import { PeriodComparison } from "@/components/dashboard/PeriodComparison";
 import { useData } from "@/contexts/DataContext";
 import { useTheme } from "@/hooks/use-theme";
 import { NavDrawer } from "@/components/layout/NavDrawer";
@@ -1203,6 +1204,14 @@ const Dashboard = () => {
       description: "Revenue, Food Cost, Net Margins & Profit analysis",
     },
     {
+      id: "compare",
+      label: "Compare Months",
+      group: "Sales & Revenue",
+      icon: GitCompareArrows,
+      visible: salesByChannelVisible,
+      description: "Sales, profit, expenses and waste against last month",
+    },
+    {
       id: "deals-performance",
       label: "Deals Performance",
       group: "Sales & Revenue",
@@ -1343,7 +1352,8 @@ const Dashboard = () => {
             <div className="h-8 w-8 rounded-lg gradient-primary flex items-center justify-center shadow-xs">
               <Flame className="h-4 w-4 text-primary-foreground" />
             </div>
-            <div>
+            {/* No room for the title on a phone: it pushed the profile menu off the screen. */}
+            <div className="hidden sm:block">
               <h1 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-1.5">
                 Ovenisto
                 <span className="text-muted-foreground font-semibold">Dashboard</span>
@@ -3037,6 +3047,8 @@ const Dashboard = () => {
             </div>
         </section>
       )}
+
+      {activeSection === "compare" && salesByChannelVisible && <PeriodComparison outletId={outletId} currency={currency} />}
 
       {/* Net Profit (same "reports" permission gate) */}
       {activeSection === "net-profit" && salesByChannelVisible && (
