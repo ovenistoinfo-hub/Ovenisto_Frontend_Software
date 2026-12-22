@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { authService, type AuthUser } from "@/services/auth.service";
 import { getAccessToken, clearTokens, ApiError } from "@/services/api";
-import { resetSocket } from "@/lib/socket";
+import { getSocket, resetSocket } from "@/lib/socket";
 
 // Role-based permissions mapping.
 //
@@ -125,6 +125,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
       .finally(() => setIsLoading(false));
   }, []);
+
+  // Keep one connection open for every signed-in person, whatever page they are on: Users & access shows
+  // who is online from it. Runs again after getMe, which reconnects a socket refused for an expired token.
+  useEffect(() => {
+    if (user) getSocket();
+  }, [user]);
 
   const login = useCallback(async (email: string, password: string): Promise<boolean> => {
     try {

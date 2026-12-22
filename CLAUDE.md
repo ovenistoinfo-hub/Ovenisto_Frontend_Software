@@ -13,7 +13,7 @@ in this file.
 
 Vite + React 18 + TypeScript, routed with react-router, styled with Tailwind over Radix
 primitives (shadcn-style components in `src/components/ui/`), server state in TanStack
-Query, real-time via Socket.IO. 47 pages in `src/pages/`, each lazy-imported in `App.tsx`.
+Query, real-time via Socket.IO. About 60 pages in `src/pages/`, each lazy-imported in `App.tsx`.
 
 ### The layers, outermost first
 
@@ -40,7 +40,7 @@ backend boots (Serverless). Writes are never resent. `self-order.service.ts`'s
 it in hidden tabs was **rejected (2026-10-08)**, because a hidden POS tab would then miss
 website-order alerts.
 
-One `*.service.ts` per backend module, 35 of them. They all follow the same envelope
+One `*.service.ts` per backend module, 39 of them. They all follow the same envelope
 convention (see the Quick-Reference below). Pages consume them through TanStack Query.
 
 ### Outlet scoping — the client half
@@ -1164,11 +1164,10 @@ Cream/terracotta theme, light and dark, applied to every page (commits on `devel
 
 ## MCP Tools: code-review-graph
 
-**IMPORTANT: This project has a knowledge graph. ALWAYS use the
-code-review-graph MCP tools BEFORE using Grep/Glob/Read to explore
-the codebase.** The graph is faster, cheaper (fewer tokens), and gives
-you structural context (callers, dependents, test coverage) that file
-scanning cannot.
+**When the `code-review-graph` MCP server is connected, prefer its tools over Grep/Glob/Read for
+exploring the codebase**: it is faster and gives callers, dependents and test coverage. The server is
+optional and often unavailable (it times out on cold start). When it isn't connected, use
+Grep/Glob/Read directly; don't wait for it or retry it.
 
 ### When to use graph tools FIRST
 
@@ -1307,4 +1306,11 @@ Staff app: Settings → Website → "Website content" (Admin edits; Super Admin 
   separate pages or menu items.
 - `GET /users/activity` also takes `from`/`to` (PKT dates) and `type` (`signins` | `problems` | `changes`), via pure `activityWhere` (tested). On desktop only the list under each tab scrolls.
 - The account transactions use `{ timeout: 20000 }`: the 5 s default hit P2028 over the public DB proxy.
+- **Leaving a job suspends the login (2026-12-22):** terminate, deactivate and an edit to `inactive` all go through `endEmployment`
+  (`employees/employee.controller.ts`): employee row, login and activity row change in one transaction, then sockets drop. It uses the
+  same rank rules (`employmentEndError`), so an Admin can't end a peer's employment and nobody ends their own. A rehire does not
+  switch the login back on (Users & access does). A pending account whose employee has left can't be approved.
+- **Online now (2026-12-22, client voice note):** `GET /users/online` (Manager+, branch-scoped) returns the ids of staff whose app
+  holds an open socket (`onlineUserIds` in `socket.ts`); nothing is stored. `AuthContext` opens the socket for every signed-in
+  user so any page counts. Closed app or no internet = offline, even without a logout. Users & access polls it every 60 s.
 - Not built: device registration, authenticator codes, owner alerts, the 30-day auto-suspend.

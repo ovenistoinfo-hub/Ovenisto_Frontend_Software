@@ -22,6 +22,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { useVisiblePolling } from "@/hooks/use-visible-polling";
 import { canManageRole } from "@/lib/userRank";
 import { accountStatusLabel, savedMessage } from "@/lib/accountApproval";
 import { AccountApprovals } from "@/components/users/AccountApprovals";
@@ -129,6 +130,7 @@ const Users = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [filterRole, setFilterRole] = useState<string>("all");
+  const [onlineOnly, setOnlineOnly] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", phone: "", role: "Cashier", password: "", branch: "", outletId: "" });
   const [perms, setPerms] = useState<Record<string, string[]>>(rolePresets["Cashier"]);
   const [saving, setSaving] = useState(false);
@@ -143,6 +145,14 @@ const Users = () => {
     queryFn: () => userService.getUsers({ limit: 100 }).then(r => r.data),
   });
 
+  const { data: onlineIds, refetch: refetchOnline } = useQuery({
+    queryKey: ["users-online"],
+    queryFn: () => userService.getOnlineIds(),
+    staleTime: 0,
+  });
+  useVisiblePolling(refetchOnline, 60_000);
+  const online = useMemo(() => new Set(onlineIds), [onlineIds]);
+
   // Fetch outlets for the dropdown
   useEffect(() => {
     outletService.getOutlets().then(setOutlets).catch(() => {});
@@ -153,9 +163,10 @@ const Users = () => {
       if (isManager && ownerRoles.includes(u.role)) return false;
       const matchesSearch = u.name.toLowerCase().includes(search.toLowerCase()) || u.email.toLowerCase().includes(search.toLowerCase());
       const matchesRole = filterRole === "all" || u.role === filterRole;
-      return matchesSearch && matchesRole;
+      return matchesSearch && matchesRole && (!onlineOnly || online.has(u.id));
     });
-  }, [list, isManager, search, filterRole]);
+  }, [list, isManager, search, filterRole, onlineOnly, online]);
+  const onlineCount = list.filter((u) => online.has(u.id) && !(isManager && ownerRoles.includes(u.role))).length;
 
   const stats = useMemo(() => {
     const count = (status: string) => list.filter(u => u.status === status).length;
@@ -393,6 +404,19 @@ const Users = () => {
               />
             </div>
             <div className="flex items-center gap-2">
+              {onlineIds && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={onlineOnly}
+                  title="Show only staff who have the app open now"
+                  onClick={() => setOnlineOnly((v) => !v)}
+                  className={cn("h-9 gap-2 text-xs whitespace-nowrap motion-safe:transition-all motion-safe:active:scale-95", onlineOnly && "border-success bg-success/10 text-success hover:bg-success/15 hover:text-success")}
+                >
+                  <span className="h-2 w-2 rounded-full bg-success motion-safe:animate-pulse" /> Online now
+                  <span className="font-semibold tabular-nums">{onlineCount}</span>
+                </Button>
+              )}
               <Select value={filterRole} onValueChange={setFilterRole}>
                 <SelectTrigger className="w-[180px] h-9 text-xs">
                   <SelectValue placeholder="Filter by role" />
@@ -410,7 +434,7 @@ const Users = () => {
             <div className="text-center py-12">
               <Shield className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-30" />
               <p className="text-sm font-semibold text-foreground">No matching user accounts found</p>
-              <p className="text-xs text-muted-foreground mt-1">Try adjusting your search query or role filter.</p>
+              <p className="text-xs text-muted-foreground mt-1">Try adjusting your search or filters.</p>
               <Button size="sm" className="mt-4 gap-1.5" onClick={openAdd}>
                 <Plus className="h-4 w-4" /> Add User
               </Button>
@@ -440,7 +464,14 @@ const Users = () => {
                             {u.name.charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
-                            <span className="block whitespace-nowrap">{u.name}</span>
+                            <span className="flex items-center gap-1.5 whitespace-nowrap">
+                              {u.name}
+                              {online.has(u.id) && (
+                                <span className="inline-flex items-center gap-1 text-xs font-medium text-success motion-safe:animate-in motion-safe:fade-in">
+                                  <span className="h-2 w-2 rounded-full bg-success" /> Online
+                                </span>
+                              )}
+                            </span>
                             <span className="block text-xs font-mono font-normal text-muted-foreground">{u.email}</span>
                           </div>
                         </div>

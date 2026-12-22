@@ -125,6 +125,12 @@ export interface StaffPickerRecord {
 }
 
 export const userService = {
+  /** Ids of the staff whose app is open right now (own branch, or every branch for a Super Admin). */
+  async getOnlineIds(): Promise<string[]> {
+    const res = await api.get<{ success: boolean; data: string[] }>('/users/online');
+    return res.data;
+  },
+
   /**
    * Minimal user list (id/name/role) accessible to any POS-facing role — used to
    * populate the cancellation-request approver/responsible-person dropdowns, unlike

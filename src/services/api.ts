@@ -233,6 +233,8 @@ const MUTATION_DEPENDENCIES: Record<string, string[]> = {
   // an expense on the Expenses page, same bug class as the two /reports cache gaps fixed
   // elsewhere this session for socket-driven sections.
   '/expenses': ['/reports'],
+  // Ending someone's employment also suspends their login.
+  '/employees': ['/users'],
 };
 
 // POSTs that read rather than write. They live under a mutating base path
