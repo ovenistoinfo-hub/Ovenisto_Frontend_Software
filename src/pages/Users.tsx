@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,6 @@ import { toast } from "sonner";
 import { userService, type UserRecord, type UnlinkedEmployee } from "@/services/user.service";
 import { outletService, type OutletRecord } from "@/services/outlet.service";
 import { useAuth } from "@/contexts/AuthContext";
-import { Link } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useVisiblePolling } from "@/hooks/use-visible-polling";
@@ -134,6 +134,10 @@ const Users = () => {
   const [form, setForm] = useState({ name: "", email: "", phone: "", role: "Cashier", password: "", branch: "", outletId: "" });
   const [perms, setPerms] = useState<Record<string, string[]>>(rolePresets["Cashier"]);
   const [saving, setSaving] = useState(false);
+  // In the address, so an alert can open the right tab even when this page is already showing.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const asked = searchParams.get("tab");
+  const tab = asked === "approvals" || (asked === "activity" && isAdminOrHigher) ? asked : "accounts";
   const [statusTarget, setStatusTarget] = useState<UserRecord | null>(null);
   const [codeTarget, setCodeTarget] = useState<UserRecord | null>(null);
   const [outlets, setOutlets] = useState<OutletRecord[]>([]);
@@ -395,7 +399,7 @@ const Users = () => {
       </div>
 
       {/* Main Table Card */}
-      <Tabs defaultValue="accounts" className="space-y-4">
+      <Tabs value={tab} onValueChange={(t) => setSearchParams(t === "accounts" ? {} : { tab: t }, { replace: true })} className="space-y-4">
         {(isAdminOrHigher || isManager) && (
           <TabsList className="h-auto flex-wrap justify-start">
             <TabsTrigger value="accounts" className="rounded-lg gap-2 px-4 h-9 motion-safe:transition-all motion-safe:active:scale-95"><UsersIcon className="h-4 w-4" /> Accounts</TabsTrigger>

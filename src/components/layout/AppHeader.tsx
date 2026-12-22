@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/hooks/use-theme";
+import { AlertsBell } from "@/components/alerts/AlertsBell";
 
 const quickActions = [
   { icon: ShoppingCart, label: "POS", url: "/pos" },
@@ -185,6 +186,8 @@ export function AppHeader() {
         <span className="text-xs text-muted-foreground hidden lg:block font-medium tabular-nums">
           {time.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
         </span>
+
+        <AlertsBell />
 
         <Button aria-label="Switch theme" variant="ghost" size="icon" className="h-8 w-8" onClick={toggleTheme}>
           {theme === "dark" ? <Sun className="h-4 w-4 text-warning" /> : <Moon className="h-4 w-4 text-muted-foreground" />}

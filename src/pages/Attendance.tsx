@@ -148,6 +148,7 @@ export default function AttendancePage() {
 
   // Attendance filters
   const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState("attendance");
   const [attFrom, setAttFrom]         = useState(today);
   // "Jump to date" used to be a write-only uncontrolled input; the picker needs
   // a value, and showing the date that was jumped to is better anyway.
@@ -169,6 +170,8 @@ export default function AttendancePage() {
   useEffect(() => {
     const from = searchParams.get("from");
     const to = searchParams.get("to");
+    // A leave alert opens straight on the requests.
+    if (searchParams.get("tab") === "leaves") setTab("leaves");
     if (from) setAttFrom(from);
     if (to) setAttTo(to);
     setAttUserFilter(searchParams.get("userId") || "all");
@@ -586,7 +589,7 @@ export default function AttendancePage() {
         <OutletFilterSelect outletId={selectedOutletId} setOutletId={setOutletId} outlets={outlets} isSuperAdmin={isSuperAdminFilter} />
       </div>
 
-      <Tabs defaultValue="attendance">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex-wrap h-auto gap-1">
           <TabsTrigger value="attendance" className="gap-1.5"><Clock      className="h-3.5 w-3.5" />Attendance</TabsTrigger>
           <TabsTrigger value="leaves"     className="gap-1.5"><FileText   className="h-3.5 w-3.5" />Leave Requests</TabsTrigger>

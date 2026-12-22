@@ -34,6 +34,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
+import { AlertsBell } from "@/components/alerts/AlertsBell";
 import { useData } from "@/contexts/DataContext";
 import { useTheme } from "@/hooks/use-theme";
 import { NavDrawer } from "@/components/layout/NavDrawer";
@@ -1388,6 +1389,8 @@ const Dashboard = () => {
               {currentTime.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
             </span>
           </div>
+
+          <AlertsBell />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

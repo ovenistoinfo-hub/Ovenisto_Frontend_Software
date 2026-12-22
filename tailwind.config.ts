@@ -91,6 +91,11 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
+        "bell-ring": {
+          "0%, 100%": { transform: "rotate(0)" },
+          "15%, 55%": { transform: "rotate(14deg)" },
+          "35%, 75%": { transform: "rotate(-12deg)" },
+        },
         "pulse-dot": {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.3" },
@@ -99,6 +104,7 @@ export default {
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "bell-ring": "bell-ring 0.7s ease-in-out",
         "pulse-dot": "pulse-dot 1.5s ease-in-out infinite",
       },
     },

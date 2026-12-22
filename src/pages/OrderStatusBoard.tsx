@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { statusTone } from "@/lib/statusTone";
 import { useData } from "@/contexts/DataContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { AlertsBell } from "@/components/alerts/AlertsBell";
 import { orderService, KitchenRecord } from "@/services/order.service";
 import { useVisiblePolling } from "@/hooks/use-visible-polling";
 import { useOrderEvents } from "@/hooks/use-order-events";
@@ -935,7 +936,8 @@ const OrderStatusBoard = () => {
             <div className="h-8 w-8 rounded-lg gradient-primary flex items-center justify-center shadow-xs">
               <BarChart3 className="h-4 w-4 text-primary-foreground" />
             </div>
-            <div>
+            {/* Hidden on a phone, where it pushed the buttons off the screen. */}
+            <div className="hidden sm:block">
               <h1 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
                 Order Status Console
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-primary/10 text-primary border border-primary/20">
@@ -947,6 +949,8 @@ const OrderStatusBoard = () => {
         </div>
 
         <div className="flex items-center gap-3">
+          <AlertsBell />
+
           {/* Website orders are approved here: opens their inbox in place of the board. */}
           {canWebsite && (
             <button
@@ -1018,7 +1022,7 @@ const OrderStatusBoard = () => {
             </Label>
           </div>
 
-          <div className="flex items-center gap-2 bg-card border border-border/80 rounded-lg px-2.5 py-1 shadow-xs">
+          <div className="hidden xl:flex items-center gap-2 bg-card border border-border/80 rounded-lg px-2.5 py-1 shadow-xs">
             <Clock className="h-3.5 w-3.5 text-primary" />
             <span className="text-xs font-mono font-bold text-foreground tracking-tight">
               {time.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
