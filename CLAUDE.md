@@ -1282,6 +1282,7 @@ Staff app: Settings → Website → "Website content" (Admin edits; Super Admin 
 
 ## Side menu folders (2026-12-21, client PDF)
 - The menu lives in `Ovenisto_Frontend_Software/src/components/layout/navSections.ts` (not AppSidebar); AppSidebar and NavDrawer both render it as collapsible folders.
+- **POS menu and Logout (2026-12-23):** POS has no app sidebar, so its toolbar opens the shared `NavDrawer` (pages + Logout), and the Open Register box has its own Logout. With items in the cart the menu stays shut with a message, because leaving POS drops an unsent cart. On phones the toolbar shows icons only and the side sheets stack their tiles two by two.
 - New on-screen names (POS keeps its name): Tables, Live orders (Order Monitor), Cancellations, Event bookings, Kitchen screen, Delivery orders, Cash & shift closing (Cash Hub), Wastage & damage (Stock Adjustments), Staff records, HR & attendance, Users & access, My shift (My Portal). Routes and permissions did not change.
 - A nav change must keep `__tests__/navSections.test.ts` passing: it fixes which permission each page needs.
 

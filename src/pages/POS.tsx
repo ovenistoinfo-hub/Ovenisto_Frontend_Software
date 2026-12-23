@@ -26,7 +26,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cashSettlementService } from "@/services/cashSettlement.service";
 import { getSocket } from "@/lib/socket";
 import { useModuleEvents } from "@/hooks/use-module-events";
-import { Search, Plus, Minus, X, ShoppingCart, FileText, Printer, ArrowLeft, Trash2, User, Users, MapPin, Phone, Flame, Check, CreditCard, Banknote, Smartphone, RotateCcw, Download, ClipboardList, AlertTriangle, UtensilsCrossed, CalendarClock, Calendar, Timer, ChefHat, Tag, Zap, History, Monitor, BookOpen, StickyNote, Eye, Building2, Crown, CircleAlert, Bell, DollarSign, Package, Ban, Truck, ShoppingBag, Utensils, AlertCircle, CheckCircle2, Clock, Loader2, Wallet, Info, Coins, Layers, Gift, Percent, Receipt, Wrench } from "lucide-react";
+import { Search, Plus, Minus, X, ShoppingCart, FileText, Printer, ArrowLeft, Trash2, User, Users, MapPin, Phone, Flame, Check, CreditCard, Banknote, Smartphone, RotateCcw, Download, ClipboardList, AlertTriangle, UtensilsCrossed, CalendarClock, Calendar, Timer, ChefHat, Tag, Zap, History, Monitor, BookOpen, StickyNote, Eye, Building2, Crown, CircleAlert, Bell, DollarSign, Package, Ban, Truck, ShoppingBag, Utensils, AlertCircle, CheckCircle2, Clock, Loader2, Wallet, Info, Coins, Layers, Gift, Percent, Receipt, Wrench, Menu, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -47,6 +47,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
+import { NavDrawer } from "@/components/layout/NavDrawer";
 import { cn, formatPakistaniPhone, isValidPakistaniPhone } from "@/lib/utils";
 import { api, ApiError } from "@/services/api";
 import { generateInvoicePDF } from "@/lib/generate-invoice-pdf";
@@ -141,7 +142,7 @@ function StatusFilterTile({ status, label, icon: Icon, count, active, onClick }:
       type="button"
       onClick={onClick}
       className={cn(
-        "p-3 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1.5 font-bold",
+        "p-2 sm:p-3 rounded-2xl border text-center transition-all cursor-pointer flex sm:flex-col items-center justify-between sm:justify-center gap-1.5 font-bold",
         active
           ? cn(tone.tile, "font-semibold ring-1 ring-current shadow-md scale-[1.02]")
           : cn("bg-muted/40 border-border/70 text-muted-foreground", STATUS_TILE_HOVER[status])
@@ -205,7 +206,7 @@ const CANCEL_RESPONSIBLE_ROLES = ['Cashier', 'Kitchen Staff', 'Kitchen Manager',
 
 const POS = () => {
   const { orders: localOrdersData, customers: customersList, foodMenuItems: localFoodMenuItems, foodCategories: localFoodCategories, modifiers: localModifiers, kitchens: localKitchens, ingredients, addItem, updateItem: updateDataItem, shifts, settings, riders: deliveryRiders, updateSettings } = useData();
-  const { user, hasPermission } = useAuth();
+  const { user, hasPermission, logout } = useAuth();
   const { markMine, isLikelyOwnEcho } = useSelfMutationGuard();
 
   // ── API data state (overrides localStorage) ──
@@ -605,6 +606,7 @@ const POS = () => {
   // Responsive: sidebar & cart panel visibility
   const [showLeftSidebar, setShowLeftSidebar] = useState(false);
   const [mobileView, setMobileView] = useState<"menu" | "cart">("menu");
+  const [navOpen, setNavOpen] = useState(false);
 
   // Order Status
   const [showOrderStatus, setShowOrderStatus] = useState(false);
@@ -3662,15 +3664,24 @@ const POS = () => {
           mobileView === "menu" ? "flex" : "hidden xl:flex"
         )}>
           {/* TOP TOOLBAR */}
-          <div className="h-12 border-b border-border/50 bg-muted/20 flex items-center px-3 gap-1.5 shrink-0 overflow-x-auto scrollbar-none">
+          <div className="h-12 border-b border-border/50 bg-muted/20 flex items-center px-2 sm:px-3 gap-1 sm:gap-1.5 shrink-0 overflow-x-auto scrollbar-none">
+
+            {/* App menu: other pages and Logout. Leaving POS drops an unsent cart, so that is settled first. */}
+            <Button
+              variant="ghost" size="icon" aria-label="Open menu" title="Menu"
+              className="h-8 w-8 shrink-0 rounded-lg text-muted-foreground hover:text-foreground motion-safe:transition-transform motion-safe:active:scale-95"
+              onClick={() => cart.length > 0 ? toast.warning("Place, draft or clear the current order first") : setNavOpen(true)}
+            >
+              <Menu className="h-4 w-4" />
+            </Button>
 
             {/* Mobile: sidebar + cart toggles (hidden on xl) */}
-            <div className="flex items-center gap-1.5 xl:hidden mr-1">
+            <div className="flex items-center gap-1 sm:gap-1.5 xl:hidden sm:mr-1">
               <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground relative" onClick={() => setShowLeftSidebar(!showLeftSidebar)}>
                 <ClipboardList className="h-4 w-4" />
                 {pickupCountBadge}
               </Button>
-              <Button variant="ghost" size="sm" className="h-8 text-xs rounded-lg px-2 relative text-muted-foreground hover:text-foreground gap-1.5" onClick={() => setMobileView("cart")}>
+              <Button variant="ghost" size="sm" className="h-8 text-xs rounded-lg px-2 relative text-muted-foreground hover:text-foreground gap-1.5" onClick={() => { toast.dismiss(); /* "added" messages would cover Place Order */ setMobileView("cart"); }}>
                 <ShoppingCart className="h-3.5 w-3.5" />
                 <span>Cart</span>
                 {cart.length > 0 && <Badge className="h-4 min-w-[16px] px-1 text-[9px] font-bold gradient-primary text-primary-foreground rounded-full">{cart.length}</Badge>}
@@ -3684,10 +3695,11 @@ const POS = () => {
               {/* 1 · Order Status */}
               <button
                 onClick={() => setShowOrderStatus(true)}
-                className="group inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/60 bg-card/80 hover:bg-card hover:border-primary/40 transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none"
+                aria-label="Order Status"
+                className="group inline-flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-lg border border-border/60 bg-card/80 hover:bg-card hover:border-primary/40 transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none"
               >
-                <ClipboardList className="h-3.5 w-3.5 text-primary shrink-0" />
-                <span>Order Status</span>
+                <Monitor className="h-3.5 w-3.5 text-primary shrink-0" />
+                <span className="hidden sm:inline">Order Status</span>
                 {activeOrdersCount > 0 && (
                   <span className="inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 rounded-full text-[10px] font-bold gradient-primary text-primary-foreground leading-none">
                     {activeOrdersCount}
@@ -3699,8 +3711,9 @@ const POS = () => {
               {(ingredientAlerts.length > 0 || lowStockFoodItems.length > 0) && (
                 <button
                   onClick={() => setShowLowStock(true)}
+                  aria-label="Stock Alerts"
                   className={cn(
-                    "group inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border bg-card/80 hover:bg-card transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none",
+                    "group inline-flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-lg border bg-card/80 hover:bg-card transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none",
                     (foodOutOfStockCount + ingOutOfStockCount) > 0
                       ? "border-destructive/40 hover:border-destructive/60"
                       : "border-border/60 hover:border-warning/40"
@@ -3720,7 +3733,8 @@ const POS = () => {
               {/* 3 · Reservations */}
               <button
                 onClick={() => setShowReservations(true)}
-                className="group inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/60 bg-card/80 hover:bg-card hover:border-info/40 transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none"
+                aria-label="Reservations"
+                className="group inline-flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-lg border border-border/60 bg-card/80 hover:bg-card hover:border-info/40 transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none"
               >
                 <CalendarClock className="h-3.5 w-3.5 text-info shrink-0" />
                 <span className="hidden sm:inline">Reservations</span>
@@ -3734,7 +3748,8 @@ const POS = () => {
               {/* 4 · Cash Register */}
               <button
                 onClick={() => activeShift ? setShowRegisterClose(true) : setShowRegisterOpen(true)}
-                className="group inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/60 bg-card/80 hover:bg-card hover:border-success/40 transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none"
+                aria-label={activeShift ? "Cash Register" : "Open Register"}
+                className="group inline-flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-lg border border-border/60 bg-card/80 hover:bg-card hover:border-success/40 transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none"
               >
                 <DollarSign className="h-3.5 w-3.5 text-success shrink-0" />
                 <span className="hidden md:inline">{activeShift ? "Cash Register" : "Open Register"}</span>
@@ -4427,9 +4442,9 @@ const POS = () => {
         <DialogContent className="max-w-[95vw] md:max-w-4xl lg:max-w-5xl p-4 sm:p-6 gap-0 overflow-hidden">
 
           {/* Modal Header with Icon Badge */}
-          <div className="flex items-center justify-between pb-3 border-b border-border/40">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-inner">
+          <div className="flex items-center justify-between gap-2 pr-7 pb-3 border-b border-border/40">
+            <div className="flex items-center gap-2.5 text-left">
+              <div className="h-9 w-9 shrink-0 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-inner">
                 <Receipt className="h-4 w-4" />
               </div>
               <div>
@@ -4437,7 +4452,7 @@ const POS = () => {
                 <DialogDescription className="text-[11px] text-muted-foreground">Select method &amp; confirm settlement</DialogDescription>
               </div>
             </div>
-            <Badge variant="outline" className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 border-primary/40 text-primary bg-primary/10 rounded-full">
+            <Badge variant="outline" className="shrink-0 whitespace-nowrap text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 border-primary/40 text-primary bg-primary/10 rounded-full">
               {orderType}{tableNumber ? ` · Table ${tableNumber}` : ""}
             </Badge>
           </div>
@@ -4999,19 +5014,19 @@ const POS = () => {
             <SheetTitle>Live Order Status Tracking</SheetTitle>
             <SheetDescription>Real-time order tracking and status management sheet</SheetDescription>
           </SheetHeader>
-          <div className="p-5 border-b bg-card space-y-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-xl flex items-center gap-2.5 text-foreground">
-                <ClipboardList className="h-6 w-6 text-primary" />
+          <div className="p-4 sm:p-5 border-b bg-card space-y-3 sm:space-y-4 shadow-2xs">
+            <div className="flex items-center justify-between gap-3 pr-8">
+              <h2 className="font-bold text-base sm:text-xl flex items-center gap-2.5 text-foreground">
+                <ClipboardList className="h-6 w-6 shrink-0 text-primary" />
                 Live Order Status Tracking
               </h2>
-              <Badge variant="outline" className="text-xs font-bold px-3 py-1 rounded-xl bg-primary/10 text-primary border-primary/30">
-                {activeOrdersCount} Active Orders
+              <Badge variant="outline" className="shrink-0 whitespace-nowrap text-xs font-bold px-3 py-1 rounded-xl bg-primary/10 text-primary border-primary/30">
+                {activeOrdersCount} Active
               </Badge>
             </div>
 
             {/* Clickable Status Filter Cards — Pending, Preparing, Ready, Completed */}
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <StatusFilterTile status="pending" label="Pending" icon={Clock} count={ordersByStatus.pending.length} active={orderStatusTab === "pending"} onClick={() => setOrderStatusTab("pending")} />
               <StatusFilterTile status="preparing" label="Preparing" icon={ChefHat} count={ordersByStatus.preparing.length} active={orderStatusTab === "preparing"} onClick={() => setOrderStatusTab("preparing")} />
               <StatusFilterTile status="ready" label="Ready" icon={CheckCircle2} count={ordersByStatus.ready.length} active={orderStatusTab === "ready"} onClick={() => setOrderStatusTab("ready")} />
@@ -5024,7 +5039,7 @@ const POS = () => {
                 type="button"
                 onClick={() => setOrderStatusTypeFilter("all")}
                 className={cn(
-                  "flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0",
+                  "flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0",
                   orderStatusTypeFilter === "all"
                     ? "bg-card text-foreground shadow-xs border border-border font-semibold scale-[1.01]"
                     : "text-muted-foreground hover:text-foreground hover:bg-card/40"
@@ -5048,7 +5063,7 @@ const POS = () => {
                     type="button"
                     onClick={() => setOrderStatusTypeFilter(type)}
                     className={cn(
-                      "flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0",
+                      "flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0",
                       orderStatusTypeFilter === type
                         ? "bg-card text-foreground shadow-xs border border-border font-semibold scale-[1.01]"
                         : "text-muted-foreground hover:text-foreground hover:bg-card/40"
@@ -5688,12 +5703,12 @@ const POS = () => {
                     </div>
 
                     {/* Bottom Row: Available portions + Limiting ingredient */}
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/40 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/40 text-xs">
                       <div className="flex items-center gap-1.5">
                         <span className="text-muted-foreground text-[11px] font-medium">Available:</span>
                         <span
                           className={cn(
-                            "font-mono font-semibold px-2 py-0.5 rounded-lg text-xs",
+                            "font-mono font-semibold px-2 py-0.5 rounded-lg text-xs whitespace-nowrap",
                             item.status === 'out_of_stock'
                               ? "bg-destructive/15 text-destructive border border-destructive/20"
                               : "bg-warning/15 text-warning border border-warning/20"
@@ -5834,13 +5849,13 @@ const POS = () => {
       {/* Reservation List Sheet (3 Parts: Dine In, Take Away, Delivery) */}
       <Sheet open={showReservations} onOpenChange={setShowReservations}>
         <SheetContent side="right" className="w-full sm:max-w-none sm:w-[600px] md:w-[700px] lg:w-[800px] xl:w-[850px] p-0 flex flex-col">
-          <div className="p-5 border-b bg-card space-y-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-xl flex items-center gap-2.5 text-foreground">
-                <BookOpen className="h-6 w-6 text-primary" />
+          <div className="p-4 sm:p-5 border-b bg-card space-y-3 sm:space-y-4 shadow-2xs">
+            <div className="flex items-center justify-between gap-3 pr-8">
+              <h2 className="font-bold text-base sm:text-xl flex items-center gap-2.5 text-foreground">
+                <BookOpen className="h-6 w-6 shrink-0 text-primary" />
                 Reservations & Pre-Orders
               </h2>
-              <Badge variant="outline" className="text-xs font-bold px-3 py-1 rounded-xl bg-primary/10 text-primary border-primary/30">
+              <Badge variant="outline" className="shrink-0 whitespace-nowrap text-xs font-bold px-3 py-1 rounded-xl bg-primary/10 text-primary border-primary/30">
                 {todayReservations.length} Total
               </Badge>
             </div>
@@ -5857,7 +5872,7 @@ const POS = () => {
                     : "text-muted-foreground hover:text-foreground hover:bg-background/50"
                 )}
               >
-                <Utensils className="h-4 w-4 text-primary" /> Dine In ({todayReservations.filter(r => (!r.orderType || r.orderType === "Dine In") && r.bookingType !== "future_order").length})
+                <Utensils className="hidden sm:block h-4 w-4 text-primary" /> Dine In ({todayReservations.filter(r => (!r.orderType || r.orderType === "Dine In") && r.bookingType !== "future_order").length})
               </button>
               <button
                 type="button"
@@ -5869,7 +5884,7 @@ const POS = () => {
                     : "text-muted-foreground hover:text-foreground hover:bg-background/50"
                 )}
               >
-                <ShoppingBag className="h-4 w-4 text-info" /> Take Away ({todayReservations.filter(r => r.orderType === "Take Away").length})
+                <ShoppingBag className="hidden sm:block h-4 w-4 text-info" /> Take Away ({todayReservations.filter(r => r.orderType === "Take Away").length})
               </button>
               <button
                 type="button"
@@ -5881,7 +5896,7 @@ const POS = () => {
                     : "text-muted-foreground hover:text-foreground hover:bg-background/50"
                 )}
               >
-                <Truck className="h-4 w-4 text-warning" /> Delivery ({todayReservations.filter(r => r.orderType === "Delivery").length})
+                <Truck className="hidden sm:block h-4 w-4 text-warning" /> Delivery ({todayReservations.filter(r => r.orderType === "Delivery").length})
               </button>
             </div>
           </div>
@@ -6178,6 +6193,8 @@ const POS = () => {
         </DialogContent>
       </Dialog>
 
+      {navOpen && <NavDrawer open onOpenChange={setNavOpen} />}
+
       {/* Register Open Dialog */}
       <Dialog open={showRegisterOpen && !activeShift} onOpenChange={setShowRegisterOpen}>
         <DialogContent className="max-w-sm" onPointerDownOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
@@ -6194,7 +6211,8 @@ const POS = () => {
               <Input type="number" value={openingCashInput} onChange={e => setOpeningCashInput(e.target.value)} placeholder="Enter opening cash amount" className="mt-1" min="0" />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10 motion-safe:transition-transform motion-safe:active:scale-95" onClick={logout}><LogOut className="h-4 w-4 mr-2" />Logout</Button>
             <Button variant="outline" asChild><Link to="/">Cancel & Exit</Link></Button>
             <Button className="gradient-primary text-primary-foreground" disabled={!openingCashInput} onClick={async () => {
               try {
@@ -6306,7 +6324,7 @@ const POS = () => {
         <DialogContent className="max-w-[95vw] sm:max-w-4xl lg:max-w-5xl xl:max-w-6xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 lg:p-8">
           <DialogHeader className="border-b border-border/60 pb-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <DialogTitle className="flex items-center gap-2.5 text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+              <DialogTitle className="flex items-center gap-2.5 pr-6 text-left text-base sm:text-2xl font-bold tracking-tight text-foreground">
                 <div className="h-10 w-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-sm">
                   <Banknote className="h-5 w-5" />
                 </div>
@@ -6551,24 +6569,24 @@ const POS = () => {
       {/* Kitchen Display & Notifications Sheet */}
       <Sheet open={showKitchenNotifications} onOpenChange={setShowKitchenNotifications}>
         <SheetContent side="right" className="w-full sm:max-w-none sm:w-[600px] md:w-[700px] lg:w-[800px] xl:w-[850px] p-0 flex flex-col">
-          <div className="p-5 border-b bg-card space-y-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-xl flex items-center gap-2.5 text-foreground">
-                <ChefHat className="h-6 w-6 text-primary" />
+          <div className="p-4 sm:p-5 border-b bg-card space-y-3 sm:space-y-4 shadow-2xs">
+            <div className="flex items-center justify-between gap-3 pr-8">
+              <h2 className="font-bold text-base sm:text-xl flex items-center gap-2.5 text-foreground">
+                <ChefHat className="h-6 w-6 shrink-0 text-primary" />
                 Kitchen Display & Status
               </h2>
-              <Badge variant="outline" className="text-xs font-bold px-3 py-1 rounded-xl bg-primary/10 text-primary border-primary/30">
-                {activeOrdersCount} Active Kitchen Orders
+              <Badge variant="outline" className="shrink-0 whitespace-nowrap text-xs font-bold px-3 py-1 rounded-xl bg-primary/10 text-primary border-primary/30">
+                {activeOrdersCount} Active
               </Badge>
             </div>
 
             {/* Clickable Status Filter Cards — All, Pending, Preparing, Ready */}
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button
                 type="button"
                 onClick={() => setPosKitchenTab("all")}
                 className={cn(
-                  "p-3 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1.5 font-bold",
+                  "p-2 sm:p-3 rounded-2xl border text-center transition-all cursor-pointer flex sm:flex-col items-center justify-between sm:justify-center gap-1.5 font-bold",
                   posKitchenTab === "all"
                     ? "bg-primary text-primary-foreground border-primary shadow-md font-semibold ring-2 ring-primary/40 scale-[1.02]"
                     : "bg-muted/40 border-border/70 text-muted-foreground hover:bg-muted hover:text-foreground"
