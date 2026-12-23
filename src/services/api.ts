@@ -5,7 +5,7 @@
 
 import { outletStore } from './outletStore';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
 // Token storage keys
 const ACCESS_TOKEN_KEY = 'ovenisto_access_token';
@@ -33,13 +33,20 @@ export function clearTokens(): void {
 
 // --- API Error class ---
 
+/** Backend code: the caller is off the branch Wi-Fi. The session is fine, so nobody is signed out for it. */
+export const OFF_NETWORK = 'OFF_BRANCH_NETWORK';
+/** Window event BranchNetworkGuard listens to. */
+export const OFF_NETWORK_EVENT = 'ovenisto:off-network';
+
 export class ApiError extends Error {
   status: number;
+  code?: string;
   errors?: Array<{ field: string; message: string }>;
 
-  constructor(message: string, status: number, errors?: Array<{ field: string; message: string }>) {
+  constructor(message: string, status: number, errors?: Array<{ field: string; message: string }>, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
     this.errors = errors;
   }
 }
@@ -82,7 +89,7 @@ async function request<T = unknown>(
   const outletId = outletStore.get();
   const outletHeader = outletId && outletId !== 'all' ? { 'X-Outlet-Id': outletId } : {};
 
-  const res = await fetchWithWakeRetry(`${API_BASE}${endpoint}`, {
+  let res = await fetchWithWakeRetry(`${API_BASE}${endpoint}`, {
     ...fetchOptions,
     headers: {
       'Content-Type': 'application/json',
@@ -107,10 +114,12 @@ async function request<T = unknown>(
           ...fetchOptions.headers,
         },
       });
-      if (retryRes.ok) {
-        return retryRes.status === 204 ? (null as T) : retryRes.json();
-      }
+      // Any other answer (a refused value, off the branch Wi-Fi) is about this request, not the session.
+      if (retryRes.status !== 401) res = retryRes;
     }
+  }
+
+  if (res.status === 401 && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/refresh')) {
     // Refresh failed - clear tokens and redirect to login, unless the caller opted out
     // (a background offline-sync retry shouldn't yank a mid-shift cashier to the login screen).
     if (!suppressAuthRedirect) {
@@ -122,16 +131,18 @@ async function request<T = unknown>(
   }
 
   if (!res.ok) {
-    let errorData: { error?: string; errors?: Array<{ field: string; message: string }> } = {};
+    let errorData: { error?: string; code?: string; errors?: Array<{ field: string; message: string }> } = {};
     try {
       errorData = await res.json();
     } catch {
       // Response wasn't JSON
     }
+    if (errorData.code === OFF_NETWORK && token) window.dispatchEvent(new Event(OFF_NETWORK_EVENT));
     throw new ApiError(
       errorData.error || `Request failed with status ${res.status}`,
       res.status,
-      errorData.errors
+      errorData.errors,
+      errorData.code
     );
   }
 

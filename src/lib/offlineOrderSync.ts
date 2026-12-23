@@ -5,7 +5,7 @@
  */
 import { offlineDb, type PendingOrder } from "@/lib/db/offlineOrdersDb";
 import { postOrderDirect, type OrderRecord } from "@/services/order.service";
-import { ApiError, getAccessToken } from "@/services/api";
+import { ApiError, getAccessToken, OFF_NETWORK } from "@/services/api";
 import { reservationService } from "@/services/reservation.service";
 import { tableService } from "@/services/table.service";
 import { deliveryService } from "@/services/delivery.service";
@@ -54,7 +54,7 @@ async function replayPostSync(row: PendingOrder, created: OrderRecord): Promise<
  *   and CONTINUES — one bad item must not block every order queued after it.
  * - A 401 that survives postOrderDirect's suppressed-redirect refresh attempt is treated like a
  *   network failure (stays 'pending'), not a rejection of this specific order — "can't
- *   authenticate right now," not "this order is invalid."
+ *   authenticate right now," not "this order is invalid." Off the branch Wi-Fi is the same.
  * - Any other failure (network-type, or the 401 case above) STOPS the whole loop: the server
  *   assigns sequential order numbers, so letting a later item sync ahead of one still genuinely
  *   blocked would scramble ordering.
@@ -80,7 +80,7 @@ export async function flushQueue(): Promise<void> {
         await offlineDb.pendingOrders.delete(next.localId);
       } catch (err) {
         if (err instanceof ApiError) {
-          if (err.status === 401) {
+          if (err.status === 401 || err.code === OFF_NETWORK) {
             await offlineDb.pendingOrders.update(next.localId, {
               status: "pending",
               lastError: err.message,

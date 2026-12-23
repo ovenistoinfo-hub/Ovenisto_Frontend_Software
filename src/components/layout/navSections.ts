@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   Home, BarChart3, ShoppingCart, ChefHat, UtensilsCrossed, Store, Settings, Globe, Pizza, Factory, Package,
   DollarSign, ShoppingBag, CreditCard, ArrowLeftRight, Users, Clock, Bike, CalendarCheck, HeartHandshake,
-  LayoutGrid, ClipboardList, UserCircle, IdCard, Coins, Ban, Tag, PartyPopper, Trash2, type LucideIcon,
+  LayoutGrid, Wifi, ClipboardList, UserCircle, IdCard, Coins, Ban, Tag, PartyPopper, Trash2, type LucideIcon,
 } from "lucide-react";
 
 export interface NavChild { title: string; url: string; module?: string }
@@ -88,6 +88,7 @@ export const navSections: NavSection[] = [
     { title: "Website ordering", url: "/settings/website", icon: Globe, module: "settings", hideForSuperAdmin: true },
     { title: "CRM settings", url: "/settings/crm", icon: HeartHandshake, module: "settings", hideForSuperAdmin: true },
     { title: "Warehouses", url: "/settings/warehouses", icon: Package, module: "settings" },
+    { title: "Branch Wi-Fi", url: "/settings/wifi", icon: Wifi, module: "branch-network" },
   ]},
 ];
 

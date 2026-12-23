@@ -9,6 +9,7 @@ import { getSocket, resetSocket } from "@/lib/socket";
 // "warehouse-dashboard" → the /warehouse-dashboard Warehouse Management page. Deliberately
 //   a SEPARATE key so Kitchen Manager can have the dashboard (kitchen warehouses only,
 //   enforced server-side) WITHOUT also gaining the Branch-Stock page.
+// "branch-network"      → Settings → Branch Wi-Fi. In no role's list on purpose: only "*" (Super Admin, Admin) has it.
 const rolePermissions: Record<string, string[]> = {
   "Super Admin": ["*"],
   "Admin": ["*"],

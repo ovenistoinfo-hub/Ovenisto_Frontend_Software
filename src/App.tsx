@@ -17,6 +17,7 @@ import { WebsiteOrdersWatcher } from "@/components/website/WebsiteOrdersWatcher"
 import { WebsiteReservationsWatcher } from "@/components/website/WebsiteReservationsWatcher";
 import { AlertsWatcher } from "@/components/alerts/AlertsWatcher";
 import { SettingsSync } from "@/components/settings/SettingsSync";
+import { BranchNetworkGuard } from "@/components/network/BranchNetworkGuard";
 
 // Login stays eager — it's the first screen, so we don't want to lazy-load it.
 import Login from "./pages/Login";
@@ -222,6 +223,7 @@ const App = () => (
                 <WebsiteReservationsWatcher />
                 <AlertsWatcher />
                 <SettingsSync />
+                <BranchNetworkGuard />
                 <Suspense fallback={<div className="flex h-screen items-center justify-center text-sm text-muted-foreground">Loading…</div>}>
                   <AppRoutes />
                 </Suspense>

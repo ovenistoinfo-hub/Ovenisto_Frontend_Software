@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Ban, History, LogIn, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, UserCog, UserPlus } from "lucide-react";
+import { Ban, History, LogIn, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, UserCog, UserPlus, Wifi } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { activityTime, groupActivity } from "@/lib/accountActivity";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,7 @@ function actionLook(action: string) {
   if (action === "account_created" || action === "account_requested") return { Icon: UserPlus, tone: TONE.main };
   if (action === "approval_approved") return { Icon: ShieldCheck, tone: TONE.good };
   if (action === "approval_rejected") return { Icon: ShieldX, tone: TONE.bad };
+  if (action.startsWith("network_")) return { Icon: Wifi, tone: TONE.warn };
   return { Icon: UserCog, tone: TONE.main };
 }
 

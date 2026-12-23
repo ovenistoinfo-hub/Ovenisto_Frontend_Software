@@ -8,6 +8,7 @@ import { WebsiteSettingsTab } from "@/components/settings/WebsiteSettingsTab";
 import { GeneralSettingsTab } from "@/components/settings/GeneralSettingsTab";
 import { CrmSettingsTab } from "@/components/settings/CrmSettingsTab";
 import { WebsiteContentEditor } from "@/components/settings/WebsiteContentEditor";
+import { BranchWifiTab } from "@/components/settings/BranchWifiTab";
 import { WarehousesTab } from "@/components/settings/WarehousesTab";
 import KitchenPosts from "@/pages/KitchenPosts";
 
@@ -17,6 +18,7 @@ const tabSlugMap: Record<string, string> = {
   warehouses: "warehouses",
   website: "website",
   crm: "crm",
+  wifi: "wifi",
 };
 const slugTabMap: Record<string, string> = {
   "": "general",
@@ -26,6 +28,7 @@ const slugTabMap: Record<string, string> = {
   warehouses: "warehouses",
   website: "website",
   crm: "crm",
+  wifi: "wifi",
 };
 
 const INTRO: Record<string, string> = {
@@ -33,6 +36,7 @@ const INTRO: Record<string, string> = {
   warehouses: "Where stock is kept.",
   website: "What customers see and do on the website.",
   crm: "Customer groups and loyalty points.",
+  wifi: "Where staff can sign in from.",
 };
 
 const SettingsPage = () => {
@@ -41,7 +45,8 @@ const SettingsPage = () => {
 
   const pathSlug = location.pathname.split("/settings/")[1] || "";
   const initialTab = slugTabMap[pathSlug] || "general";
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
+  const canWifi = hasPermission("branch-network");
 
   const [tab, setTab] = useState(initialTab);
 
@@ -59,7 +64,8 @@ const SettingsPage = () => {
         navigate('/settings/warehouses', { replace: true });
       }
     }
-  }, [user?.role, location.pathname, navigate]);
+    if (user && !canWifi && location.pathname.startsWith('/settings/wifi')) navigate('/settings', { replace: true });
+  }, [user, canWifi, location.pathname, navigate]);
 
   useEffect(() => {
     const slug = location.pathname.split("/settings/")[1] || "";
@@ -87,6 +93,7 @@ const SettingsPage = () => {
             <TabsTrigger value="warehouses">Warehouses</TabsTrigger>
             <TabsTrigger value="website">Website</TabsTrigger>
             {user?.role !== "Super Admin" && <TabsTrigger value="crm">CRM</TabsTrigger>}
+            {canWifi && <TabsTrigger value="wifi">Branch Wi-Fi</TabsTrigger>}
           </TabsList>
           }
         />
@@ -102,6 +109,7 @@ const SettingsPage = () => {
           {pathSlug === "website/content" ? <WebsiteContentEditor /> : pathSlug === "website/posts" ? <KitchenPosts /> : user?.role !== "Super Admin" && <WebsiteSettingsTab />}
         </TabsContent>
         {user?.role !== "Super Admin" && <TabsContent value="crm"><CrmSettingsTab /></TabsContent>}
+        {canWifi && <TabsContent value="wifi"><BranchWifiTab /></TabsContent>}
       </Tabs>
     </div>
   );

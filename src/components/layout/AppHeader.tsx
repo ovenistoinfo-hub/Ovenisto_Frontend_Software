@@ -66,6 +66,7 @@ const breadcrumbConfig: Record<string, { label: string; parent?: { label: string
   "/warehouses": { label: "Warehouses" },
   "/kitchen-stock": { label: "Kitchen Stock" },
   "/items/meal-types": { label: "Meal Types", parent: { label: "Items", url: "/items/food-menu" } },
+  "/settings/wifi": { label: "Branch Wi-Fi", parent: { label: "Settings", url: "/settings" } },
   "/settings/warehouses": { label: "Warehouses", parent: { label: "Settings", url: "/settings" } },
   "/my-portal": { label: "My shift" },
   "/self-order": { label: "Self Order" },
