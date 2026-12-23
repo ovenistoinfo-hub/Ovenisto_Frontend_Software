@@ -1334,7 +1334,7 @@ Staff app: Settings → Website → "Website content" (Admin edits; Super Admin 
 - Staff side: one `AlertsWatcher` in `App.tsx` (so POS counts too) refreshes on socket events and every 120 s while the tab is visible, then shows one toast and one
   beep per refresh. New = an alert key this browser has not shown this user (`ovenisto_alerts_seen_<userId>`), never a timestamp. The first load after sign-in is
   silent. Website bookings keep the sound of `WebsiteReservationsWatcher`. `AlertsBell` sits in three headers: AppHeader, Dashboard, Order Monitor.
-- Not built: device registration, alerts by email or WhatsApp, a daily summary, "unusual discount" alerts (the client must set the limit).
+- Not built: device registration, alerts by email or WhatsApp, a daily summary.
 
 ## Dashboard "Compare Months" section (2026-12-22, owner)
 - Built instead of the client PDF's separate "Business overview" page: `components/dashboard/PeriodComparison.tsx`, group Sales & Revenue, same `reports` gate as Net Profit.
