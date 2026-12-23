@@ -16,7 +16,7 @@ export const alertMeta: Record<AlertKind, { Icon: LucideIcon; tone: string; url?
   cancellation: { Icon: XCircle, tone: WARN, url: "/cancellation-requests?status=pending", module: "cancellation-requests" },
   website_order: { Icon: Globe, tone: BAD, url: "/order-status?tab=website", module: "website-orders" },
   kitchen_delay: { Icon: ChefHat, tone: WARN, url: "/order-status", module: "order-status" },
-  delivery_returned: { Icon: Bike, tone: BAD, url: "/delivery", module: "sales" },
+  delivery_returned: { Icon: Bike, tone: BAD, url: "/delivery", module: "delivery" },
   low_stock: { Icon: PackageMinus, tone: WARN, url: "/warehouses", module: "warehouses" },
   expiring: { Icon: Hourglass, tone: WARN, url: "/stock/adjustments", module: "stock" },
   expired: { Icon: Trash2, tone: BAD, url: "/stock/adjustments", module: "stock" },

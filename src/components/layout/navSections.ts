@@ -41,7 +41,7 @@ export const navSections: NavSection[] = [
     { title: "Production", url: "/production", icon: Factory, module: "production" },
   ]},
   { label: "Delivery", items: [
-    { title: "Delivery orders", url: "/delivery", icon: Bike, module: "sales" },
+    { title: "Delivery orders", url: "/delivery", icon: Bike, module: "delivery" },
     { title: "Rider portal", url: "/rider-portal", icon: Bike, module: "rider-portal" },
   ]},
   { label: "Money", items: [
@@ -75,7 +75,7 @@ export const navSections: NavSection[] = [
   { label: "Customers & marketing", items: [
     { title: "Customers", url: "/customers", icon: Users, module: "customers" },
     { title: "CRM", url: "/crm", icon: HeartHandshake, module: "crm", isNew: true },
-    { title: "Deals & combos", url: "/deals", icon: Tag, module: "sales" },
+    { title: "Deals & combos", url: "/deals", icon: Tag, module: "deals" },
   ]},
   { label: "Team", items: [
     { title: "Staff records", url: "/employees", icon: IdCard, module: "employees" },
@@ -106,6 +106,15 @@ export function visibleNavSections(role: string | undefined, can: (module: strin
       }),
     }))
     .filter((section) => section.items.length > 0);
+}
+
+/** Whether the menu page behind `url` (query allowed) is open to this person. */
+export function canOpenPage(url: string, can: (module: string) => boolean): boolean {
+  const path = url.split("?")[0];
+  const pages = navSections.flatMap((s) =>
+    s.items.flatMap<{ url?: string; module?: string }>((i) => (i.children ? i.children.map((c) => ({ url: c.url, module: c.module ?? i.module })) : [i])));
+  const page = pages.find((p) => p.url === path);
+  return !page?.module || can(page.module);
 }
 
 /** "/" and "/settings" have sub-pages with their own menu items, so they match exactly. */

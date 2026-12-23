@@ -10,22 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { TwoFactorStep } from "@/components/auth/TwoFactorStep";
 import type { AuthUser, TwoFactorChallenge } from "@/services/auth.service";
 import { toast } from "sonner";
-
-// Returns the default landing page for each role
-function getDefaultRouteForRole(role?: string): string {
-  switch (role) {
-    case 'Waiter':           return '/waiter';
-    case 'Kitchen Staff':    return '/kitchens';
-    case 'Kitchen Manager':  return '/kitchens';
-    case 'Cashier':          return '/pos';
-    case 'Delivery Manager': return '/delivery';
-    case 'Store Manager':    return '/stock';
-    case 'Accountant':       return '/sales';
-    case 'Rider':            return '/my-portal';
-    case 'Customer Screen':  return '/customer-display';
-    default:                 return '/';
-  }
-}
+import { homeRoute } from "@/lib/homeRoute";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -65,7 +50,7 @@ const Login = () => {
     // Read the stored user to get their role for navigation
     const stored = localStorage.getItem("ovenisto_user");
     const userData = stored ? JSON.parse(stored) : null;
-    navigate(getDefaultRouteForRole(userData?.role));
+    navigate(homeRoute(userData?.role));
   };
 
   const handleForgotPassword = () => {

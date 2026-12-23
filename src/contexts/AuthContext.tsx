@@ -9,8 +9,9 @@ import { getSocket, resetSocket } from "@/lib/socket";
 // "warehouse-dashboard" → the /warehouse-dashboard Warehouse Management page. Deliberately
 //   a SEPARATE key so Kitchen Manager can have the dashboard (kitchen warehouses only,
 //   enforced server-side) WITHOUT also gaining the Branch-Stock page.
+// "dashboard"           → every section but one needs "reports" too: a role without "reports" gets an empty page.
 // "branch-network"      → Settings → Branch Wi-Fi. In no role's list on purpose: only "*" (Super Admin, Admin) has it.
-const rolePermissions: Record<string, string[]> = {
+export const rolePermissions: Record<string, string[]> = {
   "Super Admin": ["*"],
   "Admin": ["*"],
   "Manager": [
@@ -20,22 +21,23 @@ const rolePermissions: Record<string, string[]> = {
     "sales", "customers", "reservations", "purchases", "purchase-requests", "suppliers", "supplier-dues",
     "expenses", "transfers", "demands", "attendance", "employees", "users", "reports", "sms",
     "settings", "my-portal", "cancellation-requests", "table-layout", "cash-hub", "website-orders", "crm",
+    "delivery", "deals",
   ],
   "Floor Manager": [
-    "dashboard", "waiter", "order-status", "customer-display", "customers",
+    "waiter", "order-status", "customer-display", "customers",
     "reservations", "table-layout", "my-portal", "cash-hub",
   ],
-  "Cashier": ["dashboard", "pos", "sales", "customers", "my-portal"],
+  "Cashier": ["pos", "sales", "customers", "my-portal"],
   "Waiter": ["waiter", "my-portal"],
   "Kitchen Manager": ["kitchens", "order-status", "items", "production", "stock", "warehouse-dashboard", "transfers", "demands", "my-portal"],
   "Kitchen Staff": ["kitchens", "my-portal"],
   "Delivery Manager": ["delivery", "order-status", "sales", "my-portal", "cash-hub", "website-orders"],
   "Store Manager": [
     "items", "stock", "warehouses", "warehouse-dashboard", "production", "purchases", "suppliers",
-    "transfers", "demands", "employees", "my-portal",
+    "transfers", "demands", "my-portal",
   ],
   "Accountant": [
-    "sales", "purchases", "suppliers", "supplier-dues",
+    "dashboard", "sales", "purchases", "suppliers", "supplier-dues",
     "expenses", "reports", "my-portal", "transfers",
   ],
   "Rider": ["rider-portal", "my-portal"],

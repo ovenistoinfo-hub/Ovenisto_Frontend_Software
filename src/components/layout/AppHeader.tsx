@@ -9,6 +9,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
+import { canOpenPage } from "./navSections";
 import { useTheme } from "@/hooks/use-theme";
 import { AlertsBell } from "@/components/alerts/AlertsBell";
 
@@ -144,7 +145,7 @@ function getBreadcrumbs(pathname: string) {
 export function AppHeader() {
   const [time, setTime] = useState(new Date());
   const location = useLocation();
-  const { user, logout } = useAuth();
+  const { user, logout, hasPermission } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
@@ -173,7 +174,7 @@ export function AppHeader() {
       </div>
 
       <div className="hidden md:flex items-center gap-1">
-        {quickActions.map((a) => (
+        {quickActions.filter((a) => canOpenPage(a.url, hasPermission)).map((a) => (
           <Button key={a.label} variant="ghost" size="sm" asChild className="text-muted-foreground hover:text-primary h-8">
             <Link to={a.url}>
               <a.icon className="h-4 w-4" />
@@ -210,9 +211,9 @@ export function AppHeader() {
             <DropdownMenuItem asChild>
               <Link to="/profile"><User className="h-4 w-4 mr-2" />Profile</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
+            {canOpenPage("/settings", hasPermission) && <DropdownMenuItem asChild>
               <Link to="/settings"><Settings className="h-4 w-4 mr-2" />Settings</Link>
-            </DropdownMenuItem>
+            </DropdownMenuItem>}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={logout} className="text-destructive">
               <LogOut className="h-4 w-4 mr-2" />Logout

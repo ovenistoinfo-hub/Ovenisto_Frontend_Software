@@ -24,7 +24,7 @@ Query, real-time via Socket.IO. About 60 pages in `src/pages/`, each lazy-import
 `OutletProvider` reads the user, so it must sit inside `AuthProvider`.
 
 `ProtectedRoute` gates each route on `isAuthenticated` plus an optional `module`
-permission, and redirects a user who lacks it to `getDefaultRouteForRole(user.role)` —
+permission, and redirects a user who lacks it to `homeRoute(user.role)` (`src/lib/homeRoute.ts`, also used by Login) —
 not to `/`, because most roles cannot see the dashboard. Most pages render inside
 `AppLayout`; a few (POS, customer display, self-order) are standalone.
 
@@ -488,13 +488,9 @@ plus a body explaining _why_ the change was made when that is not obvious.
   rule above (an established page-local *domain* meaning, not a random 3rd categorical slot).
   Adding real brand hues to the theme is the actual fix if a future chart genuinely needs 3+
   distinguishable series — don't just eyeball a 3rd token and skip re-running the validator.
-- **`/delivery`'s `<ProtectedRoute>` gates on `module="sales"`, not `"delivery"`**
-  (App.tsx, verified 2026-09) — no Dashboard role (Super Admin/Admin/Manager/
-  Floor Manager/Cashier) holds a literal `"delivery"` string in `AuthContext.tsx`'s
-  `rolePermissions`; only the separate `"Delivery Manager"` role does, and that role never
-  sees the Dashboard. So a link/tile whose intent is "visible to everyone who can reach
-  `/delivery`" must use `module: "sales"` — grep `App.tsx` per-route rather than trusting a
-  route's own name.
+- **Delivery orders and Deals have their own keys (2026-12-23):** `/delivery` needs `delivery` and `/deals*` needs `deals`; both used to share `sales`.
+  A role that loses `dashboard` needs its own case in `homeRoute`, or `/` redirects to itself (tested in `navSections.test.ts`, with each role's menu).
+  Links that can lead outside a role's pages (header shortcuts, Dashboard charts) go through `canOpenPage`.
 - **Not every "pending count" badge is a react-query cache you can casually reuse.**
   `AppSidebar.tsx`'s cancellation-requests badge (`pendingCancelCount`) is plain
   `useState` + a manual `cancellationRequestService.list(...).then(...)` call, refreshed by

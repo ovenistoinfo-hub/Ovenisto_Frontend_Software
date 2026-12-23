@@ -17,6 +17,7 @@ import { WebsiteOrdersWatcher } from "@/components/website/WebsiteOrdersWatcher"
 import { WebsiteReservationsWatcher } from "@/components/website/WebsiteReservationsWatcher";
 import { AlertsWatcher } from "@/components/alerts/AlertsWatcher";
 import { SettingsSync } from "@/components/settings/SettingsSync";
+import { homeRoute } from "@/lib/homeRoute";
 import { BranchNetworkGuard } from "@/components/network/BranchNetworkGuard";
 
 // Login stays eager — it's the first screen, so we don't want to lazy-load it.
@@ -100,28 +101,12 @@ const persister = createSyncStoragePersister({
   key: "ovenisto-rq-cache",
 });
 
-// Returns the default landing page for each role
-function getDefaultRouteForRole(role?: string): string {
-  switch (role) {
-    case 'Waiter':           return '/waiter';
-    case 'Kitchen Staff':    return '/kitchens';
-    case 'Kitchen Manager':  return '/kitchens';
-    case 'Cashier':          return '/pos';
-    case 'Delivery Manager': return '/delivery';
-    case 'Store Manager':    return '/warehouses';
-    case 'Accountant':       return '/sales';
-    case 'Rider':            return '/rider-portal';
-    case 'Customer Screen':  return '/customer-display';
-    default:                 return '/';
-  }
-}
-
 function ProtectedRoute({ children, module }: { children: React.ReactNode; module?: string }) {
   const { isAuthenticated, hasPermission, user } = useAuth();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (module && !hasPermission(module)) {
     // Redirect to the user's role-appropriate default page instead of "/"
-    const defaultRoute = getDefaultRouteForRole(user?.role);
+    const defaultRoute = homeRoute(user?.role);
     return <Navigate to={defaultRoute} replace />;
   }
   return <>{children}</>;
@@ -132,7 +117,7 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/login" element={isAuthenticated ? <Navigate to={getDefaultRouteForRole(user?.role)} replace /> : <Login />} />
+      <Route path="/login" element={isAuthenticated ? <Navigate to={homeRoute(user?.role)} replace /> : <Login />} />
       {/* Standalone routes (no AppLayout) */}
       <Route path="/" element={<ProtectedRoute module="dashboard"><Dashboard /></ProtectedRoute>} />
       <Route path="/dashboard" element={<Navigate to="/" replace />} />
@@ -167,11 +152,11 @@ function AppRoutes() {
       <Route path="/customers" element={<ProtectedRoute module="customers"><AppLayout><Customers /></AppLayout></ProtectedRoute>} />
       <Route path="/crm" element={<ProtectedRoute module="crm"><AppLayout><CRM /></AppLayout></ProtectedRoute>} />
       <Route path="/customers/:id" element={<ProtectedRoute module="customers"><AppLayout><CustomerDetail /></AppLayout></ProtectedRoute>} />
-      <Route path="/delivery" element={<ProtectedRoute module="sales"><AppLayout><Delivery /></AppLayout></ProtectedRoute>} />
-      <Route path="/deals" element={<ProtectedRoute module="sales"><AppLayout><Deals /></AppLayout></ProtectedRoute>} />
-      <Route path="/deals/add" element={<ProtectedRoute module="sales"><AppLayout><DealForm /></AppLayout></ProtectedRoute>} />
-      <Route path="/deals/view/:id" element={<ProtectedRoute module="sales"><AppLayout><DealView /></AppLayout></ProtectedRoute>} />
-      <Route path="/deals/edit/:id" element={<ProtectedRoute module="sales"><AppLayout><DealForm /></AppLayout></ProtectedRoute>} />
+      <Route path="/delivery" element={<ProtectedRoute module="delivery"><AppLayout><Delivery /></AppLayout></ProtectedRoute>} />
+      <Route path="/deals" element={<ProtectedRoute module="deals"><AppLayout><Deals /></AppLayout></ProtectedRoute>} />
+      <Route path="/deals/add" element={<ProtectedRoute module="deals"><AppLayout><DealForm /></AppLayout></ProtectedRoute>} />
+      <Route path="/deals/view/:id" element={<ProtectedRoute module="deals"><AppLayout><DealView /></AppLayout></ProtectedRoute>} />
+      <Route path="/deals/edit/:id" element={<ProtectedRoute module="deals"><AppLayout><DealForm /></AppLayout></ProtectedRoute>} />
       <Route path="/reservations" element={<ProtectedRoute module="customers"><AppLayout><Reservations /></AppLayout></ProtectedRoute>} />
       <Route path="/event-inquiries" element={<ProtectedRoute module="reservations"><AppLayout><EventInquiries /></AppLayout></ProtectedRoute>} />
       <Route path="/kitchen-posts" element={<Navigate to="/settings/website/posts" replace />} />

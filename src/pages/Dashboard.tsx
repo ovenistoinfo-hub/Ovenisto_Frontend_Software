@@ -39,6 +39,8 @@ import { PeriodComparison } from "@/components/dashboard/PeriodComparison";
 import { useData } from "@/contexts/DataContext";
 import { useTheme } from "@/hooks/use-theme";
 import { NavDrawer } from "@/components/layout/NavDrawer";
+import { canOpenPage } from "@/components/layout/navSections";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 /**
@@ -67,8 +69,10 @@ function ChartTooltip({ active, payload, label }: {
 
 const Dashboard = () => {
   const { outletId, setOutletId, outlets, isSuperAdmin } = useOutletFilter();
-  const navigate = useNavigate();
+  const goTo = useNavigate();
   const { hasPermission, user, logout } = useAuth();
+  // A chart can lead to a page this role has no access to (Accountant: attendance, cash hub). Say so instead of bouncing.
+  const navigate = (url: string) => canOpenPage(url, hasPermission) ? goTo(url) : toast.info("Your role can't open that page");
   const { theme, toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -1225,6 +1229,7 @@ const Dashboard = () => {
       label: "Dough / Short-Life Batches",
       group: "Operations & Kitchen",
       icon: Clock,
+      visible: hasPermission("stock"),
       description: "Active dough and short-life batch expiration tracking",
     },
     {
@@ -1365,18 +1370,16 @@ const Dashboard = () => {
         <div className="flex items-center gap-2.5">
           {/* Quick Portals */}
           <div className="hidden lg:flex items-center gap-1 bg-muted/40 p-1 rounded-lg border border-border/50">
-            <Link to="/pos" className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-card rounded-md transition-colors">
-              <ShoppingCart className="h-3.5 w-3.5 text-primary" /> POS
-            </Link>
-            <Link to="/sales" className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-card rounded-md transition-colors">
-              <Truck className="h-3.5 w-3.5 text-info" /> Orders
-            </Link>
-            <Link to="/kitchens" className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-card rounded-md transition-colors">
-              <ChefHat className="h-3.5 w-3.5 text-warning" /> Kitchen
-            </Link>
-            <Link to="/order-status" className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-card rounded-md transition-colors">
-              <BarChart3 className="h-3.5 w-3.5 text-success" /> Monitor
-            </Link>
+            {[
+              { to: "/pos", label: "POS", Icon: ShoppingCart, tone: "text-primary" },
+              { to: "/sales", label: "Orders", Icon: Truck, tone: "text-info" },
+              { to: "/kitchens", label: "Kitchen", Icon: ChefHat, tone: "text-warning" },
+              { to: "/order-status", label: "Monitor", Icon: BarChart3, tone: "text-success" },
+            ].filter((l) => canOpenPage(l.to, hasPermission)).map(({ to, label, Icon, tone }) => (
+              <Link key={to} to={to} className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-card rounded-md transition-colors motion-safe:active:scale-95">
+                <Icon className={cn("h-3.5 w-3.5", tone)} /> {label}
+              </Link>
+            ))}
           </div>
 
           {/* Super Admin Branch Switcher Dropdown */}

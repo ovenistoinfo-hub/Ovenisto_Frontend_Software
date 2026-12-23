@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isNavActive, navSections, visibleNavSections } from "../navSections";
+import { canOpenPage, isNavActive, navSections, visibleNavSections } from "../navSections";
+import { rolePermissions } from "@/contexts/AuthContext";
+import { homeRoute } from "@/lib/homeRoute";
 
 // Regrouping or renaming the menu must never change who can reach a page.
 // Each row: url | every permission needed to see it (parent + child) | hidden from Super Admin.
@@ -11,8 +13,8 @@ const EXPECTED = [
   "/crm|crm",
   "/customer-display|customer-display",
   "/customers|customers",
-  "/deals|sales",
-  "/delivery|sales",
+  "/deals|deals",
+  "/delivery|delivery",
   "/demands|demands",
   "/employees|employees",
   "/event-inquiries|reservations",
@@ -74,6 +76,22 @@ describe("side menu", () => {
     const urls = superAdmin.flatMap((s) => s.items.map((i) => i.url));
     expect(urls).not.toContain("/my-portal");
     expect(urls).not.toContain("/settings");
+  });
+
+  it("gives each role the pages of its own work", () => {
+    const pages = (role: string) => visibleNavSections(role, (m) => rolePermissions[role].includes(m)).flatMap((s) => s.items.map((i) => i.title));
+    expect(pages("Cashier")).toEqual(["My shift", "POS", "Reservations", "Sales", "Customers"]);
+    expect(pages("Delivery Manager")).toEqual(["My shift", "Live orders", "Delivery orders", "Cash & shift closing", "Sales"]);
+    expect(pages("Accountant")).toEqual(["Dashboard", "My shift", "Sales", "Expenses", "Purchases", "Suppliers", "Transfers"]);
+    expect(pages("Floor Manager")).not.toContain("Dashboard");
+    expect(pages("Store Manager")).not.toContain("Staff records");
+    expect(pages("Manager")).toEqual(expect.arrayContaining(["Dashboard", "Delivery orders", "Deals & combos", "Staff records"]));
+  });
+
+  it("lands every role on a page it can open (anything else would redirect in a loop)", () => {
+    for (const [role, perms] of Object.entries(rolePermissions)) {
+      expect(canOpenPage(homeRoute(role), (m) => perms.includes("*") || perms.includes(m)), role).toBe(true);
+    }
   });
 
   it("does not light up General settings on other settings pages", () => {

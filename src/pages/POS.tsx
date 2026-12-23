@@ -6213,7 +6213,7 @@ const POS = () => {
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10 motion-safe:transition-transform motion-safe:active:scale-95" onClick={logout}><LogOut className="h-4 w-4 mr-2" />Logout</Button>
-            <Button variant="outline" asChild><Link to="/">Cancel & Exit</Link></Button>
+            {hasPermission("dashboard") && <Button variant="outline" asChild><Link to="/">Cancel & Exit</Link></Button>}
             <Button className="gradient-primary text-primary-foreground" disabled={!openingCashInput} onClick={async () => {
               try {
                 const shift = await shiftService.openShift({ openingCash: Number(openingCashInput) });
