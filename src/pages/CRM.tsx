@@ -314,7 +314,7 @@ const CRM = () => {
             <p className="text-xs text-muted-foreground">How customers behaved in the dates you pick. Counts everyone who ordered, including guests without a saved profile. Up to 1 year at a time.</p>
           </div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+            <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
               {(["Today", "This Week", "This Month"] as const).map((p) => (
                 <button
                   key={p}
@@ -326,10 +326,10 @@ const CRM = () => {
                 </button>
               ))}
             </div>
-            <div className="inline-flex items-center gap-1.5">
-              <div className="w-36"><DatePicker value={range.from} onChange={(v) => { setRange((r) => ({ ...r, from: v })); setPreset("Custom"); }} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
+            <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={range.from} onChange={(v) => { setRange((r) => ({ ...r, from: v })); setPreset("Custom"); }} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
               <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-              <div className="w-36"><DatePicker value={range.to} onChange={(v) => { setRange((r) => ({ ...r, to: v })); setPreset("Custom"); }} min={range.from} placeholder="End date" className="h-8 text-xs bg-background" /></div>
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={range.to} onChange={(v) => { setRange((r) => ({ ...r, to: v })); setPreset("Custom"); }} min={range.from} placeholder="End date" className="h-8 text-xs bg-background" /></div>
             </div>
           </div>
         </CardHeader>

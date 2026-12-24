@@ -13,6 +13,8 @@ const TabsList = React.forwardRef<
     ref={ref}
     className={cn(
       "inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground",
+      // On a phone the tabs fill the width and wrap, whatever layout the page gave them.
+      "max-sm:flex max-sm:h-auto max-sm:w-full max-sm:flex-wrap max-sm:[&>button]:grow",
       className,
     )}
     {...props}

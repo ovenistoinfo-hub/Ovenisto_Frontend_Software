@@ -256,6 +256,8 @@ export default function EmployeePortal() {
     [myRequests]
   );
 
+  const todayOnLeave = approvedLeaves.some(l => l.startDate <= today && l.endDate >= today);
+
   const shiftByDate: Record<string, string> = {};
   scheduleQueries.forEach((q, i) => {
     const sched = q.data;
@@ -541,7 +543,7 @@ export default function EmployeePortal() {
 
           <Card className="shadow-sm">
             <CardContent className="p-0">
-              <Table>
+              <Table stack={false} className="max-sm:[&_td]:px-3 max-sm:[&_th]:px-3">
                 <TableHeader>
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
                     <TableHead>Date</TableHead>
@@ -599,9 +601,11 @@ export default function EmployeePortal() {
             <CardHeader className="pb-2"><CardTitle className="text-base">Today — {today}</CardTitle></CardHeader>
             <CardContent>
               {!todayStatus?.clockIn ? (
-                shiftByDate[today] === "off" ? (
+                ["off", "leave"].includes(shiftByDate[today]) || todayOnLeave || todayStatus?.status === "absent" ? (
                   <div className="text-center py-4">
-                    <p className="text-sm text-warning font-semibold mb-3">Today is your scheduled day off.</p>
+                    <p className="text-sm text-warning font-semibold mb-3">
+                      {todayOnLeave ? "You are on approved leave today." : todayStatus?.status === "absent" ? "You are marked absent today. Ask an Admin if this is wrong." : "Today is your scheduled day off."}
+                    </p>
                     <Button size="lg" className="gap-2 w-full max-w-xs border border-dashed border-muted text-muted-foreground bg-muted/20" disabled>
                       <LogIn className="h-5 w-5" />Check In Disabled
                     </Button>

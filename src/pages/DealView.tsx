@@ -157,7 +157,7 @@ export default function DealView() {
         <div className="flex min-w-0 items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate("/deals")} className="rounded-xl hover:bg-muted/80" aria-label="Back to deals"><ArrowLeft className="h-5 w-5" /></Button>
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold tracking-tight text-foreground sm:text-2xl">{deal.name}</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">{deal.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <Badge variant="outline">{TYPE_LABEL[deal.type]}</Badge>
               <Badge variant="outline" className={cn("gap-1.5", status === "Active" && "border-success/40 text-success")}><span className={cn("h-1.5 w-1.5 rounded-full", status === "Active" ? "bg-success" : "bg-muted-foreground")} />{status}</Badge>

@@ -231,7 +231,7 @@ const Customers = () => {
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-muted-foreground">Group</span>
             <Select value={segment} onValueChange={(v) => { setSegment(v as Segment | "all"); setPage(1); }}>
-              <SelectTrigger className="h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 min-w-0 flex-1 sm:w-40 sm:flex-none text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All groups</SelectItem>
                 {SEGMENT_ORDER.map((g) => <SelectItem key={g} value={g}>{SEGMENT_META[g].label}</SelectItem>)}
@@ -242,7 +242,7 @@ const Customers = () => {
           {/* Date range — mirrors Expenses.tsx's filter bar. Seeded from the Dashboard's
               "Customer Analytics" drill-down. */}
           <div className="flex items-center gap-2.5 flex-wrap pt-2 border-t border-border/40">
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+            <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
               {(["Today", "This Week", "This Month"] as const).map((p) => (
                 <button
                   key={p}
@@ -254,10 +254,10 @@ const Customers = () => {
                 </button>
               ))}
             </div>
-            <div className="inline-flex items-center gap-1.5">
-              <div className="w-36"><DatePicker value={rangeFrom} onChange={handleRangeFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
+            <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={rangeFrom} onChange={handleRangeFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
               <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-              <div className="w-36"><DatePicker value={rangeTo} onChange={handleRangeTo} min={rangeFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={rangeTo} onChange={handleRangeTo} min={rangeFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
             </div>
             {periodActive && (
               <Button variant="ghost" size="sm" onClick={clearRange} className="h-8 text-xs font-semibold rounded-xl text-muted-foreground hover:text-foreground">

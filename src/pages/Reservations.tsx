@@ -1411,7 +1411,7 @@ const Reservations = () => {
 
             {/* Pre-Order Food Items Selection Section */}
             <div className="border border-border/80 rounded-xl p-3 bg-muted/20 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-sm font-bold flex items-center gap-1.5 text-foreground">
                     <Utensils className="h-4 w-4 text-primary" /> Pre-Order Food Items ({form.preOrderItems?.length || 0})
@@ -1562,7 +1562,7 @@ const Reservations = () => {
           sections, while keeping this page's own preset set (Tomorrow/All are unique here). */}
       <Card className="rounded-2xl border border-border/80 bg-card/40 backdrop-blur-md shadow-sm">
         <CardContent className="p-4 flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+          <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
             {(["Today", "Tomorrow", "This Week", "All", "Custom"] as const).map(s => (
               <button
                 key={s}
@@ -1581,8 +1581,8 @@ const Reservations = () => {
           </div>
 
           {dateFilter === "Custom" && (
-            <div className="inline-flex items-center gap-1.5">
-              <div className="w-36">
+            <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                 <DatePicker
                   value={startDate}
                   onChange={setStartDate}
@@ -1591,7 +1591,7 @@ const Reservations = () => {
                 />
               </div>
               <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-              <div className="w-36">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                 <DatePicker
                   value={endDate}
                   min={startDate}
@@ -1603,10 +1603,10 @@ const Reservations = () => {
             </div>
           )}
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex w-full items-center gap-1.5 sm:w-auto">
             <Label className="text-[11px] font-semibold text-muted-foreground">Status:</Label>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-8 text-xs w-40 rounded-lg"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 min-w-0 flex-1 text-xs sm:w-40 sm:flex-none rounded-lg"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
@@ -1632,7 +1632,7 @@ const Reservations = () => {
               <p className="text-2xl font-bold mt-1 text-primary">{stats.dineInCount}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">{stats.dineInGuests} Guests (Pax)</p>
             </div>
-            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
+            <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary sm:flex">
               <Utensils className="h-5 w-5" />
             </div>
           </CardContent>
@@ -1646,7 +1646,7 @@ const Reservations = () => {
               <p className="text-2xl font-bold mt-1 text-info">{stats.takeAwayCount}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">Pre-Order Pickups</p>
             </div>
-            <div className="h-10 w-10 rounded-full bg-info/10 flex items-center justify-center text-info shrink-0">
+            <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-info/10 text-info sm:flex">
               <ShoppingBag className="h-5 w-5" />
             </div>
           </CardContent>
@@ -1660,7 +1660,7 @@ const Reservations = () => {
               <p className="text-2xl font-bold mt-1 text-warning">{stats.deliveryCount}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">Scheduled Deliveries</p>
             </div>
-            <div className="h-10 w-10 rounded-full bg-warning/10 flex items-center justify-center text-warning shrink-0">
+            <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning/10 text-warning sm:flex">
               <Truck className="h-5 w-5" />
             </div>
           </CardContent>
@@ -1674,7 +1674,7 @@ const Reservations = () => {
               <p className="text-2xl font-bold mt-1 text-success">PKR {stats.totalAdvanceCollected.toLocaleString()}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">Total Collected</p>
             </div>
-            <div className="h-10 w-10 rounded-full bg-success/10 flex items-center justify-center text-success shrink-0">
+            <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-success/10 text-success sm:flex">
               <DollarSign className="h-5 w-5" />
             </div>
           </CardContent>

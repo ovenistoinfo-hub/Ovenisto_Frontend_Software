@@ -2134,7 +2134,7 @@ const WaiterPanel = () => {
       {!isOrderingMode ? (
         <div className={cn(
           "w-full lg:w-80 xl:w-96 shrink-0 flex flex-col h-full bg-card border border-border rounded-2xl p-4 lg:p-4.5 select-none transition-all shadow-xs overflow-hidden",
-          !selectedTable && "hidden lg:flex"
+          !selectedTable && "hidden xl:flex"
         )}>
           {!selectedTable ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
@@ -3002,7 +3002,7 @@ const WaiterPanel = () => {
             <div className="space-y-3 flex-1 flex flex-col">
               {/* Floor Filter Bar */}
               {floorsList.length > 0 && (
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 px-1 select-none shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5 pb-1 px-1 select-none shrink-0">
                   <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider mr-1 shrink-0">Floor:</span>
                   <button
                     onClick={() => setFloorFilter("all")}
@@ -3042,7 +3042,7 @@ const WaiterPanel = () => {
                   </CardContent>
                 </Card>
               ) : (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3.5 pt-0.5 pb-6">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(165px,1fr))] gap-2.5 sm:gap-3.5 pt-0.5 pb-6">
                   {filteredTables.map((t) => {
                     const tNum    = Number(t.number);
                     const status  = getTableStatus(tNum);

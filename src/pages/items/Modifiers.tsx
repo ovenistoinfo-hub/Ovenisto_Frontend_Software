@@ -123,7 +123,7 @@ const Modifiers = () => {
             </Button>
           </CardHeader>
           <CardContent>
-            <div className="flex items-end gap-3 max-w-sm">
+            <div className="flex flex-col gap-3 sm:max-w-sm sm:flex-row sm:items-end">
               <div className="flex-1 space-y-1.5">
                 <Label>Ingredient <span className="text-destructive">*</span></Label>
                 <Select value={selectedIngredientId} onValueChange={setSelectedIngredientId}>
@@ -146,7 +146,7 @@ const Modifiers = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex gap-2">
+              <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={closeForm}>Cancel</Button>
                 <Button
                   className="gradient-primary text-primary-foreground"

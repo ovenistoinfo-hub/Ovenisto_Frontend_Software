@@ -10,7 +10,7 @@ export function KitchenPostsCard() {
   return (
     <Link to="/settings/website/posts" className="flex flex-wrap items-center gap-3 rounded-xl border border-border/70 bg-card px-4 py-3 shadow-sm transition-colors hover:border-primary/50">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20"><Camera className="h-4 w-4" /></span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-[60%] flex-1">
         <span className="block text-sm font-semibold">Kitchen posts</span>
         <span className="block text-xs text-muted-foreground">Photos, videos and stories under “Inside our kitchen”, for every branch.</span>
       </span>

@@ -103,11 +103,11 @@ const Transfers = () => {
   const fetchChallans = useCallback(async () => {
     try {
       api.clearCache('/challans');
+      challanService.getStats().then(setStats).catch(console.error);
       const data = await challanService.getAll(
         filterStatus !== "ALL" ? { status: filterStatus } : {}
       );
       setChallans(data);
-      challanService.getStats().then(setStats).catch(console.error);
     } catch (err: unknown) {
       toast.error((err as Error).message || "Failed to load challans");
     } finally {
@@ -688,16 +688,16 @@ const Transfers = () => {
 
       {/* KPI Cards */}
       {!isKitchenMgr && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <Card className="shadow-sm border-primary/20">
-            <CardContent className="p-5">
+            <CardContent className="p-4 sm:p-5">
               <div className="flex items-center gap-4">
-                <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 sm:flex">
                   <ArrowLeftRight className="h-5 w-5 text-primary" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">{isSuperAdmin ? "Total Transfers" : "Total Receives"}</p>
-                  <p className="text-2xl font-bold tracking-tight text-primary whitespace-nowrap">
+                  <p className="text-xl sm:text-2xl font-bold tracking-tight text-primary whitespace-nowrap">
                     {currency} {stats.total.toLocaleString()}
                   </p>
                 </div>
@@ -705,14 +705,14 @@ const Transfers = () => {
             </CardContent>
           </Card>
           <Card className="shadow-sm">
-            <CardContent className="p-5">
+            <CardContent className="p-4 sm:p-5">
               <div className="flex items-center gap-4">
-                <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 sm:flex">
                   <CalendarDays className="h-5 w-5 text-primary" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">{isSuperAdmin ? "Today's Transfers" : "Today's Receives"}</p>
-                  <p className="text-2xl font-bold tracking-tight text-primary whitespace-nowrap">
+                  <p className="text-xl sm:text-2xl font-bold tracking-tight text-primary whitespace-nowrap">
                     {currency} {stats.today.toLocaleString()}
                   </p>
                 </div>
@@ -720,14 +720,14 @@ const Transfers = () => {
             </CardContent>
           </Card>
           <Card className="shadow-sm">
-            <CardContent className="p-5">
+            <CardContent className="p-4 sm:p-5">
               <div className="flex items-center gap-4">
-                <div className="h-11 w-11 rounded-xl bg-warning/10 flex items-center justify-center shrink-0">
+                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning/10 sm:flex">
                   <TrendingUp className="h-5 w-5 text-warning" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">This Week</p>
-                  <p className="text-2xl font-bold tracking-tight text-warning">
+                  <p className="text-xl sm:text-2xl font-bold tracking-tight text-warning">
                     {currency} {stats.weekly.toLocaleString()}
                   </p>
                 </div>
@@ -735,14 +735,14 @@ const Transfers = () => {
             </CardContent>
           </Card>
           <Card className="shadow-sm">
-            <CardContent className="p-5">
+            <CardContent className="p-4 sm:p-5">
               <div className="flex items-center gap-4">
-                <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 sm:flex">
                   <BarChart3 className="h-5 w-5 text-primary" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">This Month</p>
-                  <p className="text-2xl font-bold tracking-tight text-primary whitespace-nowrap">
+                  <p className="text-xl sm:text-2xl font-bold tracking-tight text-primary whitespace-nowrap">
                     {currency} {stats.monthly.toLocaleString()}
                   </p>
                 </div>

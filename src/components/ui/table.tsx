@@ -1,12 +1,28 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { labelCells } from "@/lib/stackTable";
 
-const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
-  ({ className, ...props }, ref) => (
-    <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
-  ),
-);
+interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
+  /** On a phone each row becomes a card (index.css). false keeps the columns, for a grid that only reads as one. */
+  stack?: boolean;
+}
+
+const Table = React.forwardRef<HTMLTableElement, TableProps>(({ className, stack = true, ...props }, ref) => {
+  const own = React.useRef<HTMLTableElement>(null);
+  React.useImperativeHandle(ref, () => own.current!);
+  React.useEffect(() => {
+    const table = own.current;
+    if (!stack || !table) return;
+    labelCells(table);
+    // Rows come and go without this component rendering again.
+    const observer = new MutationObserver(() => labelCells(table));
+    observer.observe(table, { childList: true, subtree: true });
+    if (table.tHead) observer.observe(table.tHead, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [stack]);
+  return <table ref={own} data-stack={stack || undefined} className={cn("w-full caption-bottom text-sm", className)} {...props} />;
+});
 Table.displayName = "Table";
 
 const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(

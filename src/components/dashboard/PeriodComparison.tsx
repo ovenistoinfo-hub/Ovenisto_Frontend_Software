@@ -107,7 +107,7 @@ export function PeriodComparison({ outletId, currency }: { outletId: string; cur
           <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">Compare with Last Month</h2>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-          <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+          <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
             {PRESETS.map((p) => (
               <button
                 key={p.id}

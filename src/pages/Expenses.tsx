@@ -201,7 +201,7 @@ const Expenses = () => {
           {/* Date range + category — mirrors Sales.tsx's filter bar (no time-of-day, expenses
               aren't hourly). Seeded once from the Dashboard "Net Profit" drill-down. */}
           <div className="flex items-center gap-2.5 flex-wrap pt-2 border-t border-border/40">
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+            <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
               {(["Today", "This Week", "This Month"] as const).map((p) => (
                 <button
                   key={p}
@@ -213,10 +213,10 @@ const Expenses = () => {
                 </button>
               ))}
             </div>
-            <div className="inline-flex items-center gap-1.5">
-              <div className="w-36"><DatePicker value={dateFrom} onChange={handleDateFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
+            <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={dateFrom} onChange={handleDateFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
               <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-              <div className="w-36"><DatePicker value={dateTo} onChange={handleDateTo} min={dateFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={dateTo} onChange={handleDateTo} min={dateFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
               {(dateFrom || dateTo) && (
                 <Button variant="ghost" size="sm" onClick={clearDates} className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md" title="Clear date filter">
                   <X className="h-3.5 w-3.5" />
@@ -224,7 +224,7 @@ const Expenses = () => {
               )}
             </div>
             <Select value={categoryFilter || "all"} onValueChange={handleCategoryFilter}>
-              <SelectTrigger className="h-8 w-44 text-xs bg-background"><SelectValue placeholder="All Categories" /></SelectTrigger>
+              <SelectTrigger className="h-8 w-full sm:w-44 text-xs bg-background"><SelectValue placeholder="All Categories" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Categories</SelectItem>
                 {/* A drill-down category (e.g. "Uncategorized") may not be in the fixed list —

@@ -48,6 +48,8 @@ export interface CreateSettlementPayload {
   actualOnline: number;
   actualByMethod?: Record<string, number>;
   notes?: string;
+  /** The total on screen; the server answers 409 when it has changed since. */
+  totalExpected?: number;
 }
 
 export const cashSettlementService = {

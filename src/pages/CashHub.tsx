@@ -310,6 +310,7 @@ const CashHub = () => {
         actualOnline,
         actualByMethod: actualByMethodNum,
         notes: settlementNotes.trim() || undefined,
+        totalExpected: selectedStaffForSettlement.totalExpected,
       });
 
       toast.success(`Cash settlement approved for ${selectedStaffForSettlement.staffName}`);
@@ -317,6 +318,8 @@ const CashHub = () => {
       refetchAll();
     } catch (err: any) {
       toast.error(err?.message || "Failed to submit cash settlement");
+      // New sales came in while counting: start again from the new figures.
+      if (err?.status === 409) { setSelectedStaffForSettlement(null); refetchAll(); }
     } finally {
       setIsSubmitting(false);
     }
@@ -340,7 +343,7 @@ const CashHub = () => {
   });
 
   return (
-    <div className="space-y-6 p-3 sm:p-5 lg:p-8 pb-16 w-full max-w-[1920px] mx-auto">
+    <div className="space-y-6 pb-10">
       {/* Page Header */}
       <PageHeader
         icon={<Coins className="h-6 w-6 text-warning" />}
@@ -360,18 +363,18 @@ const CashHub = () => {
       />
 
       {/* 4 Summary Stats Cards — Responsive Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-5">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
         <Card className="bg-card/90 border border-warning/20 border-l-4 border-l-warning shadow-sm hover:shadow-md transition-all">
-          <CardHeader className="flex flex-row items-center justify-between pb-1.5 pt-4">
+          <CardHeader className="flex flex-row items-start justify-between gap-2 p-4 pb-1.5 sm:px-6">
             <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Uncleared Floor Collections
             </CardTitle>
-            <div className="h-8 w-8 rounded-xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
+            <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-warning/10 text-warning sm:flex">
               <Wallet className="h-4 w-4" />
             </div>
           </CardHeader>
-          <CardContent className="pb-4">
-            <div className="text-2xl sm:text-3xl font-bold text-foreground font-mono">
+          <CardContent className="px-4 pb-4 sm:px-6">
+            <div className="text-xl sm:text-3xl font-bold text-foreground font-mono">
               {currency} {totalUnclearedCash.toLocaleString()}
             </div>
             <p className="text-[11px] text-muted-foreground mt-1 font-medium">
@@ -381,17 +384,17 @@ const CashHub = () => {
         </Card>
 
         <Card className="bg-card/90 border border-info/20 border-l-4 border-l-info shadow-sm hover:shadow-md transition-all">
-          <CardHeader className="flex flex-row items-center justify-between pb-1.5 pt-4">
+          <CardHeader className="flex flex-row items-start justify-between gap-2 p-4 pb-1.5 sm:px-6">
             <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Staff Holding Collections
             </CardTitle>
-            <div className="h-8 w-8 rounded-xl bg-info/10 text-info flex items-center justify-center shrink-0">
+            <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-info/10 text-info sm:flex">
               <UserCheck className="h-4 w-4" />
             </div>
           </CardHeader>
-          <CardContent className="pb-4">
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-bold text-foreground font-mono">{activeStaffCount}</span>
+          <CardContent className="px-4 pb-4 sm:px-6">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="text-xl sm:text-3xl font-bold text-foreground font-mono">{activeStaffCount}</span>
               <Badge variant="outline" className="text-[10px] bg-info/10 text-info border-info/30 px-2 py-0.5 font-bold">
                 {activeStaffCount === 1 ? "1 Member" : `${activeStaffCount} Members`}
               </Badge>
@@ -403,16 +406,16 @@ const CashHub = () => {
         </Card>
 
         <Card className="bg-card/90 border border-success/20 border-l-4 border-l-success shadow-sm hover:shadow-md transition-all">
-          <CardHeader className="flex flex-row items-center justify-between pb-1.5 pt-4">
+          <CardHeader className="flex flex-row items-start justify-between gap-2 p-4 pb-1.5 sm:px-6">
             <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Total Settled Today
             </CardTitle>
-            <div className="h-8 w-8 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
+            <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-success/10 text-success sm:flex">
               <CheckCircle2 className="h-4 w-4" />
             </div>
           </CardHeader>
-          <CardContent className="pb-4">
-            <div className="text-2xl sm:text-3xl font-bold text-success font-mono">
+          <CardContent className="px-4 pb-4 sm:px-6">
+            <div className="text-xl sm:text-3xl font-bold text-success font-mono">
               {currency} {totalCashSettledToday.toLocaleString()}
             </div>
             <p className="text-[11px] text-muted-foreground mt-1 font-medium">
@@ -422,11 +425,11 @@ const CashHub = () => {
         </Card>
 
         <Card className="bg-card/90 border border-info/20 border-l-4 border-l-info shadow-sm hover:shadow-md transition-all">
-          <CardHeader className="flex flex-row items-center justify-between pb-1.5 pt-4">
+          <CardHeader className="flex flex-row items-start justify-between gap-2 p-4 pb-1.5 sm:px-6">
             <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Today Net Difference
             </CardTitle>
-            <div className="h-8 w-8 rounded-xl bg-info/10 text-info flex items-center justify-center shrink-0">
+            <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-info/10 text-info sm:flex">
               {todayNetDifference >= 0 ? (
                 <TrendingUp className="h-4 w-4 text-success" />
               ) : (
@@ -434,8 +437,8 @@ const CashHub = () => {
               )}
             </div>
           </CardHeader>
-          <CardContent className="pb-4 flex flex-col justify-between">
-            <div className="text-2xl sm:text-3xl font-bold font-mono text-foreground">
+          <CardContent className="px-4 pb-4 sm:px-6 flex flex-col justify-between">
+            <div className="text-xl sm:text-3xl font-bold font-mono text-foreground">
               {todayNetDifference > 0
                 ? `+${currency} ${todayNetDifference.toLocaleString()}`
                 : todayNetDifference < 0
@@ -816,7 +819,7 @@ const CashHub = () => {
             {/* Dashboard-pill-style date range -- same Today/This Week/This Month + paired
                 DatePickers pattern used on Expenses.tsx/StockAdjustments.tsx/Purchases.tsx. */}
             <div className="flex items-center gap-2.5 flex-wrap pt-2 border-t border-border/40">
-              <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+              <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                 {(["Today", "This Week", "This Month"] as const).map((p) => (
                   <button
                     key={p}
@@ -830,12 +833,12 @@ const CashHub = () => {
                   </button>
                 ))}
               </div>
-              <div className="inline-flex items-center gap-1.5">
-                <div className="w-36">
+              <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                   <DatePicker value={rangeFrom} onChange={handleRangeFrom} placeholder="Start date" className="h-8 text-xs bg-background" />
                 </div>
                 <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                <div className="w-36">
+                <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                   <DatePicker value={rangeTo} onChange={handleRangeTo} min={rangeFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" />
                 </div>
               </div>
@@ -1030,6 +1033,7 @@ const CashHub = () => {
                 <Textarea
                   id="settlement-notes"
                   placeholder="Optional notes or reason for discrepancy..."
+                  maxLength={255}
                   value={settlementNotes}
                   onChange={(e) => setSettlementNotes(e.target.value)}
                   rows={2}

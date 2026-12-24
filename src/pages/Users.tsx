@@ -354,7 +354,7 @@ const Users = () => {
   if (loading) return (
     <div className="space-y-6">
       <div className="flex items-center justify-between"><Skeleton className="h-8 w-48" /><Skeleton className="h-10 w-32" /></div>
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}
       </div>
       <Card className="shadow-sm"><CardContent className="pt-6 space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</CardContent></Card>
@@ -377,7 +377,7 @@ const Users = () => {
       />
 
       {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           { label: "Total Accounts", value: stats.total, icon: UsersIcon, tone: "text-foreground" },
           { label: "Active", value: stats.active, icon: CheckCircle2, tone: "text-success" },
@@ -390,7 +390,7 @@ const Users = () => {
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{label}</p>
                 <p className={cn("text-3xl font-semibold tabular-nums leading-none mt-2", tone)}>{value}</p>
               </div>
-              <div className="h-10 w-10 shrink-0 rounded-xl bg-muted text-muted-foreground flex items-center justify-center">
+              <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground sm:flex">
                 <Icon className="h-5 w-5" />
               </div>
             </CardContent>
@@ -435,7 +435,7 @@ const Users = () => {
                 </Button>
               )}
               <Select value={filterRole} onValueChange={setFilterRole}>
-                <SelectTrigger className="w-[180px] h-9 text-xs">
+                <SelectTrigger className="h-9 min-w-0 flex-1 text-xs sm:w-[180px] sm:flex-none">
                   <SelectValue placeholder="Filter by role" />
                 </SelectTrigger>
                 <SelectContent>
@@ -611,9 +611,9 @@ const Users = () => {
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
         <DialogContent className="max-w-3xl max-h-[92vh] overflow-y-auto p-0 gap-0 border-border/80 shadow-2xl">
           {/* Custom Header */}
-          <DialogHeader className="px-6 pt-5 pb-4 border-b border-border/60 bg-muted/40">
+          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-border/60 bg-muted/40">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/30 text-primary">
+              <div className="shrink-0 p-2.5 rounded-xl bg-primary/10 border border-primary/30 text-primary">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div>
@@ -634,13 +634,13 @@ const Users = () => {
             </div>
           </DialogHeader>
 
-          <div className="p-6 space-y-6">
+          <div className="p-4 sm:p-6 space-y-6">
             {/* Mode Switcher (Add User mode only) */}
             {!editingId && (
               <div className="space-y-2">
                 <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">Account Classification</label>
                 <Tabs value={accountMode} onValueChange={(v) => handleModeChange(v as "employee" | "owner")} className="w-full">
-                  <TabsList className="grid grid-cols-2 w-full p-1 bg-muted/60 rounded-xl h-12">
+                  <TabsList className="grid h-auto w-full grid-cols-1 rounded-xl bg-muted/60 p-1 sm:h-12 sm:grid-cols-2">
                     <TabsTrigger value="employee" className="rounded-lg text-xs font-bold gap-2 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm">
                       <UserCheck className="h-4 w-4 text-primary" />
                       Employee Login Account
@@ -657,7 +657,7 @@ const Users = () => {
             {/* Employee Selection Section (Only in Add + Employee mode) */}
             {!editingId && accountMode === "employee" && (
               <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <div className="flex items-center gap-2 text-xs font-bold text-primary">
                     <UserPlus className="h-4 w-4" />
                     Step 1: Select Onboarded Employee

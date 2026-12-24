@@ -1443,7 +1443,7 @@ const Dashboard = () => {
         {/* ──── Dedicated Dashboard Section Sidebar (Desktop) ──── */}
         <aside
           className={cn(
-            "bg-card/70 backdrop-blur-md border-r border-border/60 shrink-0 flex flex-col h-full overflow-hidden transition-all duration-300 hidden md:flex",
+            "bg-card/70 backdrop-blur-md border-r border-border/60 shrink-0 flex flex-col h-full overflow-hidden transition-all duration-300 hidden lg:flex",
             sidebarCollapsed ? "w-16" : "w-64 xl:w-72"
           )}
         >
@@ -1587,7 +1587,7 @@ const Dashboard = () => {
         {/* ════════════ MAIN CONTENT (INDEPENDENT SCROLL PANE) ════════════ */}
         <main ref={mainContentRef} className="flex-1 h-full overflow-y-auto min-h-0 p-2 sm:p-3 space-y-3 w-full max-w-none">
           {/* Mobile section switcher bar */}
-          <div className="md:hidden flex items-center justify-between gap-2 p-2.5 bg-card/80 backdrop-blur-md rounded-xl border border-border/70 shadow-xs">
+          <div className="lg:hidden flex items-center justify-between gap-2 p-2.5 bg-card/80 backdrop-blur-md rounded-xl border border-border/70 shadow-xs">
             <div className="flex items-center gap-2 min-w-0">
               {activeItem && (
                 <div className="h-7 w-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -1653,7 +1653,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -1671,8 +1671,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={branchFromStr}
                       onChange={(val) => { setBranchFromStr(val); setBranchPreset("Custom"); }}
@@ -1681,7 +1681,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={branchToStr}
                       onChange={(val) => { setBranchToStr(val); setBranchPreset("Custom"); }}
@@ -1859,7 +1859,7 @@ const Dashboard = () => {
             {/* Filter Bar Row (only shown when expanded) */}
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
                 {/* Presets Segmented Control */}
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -1878,8 +1878,8 @@ const Dashboard = () => {
                 </div>
 
                 {/* Date Pickers (From -> To) */}
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={channelFromStr}
                       onChange={(val) => {
@@ -1891,7 +1891,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={channelToStr}
                       onChange={(val) => {
@@ -2219,7 +2219,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -2237,8 +2237,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={catFromStr}
                       onChange={(val) => { setCatFromStr(val); setCatPreset("Custom"); }}
@@ -2247,7 +2247,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={catToStr}
                       onChange={(val) => { setCatToStr(val); setCatPreset("Custom"); }}
@@ -2541,7 +2541,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -2559,8 +2559,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={payFromStr}
                       onChange={(val) => { setPayFromStr(val); setPayPreset("Custom"); }}
@@ -2569,7 +2569,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={payToStr}
                       onChange={(val) => { setPayToStr(val); setPayPreset("Custom"); }}
@@ -2856,7 +2856,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -2874,8 +2874,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={itemsFromStr}
                       onChange={(val) => { setItemsFromStr(val); setItemsPreset("Custom"); }}
@@ -2884,7 +2884,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={itemsToStr}
                       onChange={(val) => { setItemsToStr(val); setItemsPreset("Custom"); }}
@@ -3077,7 +3077,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -3095,8 +3095,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={npFromStr}
                       onChange={(val) => { setNpFromStr(val); setNpPreset("Custom"); }}
@@ -3105,7 +3105,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={npToStr}
                       onChange={(val) => { setNpToStr(val); setNpPreset("Custom"); }}
@@ -3350,7 +3350,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -3368,8 +3368,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={expFromStr}
                       onChange={(val) => { setExpFromStr(val); setExpPreset("Custom"); }}
@@ -3378,7 +3378,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={expToStr}
                       onChange={(val) => { setExpToStr(val); setExpPreset("Custom"); }}
@@ -3561,7 +3561,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -3579,8 +3579,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={wasteFromStr}
                       onChange={(val) => { setWasteFromStr(val); setWastePreset("Custom"); }}
@@ -3589,7 +3589,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={wasteToStr}
                       onChange={(val) => { setWasteToStr(val); setWastePreset("Custom"); }}
@@ -3771,7 +3771,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -3789,8 +3789,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={attFromStr}
                       onChange={(val) => { setAttFromStr(val); setAttPreset("Custom"); }}
@@ -3799,7 +3799,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={attToStr}
                       onChange={(val) => { setAttToStr(val); setAttPreset("Custom"); }}
@@ -3977,7 +3977,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -3995,8 +3995,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={resFromStr}
                       onChange={(val) => { setResFromStr(val); setResPreset("Custom"); }}
@@ -4005,7 +4005,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={resToStr}
                       onChange={(val) => { setResToStr(val); setResPreset("Custom"); }}
@@ -4179,7 +4179,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -4197,8 +4197,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={dlvFromStr}
                       onChange={(val) => { setDlvFromStr(val); setDlvPreset("Custom"); }}
@@ -4207,7 +4207,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={dlvToStr}
                       onChange={(val) => { setDlvToStr(val); setDlvPreset("Custom"); }}
@@ -4372,7 +4372,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -4390,8 +4390,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={cshFromStr}
                       onChange={(val) => { setCshFromStr(val); setCshPreset("Custom"); }}
@@ -4400,7 +4400,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={cshToStr}
                       onChange={(val) => { setCshToStr(val); setCshPreset("Custom"); }}
@@ -4572,7 +4572,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -4590,8 +4590,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={dpFromStr}
                       onChange={(val) => { setDpFromStr(val); setDpPreset("Custom"); }}
@@ -4600,7 +4600,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={dpToStr}
                       onChange={(val) => { setDpToStr(val); setDpPreset("Custom"); }}
@@ -4750,7 +4750,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -4768,8 +4768,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={staffFromStr}
                       onChange={(val) => { setStaffFromStr(val); setStaffPreset("Custom"); }}
@@ -4778,7 +4778,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={staffToStr}
                       onChange={(val) => { setStaffToStr(val); setStaffPreset("Custom"); }}
@@ -5063,7 +5063,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -5081,8 +5081,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={crFromStr}
                       onChange={(val) => { setCrFromStr(val); setCrPreset("Custom"); }}
@@ -5091,7 +5091,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={crToStr}
                       onChange={(val) => { setCrToStr(val); setCrPreset("Custom"); }}
@@ -5238,7 +5238,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -5256,8 +5256,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={pFromStr}
                       onChange={(val) => { setPFromStr(val); setPPreset("Custom"); }}
@@ -5266,7 +5266,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={pToStr}
                       onChange={(val) => { setPToStr(val); setPPreset("Custom"); }}
@@ -5493,7 +5493,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -5511,8 +5511,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={stFromStr}
                       onChange={(val) => { setStFromStr(val); setStPreset("Custom"); }}
@@ -5521,7 +5521,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={stToStr}
                       onChange={(val) => { setStToStr(val); setStPreset("Custom"); }}

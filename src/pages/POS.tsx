@@ -6197,7 +6197,7 @@ const POS = () => {
 
       {/* Register Open Dialog */}
       <Dialog open={showRegisterOpen && !activeShift} onOpenChange={setShowRegisterOpen}>
-        <DialogContent className="max-w-sm" onPointerDownOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
+        <DialogContent className="max-w-md" onPointerDownOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><Banknote className="h-5 w-5 text-primary" />Open Cash Register</DialogTitle>
           </DialogHeader>

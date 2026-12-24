@@ -161,12 +161,12 @@ export function AppHeader() {
         <SidebarTrigger className="text-muted-foreground hover:text-foreground shrink-0" />
         <div className="flex items-center gap-1 text-sm text-muted-foreground min-w-0 overflow-hidden">
           {breadcrumbs.map((crumb, i) => (
-            <span key={i} className="flex items-center gap-1 shrink-0">
-              {i > 0 && <ChevronRight className="h-3 w-3 shrink-0" />}
+            <span key={i} className={i < breadcrumbs.length - 1 ? "hidden shrink-0 items-center gap-1 sm:flex" : "flex min-w-0 items-center gap-1"}>
+              {i > 0 && <ChevronRight className="hidden h-3 w-3 shrink-0 sm:block" />}
               {crumb.url && i < breadcrumbs.length - 1 ? (
                 <Link to={crumb.url} className="hover:text-primary whitespace-nowrap">{crumb.label}</Link>
               ) : (
-                <span className="text-foreground font-medium whitespace-nowrap">{crumb.label}</span>
+                <span className="truncate font-medium text-foreground">{crumb.label}</span>
               )}
             </span>
           ))}
@@ -185,7 +185,7 @@ export function AppHeader() {
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="text-xs text-muted-foreground hidden lg:block font-medium tabular-nums">
+        <span className="text-xs text-muted-foreground hidden whitespace-nowrap xl:block font-medium tabular-nums">
           {time.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
         </span>
 

@@ -1465,7 +1465,7 @@ const Purchases = () => {
                 className="pl-9"
               />
             </div>
-            <div className="w-48">
+            <div className="w-full sm:w-48">
               <Select value={vendorFilter || "__all__"} onValueChange={v => { setVendorFilter(v === "__all__" ? "" : v); setPage(1); }}>
                 <SelectTrigger><SelectValue placeholder="All Vendors" /></SelectTrigger>
                 <SelectContent>
@@ -1484,7 +1484,7 @@ const Purchases = () => {
           {/* Date range — mirrors Sales.tsx/Expenses.tsx's filter bar (no time-of-day, a purchase
               isn't hourly). Seeded from the Dashboard "Purchases & Supplier Spend" drill-down. */}
           <div className="flex items-center gap-2.5 flex-wrap pt-2 border-t border-border/40">
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+            <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
               {(["Today", "This Week", "This Month"] as const).map((p) => (
                 <button
                   key={p}
@@ -1499,10 +1499,10 @@ const Purchases = () => {
                 </button>
               ))}
             </div>
-            <div className="inline-flex items-center gap-1.5">
-              <div className="w-36"><DatePicker value={dateFrom} onChange={handleDateFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
+            <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={dateFrom} onChange={handleDateFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
               <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-              <div className="w-36"><DatePicker value={dateTo} onChange={handleDateTo} min={dateFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={dateTo} onChange={handleDateTo} min={dateFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
               {(dateFrom || dateTo) && (
                 <Button variant="ghost" size="sm" onClick={clearDates} className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md" title="Clear date filter">
                   <X className="h-3.5 w-3.5" />

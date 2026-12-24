@@ -486,8 +486,8 @@ const PurchaseRequests = () => {
             )}
 
             {/* Add ingredient row */}
-            <div className="flex gap-2 items-end">
-              <div className="flex-1">
+            <div className="flex flex-wrap gap-2 items-end max-sm:[&>button]:flex-1">
+              <div className="w-full sm:w-auto sm:flex-1">
                 <Label className="text-xs text-muted-foreground">Add Ingredient</Label>
                 <Select value={addIngredientId} onValueChange={setAddIngredientId}>
                   <SelectTrigger><SelectValue placeholder="Select ingredient" /></SelectTrigger>

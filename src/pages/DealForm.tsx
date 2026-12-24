@@ -1719,7 +1719,7 @@ const DealForm = () => {
               </div>
             </CardHeader>
             <CardContent className="p-5">
-              <div style={{ display: "flex", flexDirection: "row", gap: "16px", alignItems: "stretch" }}>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
 
                 {/* Left: Title + Description — fills remaining space */}
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -1750,7 +1750,7 @@ const DealForm = () => {
                 </div>
 
                 {/* Right: Promotional Image — fixed 200px wide square box */}
-                <div style={{ width: "200px", flexShrink: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
+                <div className="flex w-full shrink-0 flex-col gap-1.5 sm:w-[200px]">
                   <Label className="text-xs font-semibold text-foreground/80">
                     Cover Image
                   </Label>
@@ -1767,7 +1767,6 @@ const DealForm = () => {
                     <div
                       onClick={() => !uploading && fileInputRef.current?.click()}
                       style={{
-                        width: "200px",
                         flex: 1,
                         minHeight: "165px",
                         display: "flex",
@@ -1805,7 +1804,6 @@ const DealForm = () => {
                   ) : (
                     <div
                       style={{
-                        width: "200px",
                         flex: 1,
                         minHeight: "165px",
                         display: "flex",
@@ -1908,7 +1906,7 @@ const DealForm = () => {
                       type="button"
                       onClick={() => setDealType(opt.type)}
                       className={cn(
-                        "relative p-3.5 rounded-xl border text-left transition-colors flex items-center gap-3 select-none cursor-pointer",
+                        "relative p-2.5 sm:p-3.5 rounded-xl border text-left transition-colors flex items-center gap-2 sm:gap-3 select-none cursor-pointer",
                         selected
                           ? "border-primary bg-primary/[0.06]"
                           : "border-border bg-transparent hover:border-primary/40 hover:bg-muted/30"
@@ -1924,7 +1922,7 @@ const DealForm = () => {
                       {/* Icon */}
                       <div
                         className={cn(
-                          "w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors",
+                          "hidden w-9 h-9 rounded-lg items-center justify-center shrink-0 transition-colors min-[400px]:flex",
                           selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                         )}
                       >
@@ -1946,7 +1944,7 @@ const DealForm = () => {
           {dealType === "combo" && (
             <Card className="shadow-xs border-border/80 overflow-hidden">
               <CardHeader className="pb-3 border-b bg-muted/20">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
                       <span>3. Included Bundle Items</span>
@@ -2008,7 +2006,7 @@ const DealForm = () => {
                 ) : (
                   <div className="space-y-2">
                     {/* Header row */}
-                    <div className="grid gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground" style={{ gridTemplateColumns: ITEM_ROW_GRID }}>
+                    <div className="hidden gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground sm:grid" style={{ gridTemplateColumns: ITEM_ROW_GRID }}>
                       <span>Category</span>
                       <span>Menu Item</span>
                       <span>Size / Variant</span>
@@ -2037,8 +2035,8 @@ const DealForm = () => {
                         return (
                           <div
                             key={idx}
-                            className="grid gap-2 items-center px-3 py-2.5 rounded-lg border border-border/60 bg-background hover:bg-muted/20 transition-colors"
-                            style={{ gridTemplateColumns: ITEM_ROW_GRID }}
+                            className="item-row grid gap-2 items-center px-3 py-2.5 rounded-lg border border-border/60 bg-background hover:bg-muted/20 transition-colors"
+                            style={{ "--cols": ITEM_ROW_GRID } as React.CSSProperties}
                           >
                             <Select
                               value={activeCategoryId || "all"}
@@ -2158,7 +2156,7 @@ const DealForm = () => {
           {dealType === "option_combo" && (
             <Card className="shadow-xs border-border/80 overflow-hidden">
               <CardHeader className="pb-3 border-b bg-muted/20">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
                       <span>3. Choice Steps & Groups</span>
@@ -2289,7 +2287,7 @@ const DealForm = () => {
                           ) : (
                             <div className="space-y-2">
                               {/* Header row */}
-                              <div className="grid gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground" style={{ gridTemplateColumns: ITEM_ROW_GRID_NO_QTY }}>
+                              <div className="hidden gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground sm:grid" style={{ gridTemplateColumns: ITEM_ROW_GRID_NO_QTY }}>
                                 <span>Category</span>
                                 <span>Menu Item</span>
                                 <span>Size / Variant</span>
@@ -2316,8 +2314,8 @@ const DealForm = () => {
                                   return (
                                     <div
                                       key={cIdx}
-                                      className="grid gap-2 items-center px-3 py-2.5 rounded-lg border border-border/60 bg-background hover:bg-muted/20 transition-colors"
-                                      style={{ gridTemplateColumns: ITEM_ROW_GRID_NO_QTY }}
+                                      className="item-row grid gap-2 items-center px-3 py-2.5 rounded-lg border border-border/60 bg-background hover:bg-muted/20 transition-colors"
+                                      style={{ "--cols": ITEM_ROW_GRID_NO_QTY } as React.CSSProperties}
                                     >
                                       <Select
                                         value={activeCategoryId || "all"}
@@ -3059,7 +3057,7 @@ const DealForm = () => {
                     ) : (
                       <div className="space-y-2">
                         {/* Header row */}
-                        <div className="grid gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground" style={{ gridTemplateColumns: SCOPE_ROW_GRID }}>
+                        <div className="hidden gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground sm:grid" style={{ gridTemplateColumns: SCOPE_ROW_GRID }}>
                           <span>Category</span>
                           <span>Menu Item</span>
                           <span>Size / Variant</span>
@@ -3102,12 +3100,12 @@ const DealForm = () => {
                               <div
                                 key={idx}
                                 className={cn(
-                                  "grid gap-2 items-center px-3 py-2.5 rounded-lg border bg-background transition-colors",
+                                  "item-row scope-row grid gap-2 items-center px-3 py-2.5 rounded-lg border bg-background transition-colors",
                                   redundant
                                     ? "border-destructive/40 bg-destructive/[0.04]"
                                     : "border-border/60 hover:bg-muted/20"
                                 )}
-                                style={{ gridTemplateColumns: SCOPE_ROW_GRID }}
+                                style={{ "--cols": SCOPE_ROW_GRID } as React.CSSProperties}
                               >
                                 {/* Category filter */}
                                 <Select
@@ -3336,7 +3334,7 @@ const DealForm = () => {
                         ? "border-border/70 bg-muted/25"
                         : "border-border/70 bg-muted/25"
                     )}>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className={cn(
                           "text-xs font-semibold flex items-center gap-1.5",
                           discountImpact.avgMargin != null && discountImpact.avgMargin > 0
@@ -3419,7 +3417,7 @@ const DealForm = () => {
                     <div className="px-4 py-3 space-y-1.5">
                       {/* Column header — keeps the numbers readable as a table, not a
                           name on one edge and a price on the other. */}
-                      <div className="grid gap-3 items-center" style={{ gridTemplateColumns: "1fr 84px 84px 84px" }}>
+                      <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,3.75rem)] items-center gap-2 sm:grid-cols-[1fr_84px_84px_84px] sm:gap-3">
                         <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Item</span>
                         <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground text-right">Sells At</span>
                         <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground text-right">Costs</span>
@@ -3429,8 +3427,7 @@ const DealForm = () => {
                       {discountImpact.belowCost.slice(0, 6).map((u, i) => (
                         <div
                           key={`${u.name}-${i}`}
-                          className="grid gap-3 items-center text-[11px] font-mono"
-                          style={{ gridTemplateColumns: "1fr 84px 84px 84px" }}
+                          className="grid grid-cols-[minmax(0,1fr)_repeat(3,3.75rem)] items-center gap-2 text-[11px] font-mono sm:grid-cols-[1fr_84px_84px_84px] sm:gap-3"
                         >
                           <span className="text-foreground/90 truncate" title={u.name}>{u.name}</span>
                           <span className="text-right text-foreground/80">Rs. {Math.round(u.after).toLocaleString()}</span>
@@ -3608,7 +3605,7 @@ const DealForm = () => {
                       {mode === "fixed" && (
                       <div className="p-3 space-y-2">
                         {/* Header row */}
-                        <div className="grid gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground" style={{ gridTemplateColumns: ITEM_ROW_GRID }}>
+                        <div className="hidden gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground sm:grid" style={{ gridTemplateColumns: ITEM_ROW_GRID }}>
                           <span>Category</span>
                           <span>Menu Item</span>
                           <span>Size / Variant</span>
@@ -3636,8 +3633,8 @@ const DealForm = () => {
                             return (
                               <div
                                 key={idx}
-                                className="grid gap-2 items-center px-3 py-2.5 rounded-lg border border-border/60 bg-background hover:bg-muted/20 transition-colors"
-                                style={{ gridTemplateColumns: ITEM_ROW_GRID }}
+                                className="item-row grid gap-2 items-center px-3 py-2.5 rounded-lg border border-border/60 bg-background hover:bg-muted/20 transition-colors"
+                                style={{ "--cols": ITEM_ROW_GRID } as React.CSSProperties}
                               >
                                 {/* Category filter */}
                                 <Select
@@ -3862,7 +3859,7 @@ const DealForm = () => {
 
                               <div className="p-3 space-y-1.5">
                                 {group.choices.length > 0 && (
-                                  <div className="grid gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground" style={{ gridTemplateColumns: ITEM_ROW_GRID_NO_QTY }}>
+                                  <div className="hidden gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground sm:grid" style={{ gridTemplateColumns: ITEM_ROW_GRID_NO_QTY }}>
                                     <span>Category</span>
                                     <span>Menu Item</span>
                                     <span>Size / Variant</span>
@@ -3879,8 +3876,8 @@ const DealForm = () => {
                                   return (
                                     <div
                                       key={cIdx}
-                                      className="grid gap-2 items-center px-3 py-2 rounded-lg border border-border/60 bg-background"
-                                      style={{ gridTemplateColumns: ITEM_ROW_GRID_NO_QTY }}
+                                      className="item-row grid gap-2 items-center px-3 py-2 rounded-lg border border-border/60 bg-background"
+                                      style={{ "--cols": ITEM_ROW_GRID_NO_QTY } as React.CSSProperties}
                                     >
                                       <span className="text-xs text-muted-foreground truncate">
                                         {selectedItem?.category?.name ?? "—"}

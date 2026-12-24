@@ -268,7 +268,7 @@ const Suppliers = () => {
                     {currency} {((showDetail.totalPurchases ?? 0) - (showDetail.totalDue ?? 0)).toLocaleString()}
                   </p>
                 </div>
-                <div className="rounded-lg border p-3 text-center bg-destructive">
+                <div className="rounded-lg border p-3 text-center bg-destructive/10">
                   <p className="text-xs text-muted-foreground mb-1">Outstanding Due</p>
                   <p className="text-base font-bold text-destructive">
                     {currency} {(showDetail.totalDue ?? 0).toLocaleString()}

@@ -573,7 +573,7 @@ const StockAdjustments = () => {
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground font-medium whitespace-nowrap">Warehouse:</span>
                 <Select value={selectedWarehouseId} onValueChange={(v) => { setSelectedWarehouseId(v); setPage(1); }}>
-                  <SelectTrigger className="w-[180px] h-9">
+                  <SelectTrigger className="h-9 min-w-0 flex-1 sm:w-[180px] sm:flex-none">
                     <SelectValue placeholder="All Warehouses" />
                   </SelectTrigger>
                   <SelectContent>
@@ -591,7 +591,7 @@ const StockAdjustments = () => {
               hourly). Seeded once from the Dashboard "Net Profit" drill-down. Applies to BOTH
               the waste rows and the correction rows in the merged table below. */}
           <div className="flex items-center gap-2.5 flex-wrap pt-3 mt-3 border-t border-border/40">
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+            <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
               {(["Today", "This Week", "This Month"] as const).map((p) => (
                 <button
                   key={p}
@@ -603,10 +603,10 @@ const StockAdjustments = () => {
                 </button>
               ))}
             </div>
-            <div className="inline-flex items-center gap-1.5">
-              <div className="w-36"><DatePicker value={dateFrom} onChange={handleDateFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
+            <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={dateFrom} onChange={handleDateFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
               <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-              <div className="w-36"><DatePicker value={dateTo} onChange={handleDateTo} min={dateFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={dateTo} onChange={handleDateTo} min={dateFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
               {(dateFrom || dateTo) && (
                 <Button variant="ghost" size="sm" onClick={clearDates} className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md" title="Clear date filter">
                   <X className="h-3.5 w-3.5" />
@@ -614,7 +614,7 @@ const StockAdjustments = () => {
               )}
             </div>
             <Select value={reasonFilter || "all"} onValueChange={handleReasonFilter}>
-              <SelectTrigger className="h-8 w-44 text-xs bg-background"><SelectValue placeholder="All Reasons" /></SelectTrigger>
+              <SelectTrigger className="h-8 w-full sm:w-44 text-xs bg-background"><SelectValue placeholder="All Reasons" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Reasons</SelectItem>
                 {/* A drill-down reason (e.g. an auto-expiry or "Unspecified" reason) may not be

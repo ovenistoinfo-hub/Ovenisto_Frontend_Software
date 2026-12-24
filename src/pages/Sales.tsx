@@ -434,7 +434,7 @@ const Sales = () => {
               <p className="text-xs text-muted-foreground font-medium">Total Sales</p>
               <p className="text-xl font-bold mt-1 tracking-tight">{currency} {(summary?.sale ?? 0).toLocaleString()}</p>
             </div>
-            <div className="h-9 w-9 rounded-lg bg-success/10 text-success flex items-center justify-center border border-success/20 shrink-0">
+            <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-success/10 text-success border-success/20 lg:flex">
               <DollarSign className="h-4 w-4" />
             </div>
           </CardContent>
@@ -446,7 +446,7 @@ const Sales = () => {
               <p className="text-xs text-muted-foreground font-medium">Total Cost</p>
               <p className="text-xl font-bold mt-1 tracking-tight">{currency} {(summary?.cost ?? 0).toLocaleString()}</p>
             </div>
-            <div className="h-9 w-9 rounded-lg bg-warning/10 text-warning flex items-center justify-center border border-warning/20 shrink-0">
+            <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-warning/10 text-warning border-warning/20 lg:flex">
               <Wallet className="h-4 w-4" />
             </div>
           </CardContent>
@@ -460,7 +460,7 @@ const Sales = () => {
                 {currency} {(summary?.profit ?? 0).toLocaleString()}
               </p>
             </div>
-            <div className="h-9 w-9 rounded-lg bg-success/10 text-success flex items-center justify-center border border-success/20 shrink-0">
+            <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-success/10 text-success border-success/20 lg:flex">
               <Coins className="h-4 w-4" />
             </div>
           </CardContent>
@@ -474,7 +474,7 @@ const Sales = () => {
                 {summary?.marginPct ?? 0}%
               </p>
             </div>
-            <div className="h-9 w-9 rounded-lg bg-info/10 text-info flex items-center justify-center border border-info/20 shrink-0">
+            <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-info/10 text-info border-info/20 lg:flex">
               <Percent className="h-4 w-4" />
             </div>
           </CardContent>
@@ -504,7 +504,7 @@ const Sales = () => {
               )}
             </div>
 
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm self-start sm:self-auto flex-wrap">
+            <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5 sm:self-auto flex-wrap">
               {CHANNELS.map(({ label, value, icon: Icon }) => (
                 <button
                   key={value}
@@ -527,7 +527,7 @@ const Sales = () => {
           {/* Row 2: Date Presets + Date Range Capsule + Time Filter Popover */}
           <div className="flex items-center gap-2.5 flex-wrap pt-2.5 border-t border-border/40">
             {/* Presets Segmented Control */}
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+            <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
               {(["Today", "This Week", "This Month"] as const).map((p) => (
                 <button
                   key={p}
@@ -546,8 +546,8 @@ const Sales = () => {
             </div>
 
             {/* Date Pickers (From -> To) */}
-            <div className="inline-flex items-center gap-1.5">
-              <div className="w-36">
+            <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                 <DatePicker
                   value={dateFrom}
                   onChange={handleDateFrom}
@@ -556,7 +556,7 @@ const Sales = () => {
                 />
               </div>
               <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-              <div className="w-36">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                 <DatePicker
                   value={dateTo}
                   onChange={handleDateTo}
@@ -579,14 +579,14 @@ const Sales = () => {
             </div>
 
             {/* Time Filter Popover */}
-            <div className="inline-flex items-center gap-1">
+            <div className="flex w-[calc(50%-0.3125rem)] items-center gap-1 sm:inline-flex sm:w-auto">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
                     size="sm"
                     className={cn(
-                      "h-8 px-2.5 text-xs font-medium gap-1.5 border shadow-sm transition-all",
+                      "h-8 min-w-0 flex-1 justify-start sm:justify-center px-2.5 text-xs font-medium gap-1.5 border shadow-sm transition-all",
                       timeFrom || timeTo
                         ? "border-primary/50 bg-primary/10 text-primary hover:bg-primary/15"
                         : "border-border/70 bg-background text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -598,7 +598,7 @@ const Sales = () => {
                         ? `${timeFrom ? formatTimeLabel(timeFrom) : "12:00 AM"} – ${timeTo ? formatTimeLabel(timeTo) : "11:59 PM"}`
                         : "All Day (Time)"}
                     </span>
-                    <ChevronDown className="h-3 w-3 opacity-60 ml-0.5" />
+                    <ChevronDown className="ml-auto h-3 w-3 opacity-60 sm:ml-0.5" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-80 p-3 space-y-3" align="start">
@@ -696,11 +696,11 @@ const Sales = () => {
             </div>
 
             {/* Food-category filter */}
-            <div className="inline-flex items-center gap-1">
+            <div className="flex w-[calc(50%-0.3125rem)] items-center gap-1 sm:inline-flex sm:w-auto">
               <Select value={categoryFilter || "all"} onValueChange={handleCategory}>
                 <SelectTrigger
                   className={cn(
-                    "h-8 text-xs gap-1.5 border shadow-sm min-w-[9rem] transition-all",
+                    "h-8 text-xs gap-1.5 border shadow-sm min-w-0 sm:min-w-[9rem] transition-all",
                     catActive
                       ? "border-border/80 bg-background text-foreground font-semibold shadow-sm"
                       : "border-border/70 bg-background text-muted-foreground hover:text-foreground"
@@ -733,11 +733,11 @@ const Sales = () => {
             </div>
 
             {/* Payment-method filter */}
-            <div className="inline-flex items-center gap-1">
+            <div className="flex w-[calc(50%-0.3125rem)] items-center gap-1 sm:inline-flex sm:w-auto">
               <Select value={paymentMethodFilter || "all"} onValueChange={handlePaymentMethod}>
                 <SelectTrigger
                   className={cn(
-                    "h-8 text-xs gap-1.5 border shadow-sm min-w-[9rem] transition-all",
+                    "h-8 text-xs gap-1.5 border shadow-sm min-w-0 sm:min-w-[9rem] transition-all",
                     payActive
                       ? "border-border/80 bg-background text-foreground font-semibold"
                       : "border-border/70 bg-background text-muted-foreground hover:text-foreground"
@@ -770,11 +770,11 @@ const Sales = () => {
             </div>
 
             {/* Deal filter */}
-            <div className="inline-flex items-center gap-1">
+            <div className="flex w-[calc(50%-0.3125rem)] items-center gap-1 sm:inline-flex sm:w-auto">
               <Select value={dealFilter || "all"} onValueChange={handleDeal}>
                 <SelectTrigger
                   className={cn(
-                    "h-8 text-xs gap-1.5 border shadow-sm min-w-[9rem] transition-all",
+                    "h-8 text-xs gap-1.5 border shadow-sm min-w-0 sm:min-w-[9rem] transition-all",
                     dealActive
                       ? "border-border/80 bg-background text-foreground font-semibold"
                       : "border-border/70 bg-background text-muted-foreground hover:text-foreground"
@@ -807,11 +807,11 @@ const Sales = () => {
             </div>
 
             {/* Staff filter */}
-            <div className="inline-flex items-center gap-1">
+            <div className="flex w-[calc(50%-0.3125rem)] items-center gap-1 sm:inline-flex sm:w-auto">
               <Select value={staffFilter || "all"} onValueChange={handleStaff}>
                 <SelectTrigger
                   className={cn(
-                    "h-8 text-xs gap-1.5 border shadow-sm min-w-[9rem] transition-all",
+                    "h-8 text-xs gap-1.5 border shadow-sm min-w-0 sm:min-w-[9rem] transition-all",
                     staffActive
                       ? "border-border/80 bg-background text-foreground font-semibold"
                       : "border-border/70 bg-background text-muted-foreground hover:text-foreground"

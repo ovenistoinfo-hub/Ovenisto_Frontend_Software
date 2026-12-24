@@ -327,7 +327,7 @@ export function GeneralSettingsTab() {
           ) : mealTypes.length === 0 ? (
             <p className="text-sm text-muted-foreground">No active meal types yet. Add them under Items → Meal Types.</p>
           ) : (
-            <div className="grid gap-3 lg:grid-cols-2">
+            <div className="grid gap-3 xl:grid-cols-2">
               {mealTypes.map((m) => {
                 const t = form.mealTimes[m.id] ?? NO_TIMES;
                 const state = mealState(t);

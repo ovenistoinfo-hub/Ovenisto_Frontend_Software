@@ -50,7 +50,7 @@ const CustomerDisplay = () => {
       <div className="dark fixed inset-0 z-50" data-theme="dark">
         <div className="bg-background text-foreground min-h-screen flex flex-col items-center justify-center">
           <Flame className="h-20 w-20 mb-4 text-primary" />
-          <h1 className="text-4xl font-bold mb-2 text-primary">Welcome to Ovenisto</h1>
+          <h1 className="text-4xl font-bold mb-2 px-4 text-center text-primary">Welcome to Ovenisto</h1>
           <p className="text-xl text-muted-foreground italic">&quot;Flame-Kissed Flavor&quot;</p>
           <p className="text-sm text-muted-foreground mt-8">{time.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
         </div>

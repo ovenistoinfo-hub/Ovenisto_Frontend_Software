@@ -80,14 +80,14 @@ const FoodMenu = () => {
       <Card className="shadow-sm">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-3 flex-wrap">
-            <div className="relative max-w-sm flex-1"><Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search menu..." className="pl-9" /></div>
+            <div className="relative min-w-[14rem] max-w-sm flex-1"><Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search menu..." className="pl-9" /></div>
             <div className="flex gap-1 flex-wrap">
               <Button key="All" variant={catFilter === "All" ? "default" : "outline"} size="sm" onClick={() => { setCatFilter("All"); setPage(1); }} className={catFilter === "All" ? "gradient-primary text-primary-foreground" : ""}>All</Button>
               {categories.map((c) => (<Button key={c.id} variant={catFilter === c.name ? "default" : "outline"} size="sm" onClick={() => { setCatFilter(c.name); setPage(1); }} className={catFilter === c.name ? "gradient-primary text-primary-foreground" : ""}>{c.name}</Button>))}
             </div>
             {mealTypes.length > 0 && (
               <Select value={mealFilter} onValueChange={(v) => { setMealFilter(v); setPage(1); }}>
-                <SelectTrigger className="w-44 h-9" aria-label="Meal type"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-9 w-full sm:w-44" aria-label="Meal type"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All meal types</SelectItem>
                   {mealTypes.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}{m.status !== "active" ? " (inactive)" : ""}</SelectItem>)}
