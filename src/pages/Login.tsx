@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { TwoFactorStep } from "@/components/auth/TwoFactorStep";
-import type { AuthUser, TwoFactorChallenge } from "@/services/auth.service";
+import { FirstPasswordStep, ForgotPassword } from "@/components/auth/PasswordSteps";
+import type { AuthUser, PasswordStep, SignInResult, TwoFactorChallenge } from "@/services/auth.service";
 import { toast } from "sonner";
 import { homeRoute } from "@/lib/homeRoute";
 
@@ -18,8 +18,8 @@ const Login = () => {
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [remember, setRemember] = useState(true);
-  const [showForgot, setShowForgot] = useState(false);
-  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgot, setForgot] = useState(false);
+  const [passwordStep, setPasswordStep] = useState<PasswordStep | null>(null);
   const [codeStep, setCodeStep] = useState<TwoFactorChallenge | null>(null);
   const { login, finishLogin } = useAuth();
   const navigate = useNavigate();
@@ -42,7 +42,14 @@ const Login = () => {
     setLoading(false);
     if (!result) welcome();
     else if (typeof result === "string") toast.error(result);
-    else { setPassword(""); setCodeStep(result); }
+    else nextStep(result);
+  };
+
+  const nextStep = (result: SignInResult) => {
+    setPassword("");
+    setPasswordStep("passwordStep" in result ? result : null);
+    if ("twoFactor" in result) setCodeStep(result);
+    else if (!("passwordStep" in result)) { finishLogin(result); welcome(); }
   };
 
   const welcome = () => {
@@ -51,13 +58,6 @@ const Login = () => {
     const stored = localStorage.getItem("ovenisto_user");
     const userData = stored ? JSON.parse(stored) : null;
     navigate(homeRoute(userData?.role, userData?.offNetwork));
-  };
-
-  const handleForgotPassword = () => {
-    if (!forgotEmail.trim()) { toast.error("Please enter your email"); return; }
-    toast.success(`Password reset link sent to ${forgotEmail}`);
-    setShowForgot(false);
-    setForgotEmail("");
   };
 
   return (
@@ -72,7 +72,11 @@ const Login = () => {
             </div>
             <p className="text-muted-foreground text-sm">Restaurant Management System</p>
           </div>
-          {codeStep ? (
+          {forgot ? (
+            <ForgotPassword email={email} onBack={(used) => { setEmail(used); setForgot(false); }} />
+          ) : passwordStep ? (
+            <FirstPasswordStep challenge={passwordStep.challenge} onDone={nextStep} onBack={() => setPasswordStep(null)} />
+          ) : codeStep ? (
             <TwoFactorStep step={codeStep} onBack={() => setCodeStep(null)} onDone={(user: AuthUser) => { finishLogin(user); welcome(); }} />
           ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -94,7 +98,7 @@ const Login = () => {
                 <Checkbox id="remember" checked={remember} onCheckedChange={(c) => setRemember(!!c)} />
                 <label htmlFor="remember" className="text-sm text-muted-foreground">Remember me</label>
               </div>
-              <button type="button" className="text-sm text-primary hover:underline" onClick={() => setShowForgot(true)}>Forgot password?</button>
+              <button type="button" className="text-sm text-primary hover:underline" onClick={() => setForgot(true)}>Forgot password?</button>
             </div>
             <Button type="submit" className="w-full gradient-primary text-primary-foreground font-semibold h-11" disabled={loading}>
               {loading ? "Signing in..." : "Sign In"}
@@ -104,19 +108,6 @@ const Login = () => {
           <p className="text-center text-[10px] text-muted-foreground mt-8">Version 8.0</p>
         </CardContent>
       </Card>
-      <Dialog open={showForgot} onOpenChange={setShowForgot}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Reset Password</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">Enter your email address to receive a password reset link.</p>
-            <Input type="email" placeholder="Enter your email" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowForgot(false)}>Cancel</Button>
-            <Button className="gradient-primary text-primary-foreground" onClick={handleForgotPassword}>Send Reset Link</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };

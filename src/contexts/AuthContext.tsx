@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
-import { authService, type TwoFactorChallenge, type AuthUser } from "@/services/auth.service";
+import { authService, type TwoFactorChallenge, type AuthUser, type PasswordStep } from "@/services/auth.service";
 import { getAccessToken, clearTokens, ApiError } from "@/services/api";
 import { getSocket, resetSocket } from "@/lib/socket";
 
@@ -61,9 +61,9 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  /** Signs in. Returns null on success, the reason to show on a failure, or the code step (Super Admin, Admin). */
-  login: (email: string, password: string) => Promise<string | TwoFactorChallenge | null>;
-  /** Ends a sign-in that needed a code. */
+  /** Signs in. Returns null on success, the reason to show on a failure, or the next step (own password, code). */
+  login: (email: string, password: string) => Promise<string | TwoFactorChallenge | PasswordStep | null>;
+  /** Ends a sign-in that needed another step. */
   finishLogin: (user: AuthUser) => void;
   logout: () => void;
   hasPermission: (module: string) => boolean;
@@ -182,10 +182,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     resetSocket();
   }, []);
 
-  const login = useCallback(async (email: string, password: string): Promise<string | TwoFactorChallenge | null> => {
+  const login = useCallback(async (email: string, password: string): Promise<string | TwoFactorChallenge | PasswordStep | null> => {
     try {
       const data = await authService.login(email, password);
-      if ("twoFactor" in data) return data;
+      if ("twoFactor" in data || "passwordStep" in data) return data;
       finishLogin(data);
       return null;
     } catch (err) {

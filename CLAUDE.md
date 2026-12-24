@@ -1355,3 +1355,12 @@ Staff app: Settings → Website → "Website content" (Admin edits; Super Admin 
 - It calls `GET /reports/net-profit` twice (that endpoint now also returns `orders`), so its figures always equal the Net Profit section. Its query key starts with `net-profit`, which is how `refreshSalesSections` reaches it.
 - "This month so far" is set against the SAME days of last month (1–22 Dec against 1–22 Nov), never the full month; "Last full month" compares whole months. Dates: pure `lib/comparePeriods.ts` (tested).
 - Colour means good or bad, not up or down: lower expenses are green. Food cost is neutral because it follows sales.
+
+## Passwords (owner, 2026-12-24)
+- **Temporary password:** one an Admin sets (new account or edit) turns on `User.mustChangePassword`. Sign-in then answers `{ passwordStep, challenge }` with no tokens; `POST /auth/login/password` saves the
+  person's own password and goes on (an Admin still gets the authenticator step). Customer Screen accounts keep the given one. A client that doesn't send `setPassword: true` (the rider app) gets a 403 telling
+  the person to sign in once on the staff website.
+- **Forgotten password:** `POST /auth/forgot` emails a 6-digit code, `/auth/forgot/reset` takes it. Same signed challenge as the website reset (no table). The answer never tells whether the email has an account.
+- **Any password change ends every older session** (`passwordChangedAt` against the token's `iat`, checked in `authenticate`, `optionalAuth`, `socketAuth` and refresh). Profile's change returns new tokens for this device.
+- At least 8 characters: backend `auth.password.ts`, staff mirror `lib/password.ts`.
+- **Email goes through `utils/mail.ts`:** Resend's HTTPS API with `RESEND_API_KEY` + `MAIL_FROM`. Railway blocks SMTP below the Pro plan. Without them a hosted server answers 503. The website's reset uses it too.
