@@ -18,7 +18,7 @@ import {
   Tag, Plus, Trash2, ArrowLeft, Loader2, Upload, Sparkles, Package, Check, Layers,
   Calendar, CheckCircle2, Percent, Gift, ShoppingBag,
   Calculator, AlertTriangle, UtensilsCrossed, Truck, Ticket, PiggyBank, MapPin,
-  Utensils, ShoppingBasket, Bike, ListPlus,
+  Utensils, ShoppingBasket, Bike, ListPlus, Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,10 @@ import { DatePicker, formatDateLabel } from "@/components/ui/date-picker";
 import { TimePicker, formatTimeLabel } from "@/components/ui/time-picker";
 import { useAuth } from "@/contexts/AuthContext";
 import { DealOutletPicker } from "@/components/deals/DealOutletPicker";
+import { DealTierPicker } from "@/components/deals/DealTierPicker";
+import { DealLimitsCard } from "@/components/deals/DealLimitsCard";
+import { EMPTY_LIMITS, limitsFromDeal, limitsPayload, type DealLimits } from "@/lib/dealLimits";
+import { itemDealDiscount } from "@/lib/deals";
 import { CategoryVariantPicker, type CategoryVariantPick } from "@/components/deals/CategoryVariantPicker";
 
 /** One item in a Fixed Bundle. `categoryId` is a UI-only filter that narrows the
@@ -270,6 +274,9 @@ const DealForm = () => {
   // edit this; every other role is locked server-side to their own outlet
   // regardless of what this state holds (see handleSave).
   const [outletIds, setOutletIds] = useState<string[]>([]);
+  // Loyalty tiers allowed to use this deal — [] = everyone.
+  const [tiers, setTiers] = useState<string[]>([]);
+  const [limits, setLimits] = useState<DealLimits>(EMPTY_LIMITS);
 
   // Category bulk picker — one shared picker, opened against whichever
   // target row-list is currently active.
@@ -433,6 +440,9 @@ const DealForm = () => {
     setAvailableTakeaway(existingDeal.availableTakeaway ?? true);
     setAvailableDelivery(existingDeal.availableDelivery ?? true);
     setOutletIds(existingDeal.outletIds ?? []);
+    setTiers(existingDeal.tiers ?? []);
+    setLimits(limitsFromDeal(existingDeal));
+    setMinSpend(existingDeal.minSpend != null ? String(existingDeal.minSpend) : "");
 
     // Set last, in the same batch as every setter above, so the baseline below
     // is taken from a form that already holds the loaded deal.
@@ -458,7 +468,7 @@ const DealForm = () => {
         validFrom, validTo, alwaysActive, activeDays,
         hasTimeRestriction, startTime, endTime,
         minSpend, orderDiscountValueMode, flatDiscountAmount, orderDiscountPercent,
-        availableDineIn, availableTakeaway, availableDelivery, outletIds,
+        availableDineIn, availableTakeaway, availableDelivery, outletIds, tiers, limits,
       ]),
     [
       name, code, description, imageUrl, dealType, isActive,
@@ -470,7 +480,7 @@ const DealForm = () => {
       validFrom, validTo, alwaysActive, activeDays,
       hasTimeRestriction, startTime, endTime,
       minSpend, orderDiscountValueMode, flatDiscountAmount, orderDiscountPercent,
-      availableDineIn, availableTakeaway, availableDelivery, outletIds,
+      availableDineIn, availableTakeaway, availableDelivery, outletIds, tiers, limits,
     ]
   );
 
@@ -1155,7 +1165,7 @@ const DealForm = () => {
 
     for (const unit of units) {
       if (unit.price <= 0) continue;
-      const after = unit.price * (1 - pct / 100);
+      const after = unit.price - itemDealDiscount({ flatDiscount: Number(limits.itemOff) > 0 ? Number(limits.itemOff) : null, maxDiscount: Number(limits.maxDiscount) || null }, unit.price, 1, pct);
       minBefore = Math.min(minBefore, unit.price);
       maxBefore = Math.max(maxBefore, unit.price);
       minAfter = Math.min(minAfter, after);
@@ -1198,7 +1208,7 @@ const DealForm = () => {
       avgMenuMargin: menuMarginCount > 0 ? Math.round(menuMarginSum / menuMarginCount) : null,
       pricedUnits: marginCount,
     };
-  }, [discountScopeItems, discountPercent]);
+  }, [discountScopeItems, discountPercent, limits.itemOff, limits.maxDiscount]);
 
   /**
    * What a Buy X Get Y offer earns and gives away, across every item on both
@@ -1435,7 +1445,7 @@ const DealForm = () => {
         return;
       }
     } else if (dealType === "percentage") {
-      if (!discountPercent || discountPercent <= 0 || discountPercent > 100) {
+      if (!(Number(limits.itemOff) > 0) && (!discountPercent || discountPercent <= 0 || discountPercent > 100)) {
         toast.error("Please specify a discount percentage between 1 and 100");
         return;
       }
@@ -1584,6 +1594,7 @@ const DealForm = () => {
         availableTakeaway,
         availableDelivery,
         outletIds: writableOutletIds,
+        tiers,
         validFrom,
         validTo: alwaysActive ? null : validTo || null,
         startTime: hasTimeRestriction ? startTime : null,
@@ -1616,11 +1627,13 @@ const DealForm = () => {
         getItems: dealType === "buy_x_get_y" && getMode === "fixed" ? toBogoInput(getRows) : [],
         buyGroups: dealType === "buy_x_get_y" && buyMode === "customizable" ? toOptionGroupInput(buyGroups) : [],
         getGroups: dealType === "buy_x_get_y" && getMode === "customizable" ? toOptionGroupInput(getGroups) : [],
-        minSpend: dealType === "min_spend" ? Number(minSpend) : null,
+        // A promo code may carry an optional floor too; the server already honours it.
+        minSpend: Number(minSpend) > 0 ? Number(minSpend) : null,
         flatDiscount:
           (dealType === "promo_code" || dealType === "min_spend") && !usingOrderDiscountPercent
             ? Number(flatDiscountAmount)
             : null,
+        ...limitsPayload(limits, dealType),
       };
 
       if (isEdit && id) {
@@ -1706,7 +1719,7 @@ const DealForm = () => {
               </div>
             </CardHeader>
             <CardContent className="p-5">
-              <div style={{ display: "flex", flexDirection: "row", gap: "16px", alignItems: "stretch" }}>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
 
                 {/* Left: Title + Description — fills remaining space */}
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -1737,7 +1750,7 @@ const DealForm = () => {
                 </div>
 
                 {/* Right: Promotional Image — fixed 200px wide square box */}
-                <div style={{ width: "200px", flexShrink: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
+                <div className="flex w-full shrink-0 flex-col gap-1.5 sm:w-[200px]">
                   <Label className="text-xs font-semibold text-foreground/80">
                     Cover Image
                   </Label>
@@ -1754,7 +1767,6 @@ const DealForm = () => {
                     <div
                       onClick={() => !uploading && fileInputRef.current?.click()}
                       style={{
-                        width: "200px",
                         flex: 1,
                         minHeight: "165px",
                         display: "flex",
@@ -1792,7 +1804,6 @@ const DealForm = () => {
                   ) : (
                     <div
                       style={{
-                        width: "200px",
                         flex: 1,
                         minHeight: "165px",
                         display: "flex",
@@ -1825,7 +1836,7 @@ const DealForm = () => {
                           {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
                           Replace
                         </Button>
-                        <Button
+                        <Button aria-label="Delete"
                           type="button"
                           variant="ghost"
                           size="icon"
@@ -1895,7 +1906,7 @@ const DealForm = () => {
                       type="button"
                       onClick={() => setDealType(opt.type)}
                       className={cn(
-                        "relative p-3.5 rounded-xl border text-left transition-colors flex items-center gap-3 select-none cursor-pointer",
+                        "relative p-2.5 sm:p-3.5 rounded-xl border text-left transition-colors flex items-center gap-2 sm:gap-3 select-none cursor-pointer",
                         selected
                           ? "border-primary bg-primary/[0.06]"
                           : "border-border bg-transparent hover:border-primary/40 hover:bg-muted/30"
@@ -1911,7 +1922,7 @@ const DealForm = () => {
                       {/* Icon */}
                       <div
                         className={cn(
-                          "w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors",
+                          "hidden w-9 h-9 rounded-lg items-center justify-center shrink-0 transition-colors min-[400px]:flex",
                           selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                         )}
                       >
@@ -1933,7 +1944,7 @@ const DealForm = () => {
           {dealType === "combo" && (
             <Card className="shadow-xs border-border/80 overflow-hidden">
               <CardHeader className="pb-3 border-b bg-muted/20">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
                       <span>3. Included Bundle Items</span>
@@ -1995,7 +2006,7 @@ const DealForm = () => {
                 ) : (
                   <div className="space-y-2">
                     {/* Header row */}
-                    <div className="grid gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground" style={{ gridTemplateColumns: ITEM_ROW_GRID }}>
+                    <div className="hidden gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground sm:grid" style={{ gridTemplateColumns: ITEM_ROW_GRID }}>
                       <span>Category</span>
                       <span>Menu Item</span>
                       <span>Size / Variant</span>
@@ -2024,8 +2035,8 @@ const DealForm = () => {
                         return (
                           <div
                             key={idx}
-                            className="grid gap-2 items-center px-3 py-2.5 rounded-lg border border-border/60 bg-background hover:bg-muted/20 transition-colors"
-                            style={{ gridTemplateColumns: ITEM_ROW_GRID }}
+                            className="item-row grid gap-2 items-center px-3 py-2.5 rounded-lg border border-border/60 bg-background hover:bg-muted/20 transition-colors"
+                            style={{ "--cols": ITEM_ROW_GRID } as React.CSSProperties}
                           >
                             <Select
                               value={activeCategoryId || "all"}
@@ -2122,7 +2133,7 @@ const DealForm = () => {
                               </button>
                             </div>
 
-                            <Button
+                            <Button aria-label="Delete"
                               type="button"
                               variant="ghost"
                               size="icon"
@@ -2145,7 +2156,7 @@ const DealForm = () => {
           {dealType === "option_combo" && (
             <Card className="shadow-xs border-border/80 overflow-hidden">
               <CardHeader className="pb-3 border-b bg-muted/20">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
                       <span>3. Choice Steps & Groups</span>
@@ -2276,7 +2287,7 @@ const DealForm = () => {
                           ) : (
                             <div className="space-y-2">
                               {/* Header row */}
-                              <div className="grid gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground" style={{ gridTemplateColumns: ITEM_ROW_GRID_NO_QTY }}>
+                              <div className="hidden gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground sm:grid" style={{ gridTemplateColumns: ITEM_ROW_GRID_NO_QTY }}>
                                 <span>Category</span>
                                 <span>Menu Item</span>
                                 <span>Size / Variant</span>
@@ -2303,8 +2314,8 @@ const DealForm = () => {
                                   return (
                                     <div
                                       key={cIdx}
-                                      className="grid gap-2 items-center px-3 py-2.5 rounded-lg border border-border/60 bg-background hover:bg-muted/20 transition-colors"
-                                      style={{ gridTemplateColumns: ITEM_ROW_GRID_NO_QTY }}
+                                      className="item-row grid gap-2 items-center px-3 py-2.5 rounded-lg border border-border/60 bg-background hover:bg-muted/20 transition-colors"
+                                      style={{ "--cols": ITEM_ROW_GRID_NO_QTY } as React.CSSProperties}
                                     >
                                       <Select
                                         value={activeCategoryId || "all"}
@@ -2383,7 +2394,7 @@ const DealForm = () => {
                                       </span>
 
                                       {/* Delete */}
-                                      <Button
+                                      <Button aria-label="Delete"
                                         type="button"
                                         variant="ghost"
                                         size="icon"
@@ -3046,7 +3057,7 @@ const DealForm = () => {
                     ) : (
                       <div className="space-y-2">
                         {/* Header row */}
-                        <div className="grid gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground" style={{ gridTemplateColumns: SCOPE_ROW_GRID }}>
+                        <div className="hidden gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground sm:grid" style={{ gridTemplateColumns: SCOPE_ROW_GRID }}>
                           <span>Category</span>
                           <span>Menu Item</span>
                           <span>Size / Variant</span>
@@ -3089,12 +3100,12 @@ const DealForm = () => {
                               <div
                                 key={idx}
                                 className={cn(
-                                  "grid gap-2 items-center px-3 py-2.5 rounded-lg border bg-background transition-colors",
+                                  "item-row scope-row grid gap-2 items-center px-3 py-2.5 rounded-lg border bg-background transition-colors",
                                   redundant
                                     ? "border-destructive/40 bg-destructive/[0.04]"
                                     : "border-border/60 hover:bg-muted/20"
                                 )}
-                                style={{ gridTemplateColumns: SCOPE_ROW_GRID }}
+                                style={{ "--cols": SCOPE_ROW_GRID } as React.CSSProperties}
                               >
                                 {/* Category filter */}
                                 <Select
@@ -3168,7 +3179,7 @@ const DealForm = () => {
                                 </span>
 
                                 {/* Delete */}
-                                <Button
+                                <Button aria-label="Delete"
                                   type="button"
                                   variant="ghost"
                                   size="icon"
@@ -3298,9 +3309,9 @@ const DealForm = () => {
                         <span className="text-xs font-semibold text-primary">
                           Deal Price
                         </span>
-                        {(discountPercent || 0) > 0 && (
+                        {((discountPercent || 0) > 0 || Number(limits.itemOff) > 0) && (
                           <span className="text-xs font-bold text-primary px-2 py-0.5 rounded bg-primary/10">
-                            {discountPercent}% OFF
+                            {Number(limits.itemOff) > 0 ? `Rs. ${limits.itemOff}` : `${discountPercent}%`} OFF
                           </span>
                         )}
                       </div>
@@ -3323,7 +3334,7 @@ const DealForm = () => {
                         ? "border-border/70 bg-muted/25"
                         : "border-border/70 bg-muted/25"
                     )}>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className={cn(
                           "text-xs font-semibold flex items-center gap-1.5",
                           discountImpact.avgMargin != null && discountImpact.avgMargin > 0
@@ -3406,7 +3417,7 @@ const DealForm = () => {
                     <div className="px-4 py-3 space-y-1.5">
                       {/* Column header — keeps the numbers readable as a table, not a
                           name on one edge and a price on the other. */}
-                      <div className="grid gap-3 items-center" style={{ gridTemplateColumns: "1fr 84px 84px 84px" }}>
+                      <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,3.75rem)] items-center gap-2 sm:grid-cols-[1fr_84px_84px_84px] sm:gap-3">
                         <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Item</span>
                         <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground text-right">Sells At</span>
                         <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground text-right">Costs</span>
@@ -3416,8 +3427,7 @@ const DealForm = () => {
                       {discountImpact.belowCost.slice(0, 6).map((u, i) => (
                         <div
                           key={`${u.name}-${i}`}
-                          className="grid gap-3 items-center text-[11px] font-mono"
-                          style={{ gridTemplateColumns: "1fr 84px 84px 84px" }}
+                          className="grid grid-cols-[minmax(0,1fr)_repeat(3,3.75rem)] items-center gap-2 text-[11px] font-mono sm:grid-cols-[1fr_84px_84px_84px] sm:gap-3"
                         >
                           <span className="text-foreground/90 truncate" title={u.name}>{u.name}</span>
                           <span className="text-right text-foreground/80">Rs. {Math.round(u.after).toLocaleString()}</span>
@@ -3499,7 +3509,10 @@ const DealForm = () => {
                   </div>
                 </div>
 
-                {renderChannelPercentOverrides(
+                {/* "Rs. off each item" has no percentage for a channel to override. */}
+                {Number(limits.itemOff) > 0 ? (
+                  <p className="text-xs text-muted-foreground">Rs. {limits.itemOff} off each item is set under "Limits and eligibility", so the percentage above and channel overrides don't apply.</p>
+                ) : renderChannelPercentOverrides(
                   "Channel Discount Overrides",
                   Math.round(discountPercent || 0),
                   `Leave empty to use the base discount (${Math.round(discountPercent || 0)}%)`
@@ -3592,7 +3605,7 @@ const DealForm = () => {
                       {mode === "fixed" && (
                       <div className="p-3 space-y-2">
                         {/* Header row */}
-                        <div className="grid gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground" style={{ gridTemplateColumns: ITEM_ROW_GRID }}>
+                        <div className="hidden gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground sm:grid" style={{ gridTemplateColumns: ITEM_ROW_GRID }}>
                           <span>Category</span>
                           <span>Menu Item</span>
                           <span>Size / Variant</span>
@@ -3620,8 +3633,8 @@ const DealForm = () => {
                             return (
                               <div
                                 key={idx}
-                                className="grid gap-2 items-center px-3 py-2.5 rounded-lg border border-border/60 bg-background hover:bg-muted/20 transition-colors"
-                                style={{ gridTemplateColumns: ITEM_ROW_GRID }}
+                                className="item-row grid gap-2 items-center px-3 py-2.5 rounded-lg border border-border/60 bg-background hover:bg-muted/20 transition-colors"
+                                style={{ "--cols": ITEM_ROW_GRID } as React.CSSProperties}
                               >
                                 {/* Category filter */}
                                 <Select
@@ -3736,7 +3749,7 @@ const DealForm = () => {
                                 </div>
 
                                 {/* Delete */}
-                                <Button
+                                <Button aria-label="Delete"
                                   type="button"
                                   variant="ghost"
                                   size="icon"
@@ -3846,7 +3859,7 @@ const DealForm = () => {
 
                               <div className="p-3 space-y-1.5">
                                 {group.choices.length > 0 && (
-                                  <div className="grid gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground" style={{ gridTemplateColumns: ITEM_ROW_GRID_NO_QTY }}>
+                                  <div className="hidden gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground sm:grid" style={{ gridTemplateColumns: ITEM_ROW_GRID_NO_QTY }}>
                                     <span>Category</span>
                                     <span>Menu Item</span>
                                     <span>Size / Variant</span>
@@ -3863,8 +3876,8 @@ const DealForm = () => {
                                   return (
                                     <div
                                       key={cIdx}
-                                      className="grid gap-2 items-center px-3 py-2 rounded-lg border border-border/60 bg-background"
-                                      style={{ gridTemplateColumns: ITEM_ROW_GRID_NO_QTY }}
+                                      className="item-row grid gap-2 items-center px-3 py-2 rounded-lg border border-border/60 bg-background"
+                                      style={{ "--cols": ITEM_ROW_GRID_NO_QTY } as React.CSSProperties}
                                     >
                                       <span className="text-xs text-muted-foreground truncate">
                                         {selectedItem?.category?.name ?? "—"}
@@ -3902,7 +3915,7 @@ const DealForm = () => {
                                       <span className="text-xs font-mono font-semibold text-foreground text-right">
                                         {selectedItem ? `Rs. ${Number(selectedItem.price || 0).toLocaleString()}` : "—"}
                                       </span>
-                                      <Button
+                                      <Button aria-label="Delete"
                                         type="button"
                                         variant="ghost"
                                         size="icon"
@@ -3982,6 +3995,26 @@ const DealForm = () => {
                   </div>
                 )}
 
+                {dealType === "promo_code" && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="promo-min-spend" className="text-xs font-semibold text-foreground">
+                      Minimum Order Amount (Rs.) <span className="font-normal text-muted-foreground">(optional)</span>
+                    </Label>
+                    <Input
+                      id="promo-min-spend"
+                      type="number"
+                      min={0}
+                      value={minSpend}
+                      onChange={(e) => setMinSpend(e.target.value)}
+                      placeholder="e.g. 2000"
+                      className="h-9 text-sm max-w-xs"
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      The code only works when the order's items total at least this much, before any discount. Empty means any order.
+                    </p>
+                  </div>
+                )}
+
                 {/* Value — Rs./% shared toggle, same pattern as every other
                     amount-or-percent input group in this form. Both Promo
                     Code and Minimum Spend may use either. */}
@@ -4042,7 +4075,7 @@ const DealForm = () => {
                           ? `${orderDiscountPercent || "0"}%`
                           : `Rs. ${flatDiscountAmount || "0"}`;
                       return dealType === "promo_code"
-                        ? `Code "${code || "..."}" = ${valueLabel} off the order`
+                        ? `Code "${code || "..."}" = ${valueLabel} off ${Number(minSpend) > 0 ? `orders of Rs. ${minSpend}+` : "the order"}`
                         : `${valueLabel} off orders of Rs. ${minSpend || "0"}+, applied automatically`;
                     })()}
                   </p>
@@ -4070,6 +4103,27 @@ const DealForm = () => {
               />
             </CardContent>
           </Card>
+
+          {/* Who can use it — everyone, or only members of chosen loyalty tiers. */}
+          <Card className="shadow-xs border-border/80 overflow-hidden">
+            <CardHeader className="pb-3 border-b bg-muted/20">
+              <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <Users className="h-4 w-4 text-muted-foreground" />
+                Who can use it
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-5">
+              <DealTierPicker value={tiers} onChange={setTiers} canLoadBranchTiers={!isSuperAdmin} />
+            </CardContent>
+          </Card>
+
+          <DealLimitsCard
+            type={dealType}
+            value={limits}
+            onChange={(patch) => setLimits((l) => ({ ...l, ...patch }))}
+            minOrder={minSpend}
+            onMinOrder={setMinSpend}
+          />
 
           {/* SECTION 4: Availability & Rules */}
           <Card className="shadow-xs border-border/80 overflow-hidden">

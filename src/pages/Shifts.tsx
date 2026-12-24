@@ -524,7 +524,7 @@ const Shifts = () => {
                       <TableCell>{hours}h {mins}m</TableCell>
                       <TableCell className="font-medium">{currency} {s.totalSales.toLocaleString()}</TableCell>
                       <TableCell className={s.cashDifference && s.cashDifference !== 0 ? (s.cashDifference > 0 ? "text-success" : "text-destructive") : ""}>{s.cashDifference !== undefined ? `${currency} ${s.cashDifference > 0 ? "+" : ""}${s.cashDifference.toLocaleString()}` : "—"}</TableCell>
-                      <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setViewShift(s)}><Eye className="h-3 w-3" /></Button></TableCell>
+                      <TableCell><Button aria-label="View" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setViewShift(s)}><Eye className="h-3 w-3" /></Button></TableCell>
                     </TableRow>);
                   })}
                 </TableBody>
@@ -806,7 +806,7 @@ const Shifts = () => {
           </DialogHeader>
           <div className="space-y-3">
             <div className="p-3 rounded-xl bg-info/10 border border-info/20 text-xs text-info font-medium">
-              ℹ️ <strong>Cash Drawer Scope:</strong> This register shift reconciles direct counter POS cash sales and opening drawer float. Waiter table sales and Delivery Rider COD cash are reconciled separately in <strong>Cash Hub (/cash-hub)</strong>.
+              ℹ️ <strong>Cash Drawer Scope:</strong> This register shift reconciles direct counter POS cash sales and opening drawer float. Waiter table sales and Delivery Rider COD cash are reconciled separately in <strong>Cash & shift closing</strong>.
             </div>
             <div className="rounded-lg bg-muted/50 p-3 text-sm space-y-1">
               <div className="flex justify-between text-muted-foreground">

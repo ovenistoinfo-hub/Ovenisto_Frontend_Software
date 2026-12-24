@@ -67,6 +67,10 @@ export interface OrderRecord {
   // Live-location pin a website customer shared at checkout (Step 11); null when they typed only.
   deliveryLat?: number | null;
   deliveryLng?: number | null;
+  // Website "Send as a gift": who the rider delivers to (the order's own name/phone are the buyer's).
+  giftRecipientName?: string | null;
+  giftRecipientPhone?: string | null;
+  giftMessage?: string | null;
   deliveryFee: number;
   riderId: string | null;
   isFutureSale: boolean;
@@ -140,6 +144,8 @@ export interface CreateOrderInput {
   customerName?: string;
   phone?: string;
   customerId?: string;
+  /** Loyalty points to spend on this order (whole hundreds); the server checks and prices them. */
+  redeemPoints?: number;
   type: string;
   subtotal: number;
   discount: number;
@@ -422,7 +428,7 @@ export const orderService = {
    *  figure charged. Returns null when nothing applies. Pass `code` only when
    *  the customer typed one — a Minimum Spend deal needs no code and resolves
    *  from the subtotal alone. */
-  async validateCoupon(input: { subtotal: number; orderType?: string; code?: string | null }): Promise<OrderCouponPreview | null> {
+  async validateCoupon(input: { subtotal: number; orderType?: string; code?: string | null; customerId?: string; items?: { menuItemId?: string | null; amount: number }[] }): Promise<OrderCouponPreview | null> {
     const res = await api.post<{ success: boolean; data: OrderCouponPreview | null }>('/orders/validate-coupon', input);
     return res.data;
   },

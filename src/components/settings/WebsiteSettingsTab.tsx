@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { settingsService } from "@/services/settings.service";
 import { parseWebsiteConfig, buildWebsiteConfig, WebsiteConfig, parseMapsLink, parseLocation } from "@/lib/websiteConfig";
-import { MapPin, AlertCircle, Globe, Truck, Gift, LocateFixed, ExternalLink, Clock } from "lucide-react";
+import { MapPin, AlertCircle, Globe, Truck, Gift, LocateFixed, ExternalLink, Clock, Image as ImageIcon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
+import { WithPreview, WebsitePreview } from "@/components/settings/SettingsPreviews";
+import { KitchenPostsCard } from "@/components/settings/KitchenPostsCard";
+import { useData } from "@/contexts/DataContext";
 import { ComingSoonSection } from "@/components/settings/ComingSoonSection";
 import { Section, Field, ToggleRow } from "@/components/settings/SettingsParts";
 
@@ -37,19 +40,9 @@ const draftFrom = (c: WebsiteConfig): Draft => ({
   lng: c.location ? String(c.location.lng) : "",
 });
 
-/** One status chip in the strip at the top. */
-const StatusChip = ({ on, label }: { on: boolean; label: string }) => (
-  <span className={cn(
-    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
-    on ? "border-success/30 bg-success/10 text-success" : "border-border bg-muted/40 text-muted-foreground",
-  )}>
-    <span className={cn("h-1.5 w-1.5 rounded-full", on ? "bg-success" : "bg-muted-foreground/50")} />
-    {label}
-  </span>
-);
-
 export function WebsiteSettingsTab() {
   const { user } = useAuth();
+  const { settings } = useData();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -192,7 +185,10 @@ export function WebsiteSettingsTab() {
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Error</AlertTitle>
-          <AlertDescription>Could not load this branch's website settings — reload the page.</AlertDescription>
+          <AlertDescription>
+            Could not load this branch's website settings.
+            <Button variant="outline" size="sm" className="ml-3" onClick={() => window.location.reload()}>Retry</Button>
+          </AlertDescription>
         </Alert>
       )}
 
@@ -212,20 +208,23 @@ export function WebsiteSettingsTab() {
         </Alert>
       )}
 
-      <div className="space-y-6">
-        {/* What the website shows for this branch, as currently edited */}
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-card px-4 py-3 shadow-sm">
-          <span className="mr-1 flex items-center gap-2 text-sm font-semibold">
-            <Globe className="h-4 w-4 text-primary" /> On the website
-          </span>
-          <StatusChip on={ordersOn} label={ordersOn ? "Taking orders" : "Orders closed"} />
-          <StatusChip on={form.reservationsEnabled} label={form.reservationsEnabled ? "Taking bookings" : "Bookings closed"} />
-          <StatusChip on={form.onlinePayment} label={form.onlinePayment ? "Card payment on" : "Cash only"} />
-          <StatusChip on={offerOn} label={offerOn ? `First order ${examplePct}% off` : "No first-order offer"} />
-          <StatusChip on={!!pin} label={pin ? "Map pin set" : "No map pin"} />
-        </div>
-
-        <div className="grid gap-6 xl:grid-cols-2">
+      <WithPreview
+        preview={
+          <WebsitePreview
+            name={settings.restaurantName || "Ovenisto"}
+            currency={settings.currency || "Rs."}
+            taxName={settings.taxName || "GST"}
+            taxRate={Number(settings.taxRate ?? 16)}
+            open={ordersOn}
+            cardPayment={form.onlinePayment}
+            fee={Number(draft.deliveryFee) || 0}
+            freeAbove={draft.freeDelivery.trim() === "" ? null : Number(draft.freeDelivery) || 0}
+            minOrder={Number(draft.minOrder) || 0}
+            prepMinutes={Number(draft.prepTime) || 0}
+            firstPct={offerOn ? examplePct : 0}
+          />
+        }
+      >
           <Section icon={Globe} title="Website ordering" description="What customers can do on the website for this branch.">
             <ToggleRow id="ws-orders" label="Accept website orders" hint="Delivery and pickup orders from the website." checked={form.enabled} onChange={(c) => setForm({ enabled: c })} disabled={isDisabled} />
             <ToggleRow id="ws-bookings" label="Accept website reservations" hint="Table bookings and pre-orders for later." checked={form.reservationsEnabled} onChange={(c) => setForm({ reservationsEnabled: c })} disabled={isDisabled} />
@@ -321,11 +320,21 @@ export function WebsiteSettingsTab() {
             </div>
             <p className="text-[11px] text-muted-foreground">Use the device location only while you are at the branch.</p>
           </Section>
-        </div>
-      </div>
+        {/* Saved as you go (its own API); the save bar below does not cover it. */}
+        <ComingSoonSection />
 
-      {/* Saved as you go (its own API); the save bar below does not cover it. */}
-      <ComingSoonSection />
+        {user?.role === "Admin" && (
+          <Link to="/settings/website/content" className="flex flex-wrap items-center gap-3 rounded-xl border border-border/70 bg-card px-4 py-3 shadow-sm transition-colors hover:border-primary/50">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20"><ImageIcon className="h-4 w-4" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Website content</span>
+              <span className="block text-xs text-muted-foreground">Logo and home page banner, for every branch.</span>
+            </span>
+            <span className="text-sm font-semibold text-primary">Edit</span>
+          </Link>
+        )}
+        <KitchenPostsCard />
+      </WithPreview>
 
       {/* Save bar: stays at the bottom of the screen while scrolling and ends the page, like General. */}
       <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/95 backdrop-blur px-4 py-3 shadow-lg">

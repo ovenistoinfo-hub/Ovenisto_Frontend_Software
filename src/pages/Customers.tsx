@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useData } from "@/contexts/DataContext";
@@ -10,11 +10,25 @@ import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Search, Eye, Plus, Users, Trash2, Loader2, Info } from "lucide-react";
+import { Search, Eye, Plus, Users, Trash2, Loader2, Info, Download } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SEGMENT_META, SEGMENT_ORDER, SegmentBadge, type Segment } from "@/components/crm/SegmentBadge";
+import { TierChip } from "@/components/crm/TierChip";
 import { PageHeader } from "@/components/ui/page-header";
 import { toast } from "sonner";
 import { formatPakistaniPhone } from "@/lib/utils";
-import { TablePagination, paginate } from "@/components/TablePagination";
+import { TablePagination } from "@/components/TablePagination";
+
+const PAGE_SIZE = 10;
+const EXPORT_LIMIT = 5000;
+
+/** One CSV cell: quoted, and a leading = + - @ is defused so a spreadsheet never runs it as a formula. */
+function csvCell(v: string | number): string {
+  const t = String(v);
+  const safe = /^[=+\-@\t\r]/.test(t) ? `'${t}` : t;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 /** "YYYY-MM-DD" from local Y/M/D parts — same reasoning as Sales.tsx/Expenses.tsx's toYmd. */
 function toYmd(d: Date): string {
@@ -26,10 +40,14 @@ const Customers = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { settings } = useData();
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const isSuperAdmin = user?.role === "Super Admin";
   const [search, setSearch] = useState("");
+  // Customer group filter, seeded from ?segment= (the CRM tiles link here).
+  const [segment, setSegment] = useState<Segment | "all">("all");
   const [showAdd, setShowAdd] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [offersOnly, setOffersOnly] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", phone: "", email: "", address: "" });
   const [page, setPage] = useState(1);
@@ -70,6 +88,8 @@ const Customers = () => {
     const from = searchParams.get("from");
     const to = searchParams.get("to");
     const name = searchParams.get("search");
+    const seg = searchParams.get("segment");
+    if (seg && (SEGMENT_ORDER as string[]).includes(seg)) { setSegment(seg as Segment); setPage(1); }
     if (from || to || name) {
       if (from) setRangeFrom(from);
       if (to) setRangeTo(to);
@@ -79,44 +99,22 @@ const Customers = () => {
     }
   }, [searchParams]);
 
-  const { data: resp, isLoading } = useQuery({
-    queryKey: ["customers", { search, rangeFrom, rangeTo }],
+  const { data: resp, isLoading, isPlaceholderData } = useQuery({
+    queryKey: ["customers", { search, rangeFrom, rangeTo, segment, page }],
+    placeholderData: (prev) => prev,
     queryFn: () => customerService.getCustomers({
       search: search || undefined,
-      limit: 1000,
+      segment: segment === "all" ? undefined : segment,
+      page,
+      limit: PAGE_SIZE,
       from: rangeFrom || undefined,
       to: rangeTo || undefined,
     }),
   });
-  const rawCustomers = resp?.data ?? [];
-
-  // Backend already dedups by phone/name and computes Orders/Total Spent/Due (period-scoped
-  // when a range is active) — this just guards against the rare case of two raw rows still
-  // sharing a key, merging contact fields only (never re-summing stats the backend already
-  // computed correctly).
-  const customers = useMemo(() => {
-    const map = new Map<string, (typeof rawCustomers)[0]>();
-    for (const c of rawCustomers) {
-      const cleanPhone = c.phone ? c.phone.replace(/\D/g, "") : "";
-      const isDummy = !cleanPhone || cleanPhone === "00000000000" || cleanPhone === "11111111111" || cleanPhone === "12345678901";
-      const key = (!isDummy && cleanPhone.length >= 7)
-        ? `phone:${cleanPhone}`
-        : `name:${c.name.toLowerCase().trim()}`;
-
-      if (!map.has(key)) {
-        map.set(key, { ...c });
-      } else {
-        const existing = map.get(key)!;
-        if (!existing.email && c.email) existing.email = c.email;
-        if (!existing.address && c.address) existing.address = c.address;
-        if (!existing.phone && c.phone) existing.phone = c.phone;
-      }
-    }
-    return Array.from(map.values());
-  }, [rawCustomers]);
+  const customers = resp?.data ?? [];
+  const totalCustomers = resp?.meta?.total ?? 0;
 
   const periodActive = Boolean(rangeFrom || rangeTo);
-  const paged = paginate(customers, page);
 
   const formatPhoneNumber = (val: string): string => {
     const digitsOnly = val.replace(/\D/g, "").slice(0, 11);
@@ -124,6 +122,36 @@ const Customers = () => {
       return `${digitsOnly.slice(0, 4)}-${digitsOnly.slice(4)}`;
     }
     return digitsOnly;
+  };
+
+  /** Download the customers of the current filters (all pages), optionally only those who said yes to offers. */
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const all = await customerService.getCustomers({
+        search: search || undefined,
+        segment: segment === "all" ? undefined : segment,
+        from: rangeFrom || undefined,
+        to: rangeTo || undefined,
+        limit: EXPORT_LIMIT,
+      });
+      const rows = offersOnly ? all.data.filter((c) => c.marketingConsent) : all.data;
+      if (rows.length === 0) { toast.error(offersOnly ? "Nobody here has said yes to offers" : "Nothing to export"); return; }
+      const head = ["Name", "Phone", "Email", "Group", "Orders", "Total spent", "Offers OK", "Tags"];
+      const lines = rows.map((c) => [c.name, formatPakistaniPhone(c.phone) ?? "", c.email ?? "", c.segment ? SEGMENT_META[c.segment].label : "", c.totalOrders, c.totalSpent, c.marketingConsent ? "Yes" : "No", (c.tags ?? []).join("; ")].map(csvCell).join(","));
+      const blob = new Blob(["\uFEFF" + [head.map(csvCell).join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `customers-${segment === "all" ? "all" : segment}-${toYmd(new Date())}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      if (all.meta.total > EXPORT_LIMIT) toast.warning(`Only the first ${EXPORT_LIMIT.toLocaleString()} of ${all.meta.total.toLocaleString()} customers were exported. Narrow the filters.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not export");
+    } finally {
+      setExporting(false);
+    }
   };
 
   const handleAdd = async () => {
@@ -162,7 +190,20 @@ const Customers = () => {
         icon={<Users className="h-5 w-5" />}
         title="Customers"
         subtitle="Manage your customers"
-        actions={!isSuperAdmin ? <Button className="gradient-primary text-primary-foreground" onClick={() => setShowAdd(v => !v)}><Plus className="h-4 w-4 mr-2" />Add Customer</Button> : undefined}
+        actions={
+          <>
+            {hasPermission("crm") && (
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Switch checked={offersOnly} onCheckedChange={setOffersOnly} aria-label="Export only customers who said yes to offers" />
+                Offers OK only
+              </label>
+            )}
+            <Button variant="outline" onClick={exportCsv} disabled={exporting}>
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Download className="h-4 w-4 mr-2" />}Export CSV
+            </Button>
+            {!isSuperAdmin && <Button className="gradient-primary text-primary-foreground" onClick={() => setShowAdd(v => !v)}><Plus className="h-4 w-4 mr-2" />Add Customer</Button>}
+          </>
+        }
       />
       {showAdd && !isSuperAdmin && (
         <Card className="shadow-sm border-primary/30">
@@ -187,11 +228,21 @@ const Customers = () => {
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search by name or phone..." className="pl-9" />
           </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Group</span>
+            <Select value={segment} onValueChange={(v) => { setSegment(v as Segment | "all"); setPage(1); }}>
+              <SelectTrigger className="h-8 min-w-0 flex-1 sm:w-40 sm:flex-none text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All groups</SelectItem>
+                {SEGMENT_ORDER.map((g) => <SelectItem key={g} value={g}>{SEGMENT_META[g].label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
 
           {/* Date range — mirrors Expenses.tsx's filter bar. Seeded from the Dashboard's
               "Customer Analytics" drill-down. */}
           <div className="flex items-center gap-2.5 flex-wrap pt-2 border-t border-border/40">
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+            <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
               {(["Today", "This Week", "This Month"] as const).map((p) => (
                 <button
                   key={p}
@@ -203,10 +254,10 @@ const Customers = () => {
                 </button>
               ))}
             </div>
-            <div className="inline-flex items-center gap-1.5">
-              <div className="w-36"><DatePicker value={rangeFrom} onChange={handleRangeFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
+            <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={rangeFrom} onChange={handleRangeFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
               <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-              <div className="w-36"><DatePicker value={rangeTo} onChange={handleRangeTo} min={rangeFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={rangeTo} onChange={handleRangeTo} min={rangeFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
             </div>
             {periodActive && (
               <Button variant="ghost" size="sm" onClick={clearRange} className="h-8 text-xs font-semibold rounded-xl text-muted-foreground hover:text-foreground">
@@ -225,7 +276,7 @@ const Customers = () => {
             </div>
           )}
         </CardHeader>
-        <CardContent>
+        <CardContent className={isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={isPlaceholderData}>
           {isLoading ? (
             <div className="flex justify-center items-center h-40"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
           ) : customers.length === 0 ? (
@@ -238,35 +289,34 @@ const Customers = () => {
                     <TableRow className="bg-muted/50 hover:bg-muted/50">
                       <TableHead className="sticky top-0 z-10 bg-card">SN</TableHead>
                       <TableHead className="sticky top-0 z-10 bg-card">Name</TableHead>
+                      <TableHead className="sticky top-0 z-10 bg-card">Group</TableHead>
                       <TableHead className="sticky top-0 z-10 bg-card">Phone</TableHead>
                       <TableHead className="sticky top-0 z-10 bg-card">Email</TableHead>
                       <TableHead className="sticky top-0 z-10 bg-card">Orders</TableHead>
                       <TableHead className="sticky top-0 z-10 bg-card">Total Spent</TableHead>
-                      <TableHead className="sticky top-0 z-10 bg-card">Due</TableHead>
                       <TableHead className="sticky top-0 z-10 bg-card">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {paged.map((c, i) => {
+                    {customers.map((c, i) => {
                       // Backend-computed already (lifetime, or period-scoped when a date range
                       // is active — see customer.controller.ts's getCustomers).
                       const totalOrdersCount = c.totalOrders;
                       const totalSpentVal = c.totalSpent;
-                      const outstandingDueVal = c.outstandingDue;
 
                       return (
                         <TableRow key={c.id} className="hover:bg-muted/30 transition-colors">
-                          <TableCell>{(page - 1) * 10 + i + 1}</TableCell>
+                          <TableCell>{(page - 1) * PAGE_SIZE + i + 1}</TableCell>
                           <TableCell className="font-medium">{c.name}</TableCell>
+                          <TableCell><div className="flex flex-wrap items-center gap-1"><SegmentBadge segment={c.segment} /><TierChip loyalty={c.loyalty} showPoints={false} /></div></TableCell>
                           <TableCell>{formatPakistaniPhone(c.phone)}</TableCell>
                           <TableCell className="text-muted-foreground">{c.email}</TableCell>
                           <TableCell>{totalOrdersCount}</TableCell>
                           <TableCell>{currency} {totalSpentVal.toLocaleString()}</TableCell>
-                          <TableCell className={outstandingDueVal > 0 ? "text-destructive font-medium" : "text-success"}>{currency} {outstandingDueVal.toLocaleString()}</TableCell>
                           <TableCell>
                             <div className="flex gap-1">
-                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/customers/${c.id}`)}><Eye className="h-3 w-3" /></Button>
-                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setDeleteId(c.id)}><Trash2 className="h-3 w-3" /></Button>
+                              <Button aria-label="View" variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/customers/${c.id}`)}><Eye className="h-3 w-3" /></Button>
+                              <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setDeleteId(c.id)}><Trash2 className="h-3 w-3" /></Button>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -275,7 +325,7 @@ const Customers = () => {
                   </TableBody>
                 </Table>
               </div>
-              <TablePagination currentPage={page} totalItems={customers.length} onPageChange={setPage} />
+              <TablePagination currentPage={page} totalItems={totalCustomers} pageSize={PAGE_SIZE} onPageChange={setPage} />
             </>
           )}
         </CardContent>

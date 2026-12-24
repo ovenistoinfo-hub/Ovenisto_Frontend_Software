@@ -201,7 +201,7 @@ const Expenses = () => {
           {/* Date range + category — mirrors Sales.tsx's filter bar (no time-of-day, expenses
               aren't hourly). Seeded once from the Dashboard "Net Profit" drill-down. */}
           <div className="flex items-center gap-2.5 flex-wrap pt-2 border-t border-border/40">
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+            <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
               {(["Today", "This Week", "This Month"] as const).map((p) => (
                 <button
                   key={p}
@@ -213,10 +213,10 @@ const Expenses = () => {
                 </button>
               ))}
             </div>
-            <div className="inline-flex items-center gap-1.5">
-              <div className="w-36"><DatePicker value={dateFrom} onChange={handleDateFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
+            <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={dateFrom} onChange={handleDateFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
               <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-              <div className="w-36"><DatePicker value={dateTo} onChange={handleDateTo} min={dateFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={dateTo} onChange={handleDateTo} min={dateFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
               {(dateFrom || dateTo) && (
                 <Button variant="ghost" size="sm" onClick={clearDates} className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md" title="Clear date filter">
                   <X className="h-3.5 w-3.5" />
@@ -224,7 +224,7 @@ const Expenses = () => {
               )}
             </div>
             <Select value={categoryFilter || "all"} onValueChange={handleCategoryFilter}>
-              <SelectTrigger className="h-8 w-44 text-xs bg-background"><SelectValue placeholder="All Categories" /></SelectTrigger>
+              <SelectTrigger className="h-8 w-full sm:w-44 text-xs bg-background"><SelectValue placeholder="All Categories" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Categories</SelectItem>
                 {/* A drill-down category (e.g. "Uncategorized") may not be in the fixed list —
@@ -246,9 +246,9 @@ const Expenses = () => {
                 <Table>
                   <TableHeader className="sticky top-0 z-10 bg-card"><TableRow className="bg-muted/50 hover:bg-muted/50"><TableHead>SN</TableHead><TableHead>Date</TableHead><TableHead>Category</TableHead><TableHead>Description</TableHead><TableHead>Amount</TableHead><TableHead>Method</TableHead><TableHead>Receipt</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
                   <TableBody>{expenses.map((e, i) => (<TableRow key={e.id} className="hover:bg-muted/30 transition-colors"><TableCell>{(page-1)*20+i+1}</TableCell><TableCell>{typeof e.date === "string" ? e.date.split("T")[0] : e.date}</TableCell><TableCell><Badge variant="secondary">{e.category}</Badge></TableCell><TableCell>{e.description}</TableCell><TableCell className="font-medium">{currency} {e.amount.toLocaleString()}</TableCell><TableCell>{e.paymentMethod}</TableCell><TableCell>{e.receipt ? <FileText className="h-4 w-4 text-success" /> : <span className="text-muted-foreground">—</span>}</TableCell><TableCell><div className="flex gap-1">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowDetail(e)}><Eye className="h-3 w-3" /></Button>
-                    {canManage && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(e)}><Pencil className="h-3 w-3" /></Button>}
-                    {canManage && <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete this expense?</AlertDialogTitle><AlertDialogDescription>This action cannot be undone.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => handleDelete(e.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}
+                    <Button aria-label="View" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowDetail(e)}><Eye className="h-3 w-3" /></Button>
+                    {canManage && <Button aria-label="Edit" variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(e)}><Pencil className="h-3 w-3" /></Button>}
+                    {canManage && <AlertDialog><AlertDialogTrigger asChild><Button aria-label="Delete" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete this expense?</AlertDialogTitle><AlertDialogDescription>This action cannot be undone.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => handleDelete(e.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}
                   </div></TableCell></TableRow>))}</TableBody>
                 </Table>
               </div>

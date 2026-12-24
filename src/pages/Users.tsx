@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,9 +10,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Plus, Search, Pencil, Trash2, Shield, User, Mail, Phone, Lock, Building2,
+  Plus, Search, Pencil, Ban, Shield, User, Mail, Phone, Lock, Building2,
   UserCheck, Crown, Sparkles, CheckCircle2, AlertCircle, Info, KeyRound,
-  Users as UsersIcon, Check, Loader2, RotateCcw, Eye, ShieldCheck, UserPlus
+  Users as UsersIcon, Check, Loader2, RotateCcw, Smartphone, Eye, ShieldCheck, UserPlus, History
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/ui/page-header";
@@ -19,9 +20,17 @@ import { toast } from "sonner";
 import { userService, type UserRecord, type UnlinkedEmployee } from "@/services/user.service";
 import { outletService, type OutletRecord } from "@/services/outlet.service";
 import { useAuth } from "@/contexts/AuthContext";
-import { Link } from "react-router-dom";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { useVisiblePolling } from "@/hooks/use-visible-polling";
+import { canManageRole } from "@/lib/userRank";
+import { accountStatusLabel, savedMessage } from "@/lib/accountApproval";
+import { AccountApprovals } from "@/components/users/AccountApprovals";
+import { AccountActivity } from "@/components/users/AccountActivity";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const roleColors: Record<string, string> = {
   "Super Admin": "bg-primary/15 text-primary border-primary/30",
@@ -107,23 +116,30 @@ const Users = () => {
   // Roles manager is NOT allowed to create or see
   const ownerRoles = ["Admin", "Super Admin"];
 
-  // Roles available in the dropdown depending on actor
-  const availableRoles = isManager
-    ? roles.filter(r => !ownerRoles.includes(r))
-    : roles;
+  // Nobody gives a role equal to or above their own (a Super Admin may give any).
+  const actorRole = authUser?.role ?? "";
+  const isSuperAdmin = actorRole === "Super Admin";
+  const availableRoles = roles.filter(r => canManageRole(actorRole, r));
 
   // Roles that can be created without linking an onboarded Employee
   const independentRoles = ["Super Admin", "Admin", "Customer Screen"];
-  const ownerModeRoles = isAdminOrHigher ? independentRoles : independentRoles.filter(r => r === "Customer Screen");
-  const employeeModeRoles = roles.filter(r => !independentRoles.includes(r));
+  const ownerModeRoles = availableRoles.filter(r => independentRoles.includes(r));
+  const employeeModeRoles = availableRoles.filter(r => !independentRoles.includes(r));
 
   const [showDialog, setShowDialog] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [filterRole, setFilterRole] = useState<string>("all");
+  const [onlineOnly, setOnlineOnly] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", phone: "", role: "Cashier", password: "", branch: "", outletId: "" });
   const [perms, setPerms] = useState<Record<string, string[]>>(rolePresets["Cashier"]);
   const [saving, setSaving] = useState(false);
+  // In the address, so an alert can open the right tab even when this page is already showing.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const asked = searchParams.get("tab");
+  const tab = asked === "approvals" || (asked === "activity" && isAdminOrHigher) ? asked : "accounts";
+  const [statusTarget, setStatusTarget] = useState<UserRecord | null>(null);
+  const [codeTarget, setCodeTarget] = useState<UserRecord | null>(null);
   const [outlets, setOutlets] = useState<OutletRecord[]>([]);
   const [unlinkedEmployees, setUnlinkedEmployees] = useState<UnlinkedEmployee[]>([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("none");
@@ -133,6 +149,15 @@ const Users = () => {
     queryKey: ["users"],
     queryFn: () => userService.getUsers({ limit: 100 }).then(r => r.data),
   });
+
+  const { data: onlineIds, refetch: refetchOnline } = useQuery({
+    queryKey: ["users-online"],
+    queryFn: () => userService.getOnlineIds(),
+    staleTime: 0,
+  });
+  useVisiblePolling(refetchOnline, 60_000);
+  // You are online by definition; right after a reload the server may not have your new connection yet.
+  const online = useMemo(() => new Set([...(onlineIds ?? []), authUser?.id]), [onlineIds, authUser?.id]);
 
   // Fetch outlets for the dropdown
   useEffect(() => {
@@ -144,15 +169,22 @@ const Users = () => {
       if (isManager && ownerRoles.includes(u.role)) return false;
       const matchesSearch = u.name.toLowerCase().includes(search.toLowerCase()) || u.email.toLowerCase().includes(search.toLowerCase());
       const matchesRole = filterRole === "all" || u.role === filterRole;
-      return matchesSearch && matchesRole;
+      return matchesSearch && matchesRole && (!onlineOnly || online.has(u.id));
     });
-  }, [list, isManager, search, filterRole]);
+  }, [list, isManager, search, filterRole, onlineOnly, online]);
+  const onlineCount = list.filter((u) => online.has(u.id) && !(isManager && ownerRoles.includes(u.role))).length;
 
   const stats = useMemo(() => {
-    const active = list.filter(u => u.status === "active").length;
-    const adminCount = list.filter(u => ownerRoles.includes(u.role)).length;
-    return { total: list.length, active, adminCount, unlinkedCount: unlinkedEmployees.length };
-  }, [list, unlinkedEmployees]);
+    const count = (status: string) => list.filter(u => u.status === status).length;
+    return { total: list.length, active: count("active"), suspended: count("inactive"), waiting: count("pending") };
+  }, [list]);
+
+  // A save can come back as a request for the owner; refresh the lists that show it.
+  const refreshAccounts = () => {
+    queryClient.invalidateQueries({ queryKey: ["users"] });
+    queryClient.invalidateQueries({ queryKey: ["account-approvals"] });
+    queryClient.invalidateQueries({ queryKey: ["account-activity"] });
+  };
 
   const openAdd = () => {
     setEditingId(null);
@@ -196,7 +228,7 @@ const Users = () => {
     if (emp) {
       const fullName = [emp.firstName, emp.lastName].filter(Boolean).join(" ");
       const empDesig = emp.designation.toLowerCase();
-      const matchingRole = roles.find(r =>
+      const matchingRole = availableRoles.find(r =>
         r.toLowerCase() === empDesig ||
         empDesig.includes(r.toLowerCase()) ||
         r.toLowerCase().includes(empDesig)
@@ -266,11 +298,11 @@ const Users = () => {
         const updates: any = { name: form.name, email: form.email, phone: form.phone || null, role: form.role };
         if (form.outletId) updates.outletId = form.outletId;
         if (form.password) updates.password = form.password;
-        await userService.updateUser(editingId, updates);
-        toast.success("User updated successfully");
+        const saved = await userService.updateUser(editingId, updates);
+        toast.success(savedMessage(saved.pendingApproval, "User updated successfully"));
       } else {
         if (!form.password) { toast.error("Password is required for new users"); setSaving(false); return; }
-        await userService.createUser({
+        const created = await userService.createUser({
           name: form.name,
           email: form.email,
           password: form.password,
@@ -279,11 +311,11 @@ const Users = () => {
           outletId: form.outletId || null,
           employeeId: accountMode === "employee" ? selectedEmployeeId : null,
         });
-        toast.success("User account created successfully");
+        toast.success(savedMessage(created.pendingApproval, "User account created successfully"));
       }
       setShowDialog(false);
       setEditingId(null);
-      queryClient.invalidateQueries({ queryKey: ["users"] });
+      refreshAccounts();
     } catch (err: any) {
       toast.error(err.message || "Failed to save user");
     } finally {
@@ -291,16 +323,27 @@ const Users = () => {
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (isManager) return;
-    if (!confirm(`Permanently delete user "${name}" from database? This action cannot be undone.`)) return;
+  // Accounts are never deleted: suspending signs the person out and keeps their history.
+  const handleCodeReset = async () => {
+    if (!codeTarget) return;
     try {
-      await userService.deleteUser(id);
-      toast.success("User permanently deleted");
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-      queryClient.invalidateQueries({ queryKey: ["unlinked-employees"] });
+      await userService.resetTwoFactor(codeTarget.id);
+      toast.success("Authenticator reset");
+      refreshAccounts();
     } catch (err: any) {
-      toast.error(err.message || "Failed to delete user");
+      toast.error(err.message || "Could not reset the authenticator");
+    }
+  };
+
+  const handleStatusChange = async () => {
+    if (!statusTarget) return;
+    const suspend = statusTarget.status === "active";
+    try {
+      const saved = await userService.updateUser(statusTarget.id, { status: suspend ? "inactive" : "active" });
+      toast.success(savedMessage(saved.pendingApproval, suspend ? "Account suspended" : "Account reactivated"));
+      refreshAccounts();
+    } catch (err: any) {
+      toast.error(err.message || "Could not change the account");
     }
   };
 
@@ -311,7 +354,7 @@ const Users = () => {
   if (loading) return (
     <div className="space-y-6">
       <div className="flex items-center justify-between"><Skeleton className="h-8 w-48" /><Skeleton className="h-10 w-32" /></div>
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}
       </div>
       <Card className="shadow-sm"><CardContent className="pt-6 space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</CardContent></Card>
@@ -334,12 +377,12 @@ const Users = () => {
       />
 
       {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           { label: "Total Accounts", value: stats.total, icon: UsersIcon, tone: "text-foreground" },
-          { label: "Active Staff", value: stats.active, icon: CheckCircle2, tone: "text-success" },
-          { label: "Admin / Owners", value: stats.adminCount, icon: Crown, tone: "text-foreground" },
-          { label: "Pending Logins", value: stats.unlinkedCount, icon: UserPlus, tone: "text-foreground" },
+          { label: "Active", value: stats.active, icon: CheckCircle2, tone: "text-success" },
+          { label: "Suspended", value: stats.suspended, icon: Ban, tone: "text-foreground" },
+          { label: "New accounts waiting", value: stats.waiting, icon: UserPlus, tone: stats.waiting ? "text-warning" : "text-foreground" },
         ].map(({ label, value, icon: Icon, tone }) => (
           <Card key={label}>
             <CardContent className="p-4 flex items-center justify-between gap-3">
@@ -347,7 +390,7 @@ const Users = () => {
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{label}</p>
                 <p className={cn("text-3xl font-semibold tabular-nums leading-none mt-2", tone)}>{value}</p>
               </div>
-              <div className="h-10 w-10 shrink-0 rounded-xl bg-muted text-muted-foreground flex items-center justify-center">
+              <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground sm:flex">
                 <Icon className="h-5 w-5" />
               </div>
             </CardContent>
@@ -356,7 +399,16 @@ const Users = () => {
       </div>
 
       {/* Main Table Card */}
-      <Card className="overflow-hidden">
+      <Tabs value={tab} onValueChange={(t) => setSearchParams(t === "accounts" ? {} : { tab: t }, { replace: true })} className="space-y-4">
+        {(isAdminOrHigher || isManager) && (
+          <TabsList className="h-auto flex-wrap justify-start">
+            <TabsTrigger value="accounts" className="rounded-lg gap-2 px-4 h-9 motion-safe:transition-all motion-safe:active:scale-95"><UsersIcon className="h-4 w-4" /> Accounts</TabsTrigger>
+            <TabsTrigger value="approvals" className="rounded-lg gap-2 px-4 h-9 motion-safe:transition-all motion-safe:active:scale-95"><ShieldCheck className="h-4 w-4" /> Approvals</TabsTrigger>
+            {isAdminOrHigher && <TabsTrigger value="activity" className="rounded-lg gap-2 px-4 h-9 motion-safe:transition-all motion-safe:active:scale-95"><History className="h-4 w-4" /> Activity</TabsTrigger>}
+          </TabsList>
+        )}
+        <TabsContent value="accounts" className="mt-0">
+      <Card className="overflow-hidden motion-safe:animate-in fade-in slide-in-from-bottom-2 duration-300">
         <CardHeader className="pb-4">
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="relative flex-1 max-w-md">
@@ -369,8 +421,21 @@ const Users = () => {
               />
             </div>
             <div className="flex items-center gap-2">
+              {onlineIds && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={onlineOnly}
+                  title="Show only staff who have the app open now"
+                  onClick={() => setOnlineOnly((v) => !v)}
+                  className={cn("h-9 gap-2 text-xs whitespace-nowrap motion-safe:transition-all motion-safe:active:scale-95", onlineOnly && "border-success bg-success/10 text-success hover:bg-success/15 hover:text-success")}
+                >
+                  <span className="h-2 w-2 rounded-full bg-success motion-safe:animate-pulse" /> Online now
+                  <span className="font-semibold tabular-nums">{onlineCount}</span>
+                </Button>
+              )}
               <Select value={filterRole} onValueChange={setFilterRole}>
-                <SelectTrigger className="w-[180px] h-9 text-xs">
+                <SelectTrigger className="h-9 min-w-0 flex-1 text-xs sm:w-[180px] sm:flex-none">
                   <SelectValue placeholder="Filter by role" />
                 </SelectTrigger>
                 <SelectContent>
@@ -386,39 +451,48 @@ const Users = () => {
             <div className="text-center py-12">
               <Shield className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-30" />
               <p className="text-sm font-semibold text-foreground">No matching user accounts found</p>
-              <p className="text-xs text-muted-foreground mt-1">Try adjusting your search query or role filter.</p>
+              <p className="text-xs text-muted-foreground mt-1">Try adjusting your search or filters.</p>
               <Button size="sm" className="mt-4 gap-1.5" onClick={openAdd}>
                 <Plus className="h-4 w-4" /> Add User
               </Button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto md:max-h-[max(16rem,calc(100dvh-30rem))] md:overflow-y-auto">
               <Table>
-                <TableHeader>
+                <TableHeader className="md:sticky md:top-0 md:z-10 bg-card">
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="w-12 text-center">#</TableHead>
                     <TableHead>Staff Member</TableHead>
-                    <TableHead>Email</TableHead>
                     <TableHead>Phone</TableHead>
                     <TableHead>Role</TableHead>
                     <TableHead>Branch / Outlet</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Last login</TableHead>
                     <TableHead className="text-right pr-4">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filtered.map((u, i) => (
-                    <TableRow key={u.id} className="hover:bg-muted/30 transition-colors">
+                    <TableRow key={u.id} className="hover:bg-muted/30 transition-colors motion-safe:animate-in fade-in slide-in-from-bottom-1 duration-300 fill-mode-both" style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
                       <TableCell className="text-center font-mono text-xs text-muted-foreground">{i + 1}</TableCell>
                       <TableCell className="font-semibold text-sm text-foreground">
                         <div className="flex items-center gap-3">
                           <div className="h-8 w-8 rounded-full bg-primary/10 ring-1 ring-primary/20 text-primary flex items-center justify-center font-semibold text-xs shrink-0">
                             {u.name.charAt(0).toUpperCase()}
                           </div>
-                          <span>{u.name}</span>
+                          <div className="min-w-0">
+                            <span className="flex items-center gap-1.5 whitespace-nowrap">
+                              {u.name}
+                              {online.has(u.id) && (
+                                <span className="inline-flex items-center gap-1 text-xs font-medium text-success motion-safe:animate-in motion-safe:fade-in">
+                                  <span className="h-2 w-2 rounded-full bg-success" /> Online
+                                </span>
+                              )}
+                            </span>
+                            <span className="block text-xs font-mono font-normal text-muted-foreground">{u.email}</span>
+                          </div>
                         </div>
                       </TableCell>
-                      <TableCell className="text-xs font-mono text-muted-foreground">{u.email}</TableCell>
                       <TableCell className="text-xs font-mono text-muted-foreground">{u.phone || "—"}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className={cn("text-[11px] font-semibold px-2 py-0.5 whitespace-nowrap", roleColors[u.role] || "")}>
@@ -427,28 +501,58 @@ const Users = () => {
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {u.outlet?.name ? (
-                          <span className="flex items-center gap-1">
+                          <span className="flex items-center gap-1 whitespace-nowrap">
                             <Building2 className="h-3 w-3 text-muted-foreground shrink-0" />
                             {u.outlet.name}
                           </span>
                         ) : u.branch || "Chain-wide / All"}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="secondary" className={cn("text-[10px] uppercase tracking-wider font-semibold", u.status === "active" ? "bg-success/15 text-success border-success/30" : "bg-destructive/15 text-destructive border-destructive/30")}>
-                          {u.status}
-                        </Badge>
+                        {(() => {
+                          const { label, tone } = accountStatusLabel(u.status);
+                          return (
+                            <Badge variant="secondary" className={cn("text-[10px] uppercase tracking-wider font-semibold whitespace-nowrap", {
+                              success: "bg-success/15 text-success border-success/30",
+                              destructive: "bg-destructive/15 text-destructive border-destructive/30",
+                              warning: "bg-warning/15 text-warning border-warning/30",
+                              muted: "bg-muted text-muted-foreground",
+                            }[tone])}>
+                              {label}
+                            </Badge>
+                          );
+                        })()}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                        {u.lastLogin ? new Date(u.lastLogin).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Never"}
                       </TableCell>
                       <TableCell className="text-right pr-4">
                         <div className="flex items-center justify-end gap-1">
-                          {isAdminOrHigher && (
+                          {isAdminOrHigher && u.id !== authUser?.id && canManageRole(actorRole, u.role) && (
                             <>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" onClick={() => openEdit(u)}>
+                              <Button aria-label="Edit" variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted motion-safe:active:scale-95" onClick={() => openEdit(u)}>
                                 <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                               </Button>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => handleDelete(u.id, u.name)}>
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
+                              {u.twoFactorOn && (
+                                <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs whitespace-nowrap motion-safe:active:scale-95" onClick={() => setCodeTarget(u)}>
+                                  <Smartphone className="h-3.5 w-3.5" /> Reset code
+                                </Button>
+                              )}
+                              {u.status === "active" ? (
+                                <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive motion-safe:active:scale-95" onClick={() => setStatusTarget(u)}>
+                                  <Ban className="h-3.5 w-3.5" /> Suspend
+                                </Button>
+                              ) : u.status === "inactive" ? (
+                                <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs whitespace-nowrap motion-safe:active:scale-95" onClick={() => setStatusTarget(u)}>
+                                  <RotateCcw className="h-3.5 w-3.5" /> Reactivate
+                                </Button>
+                              ) : null}
                             </>
+                          )}
+                          {isAdminOrHigher && u.id === authUser?.id && (
+                            <span className="text-[11px] text-muted-foreground italic">You</span>
+                          )}
+                          {isAdminOrHigher && u.id !== authUser?.id && !canManageRole(actorRole, u.role) && (
+                            <span className="text-[11px] text-muted-foreground italic">Protected</span>
                           )}
                           {isManager && (
                             <span className="text-[11px] text-muted-foreground italic">View only</span>
@@ -463,14 +567,53 @@ const Users = () => {
           )}
         </CardContent>
       </Card>
+        </TabsContent>
+        {(isAdminOrHigher || isManager) && (
+          <TabsContent value="approvals" className="mt-0"><AccountApprovals canDecide={isAdminOrHigher} meId={authUser?.id} /></TabsContent>
+        )}
+        {isAdminOrHigher && <TabsContent value="activity" className="mt-0"><AccountActivity /></TabsContent>}
+      </Tabs>
+
+      <AlertDialog open={!!statusTarget} onOpenChange={(open) => !open && setStatusTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{statusTarget?.status === "active" ? "Suspend" : "Reactivate"} {statusTarget?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {statusTarget?.status === "active"
+                ? "They are signed out at once and cannot sign in. Their history stays. You can switch the account back on later."
+                : "They will be able to sign in again."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleStatusChange}>{statusTarget?.status === "active" ? "Suspend" : "Reactivate"}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+
+      <AlertDialog open={!!codeTarget} onOpenChange={(open) => !open && setCodeTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reset the authenticator for {codeTarget?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Use this when they lost their phone. Their old codes stop working, and whoever signs in next with their password sets up a new phone, so tell them to do it now.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleCodeReset}>Reset</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* ── POLISHED ADD / EDIT USER DIALOG ── */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
         <DialogContent className="max-w-3xl max-h-[92vh] overflow-y-auto p-0 gap-0 border-border/80 shadow-2xl">
           {/* Custom Header */}
-          <DialogHeader className="px-6 pt-5 pb-4 border-b border-border/60 bg-muted/40">
+          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-border/60 bg-muted/40">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/30 text-primary">
+              <div className="shrink-0 p-2.5 rounded-xl bg-primary/10 border border-primary/30 text-primary">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div>
@@ -491,13 +634,13 @@ const Users = () => {
             </div>
           </DialogHeader>
 
-          <div className="p-6 space-y-6">
+          <div className="p-4 sm:p-6 space-y-6">
             {/* Mode Switcher (Add User mode only) */}
             {!editingId && (
               <div className="space-y-2">
                 <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">Account Classification</label>
                 <Tabs value={accountMode} onValueChange={(v) => handleModeChange(v as "employee" | "owner")} className="w-full">
-                  <TabsList className="grid grid-cols-2 w-full p-1 bg-muted/60 rounded-xl h-12">
+                  <TabsList className="grid h-auto w-full grid-cols-1 rounded-xl bg-muted/60 p-1 sm:h-12 sm:grid-cols-2">
                     <TabsTrigger value="employee" className="rounded-lg text-xs font-bold gap-2 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm">
                       <UserCheck className="h-4 w-4 text-primary" />
                       Employee Login Account
@@ -514,7 +657,7 @@ const Users = () => {
             {/* Employee Selection Section (Only in Add + Employee mode) */}
             {!editingId && accountMode === "employee" && (
               <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <div className="flex items-center gap-2 text-xs font-bold text-primary">
                     <UserPlus className="h-4 w-4" />
                     Step 1: Select Onboarded Employee

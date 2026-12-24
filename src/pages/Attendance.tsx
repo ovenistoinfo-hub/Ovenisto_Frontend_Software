@@ -69,7 +69,7 @@ const DEFAULT_SHIFT_CONFIG: ShiftConfig = {
 
 const LEAVE_TYPE_COLORS: Record<string, string> = {
   sick:      "bg-destructive/10 text-destructive",
-  casual:    "bg-info text-info",
+  casual:    "bg-info/10 text-info",
   annual:    "bg-success/10 text-success",
   emergency: "bg-warning/10 text-warning",
 };
@@ -81,12 +81,12 @@ const LEAVE_STATUS_COLORS: Record<string, string> = {
 const ATT_STATUS_COLORS: Record<string, string> = {
   present: "bg-success/10 text-success",
   late:    "bg-warning/10 text-warning",
-  halfday: "bg-primary text-primary",
+  halfday: "bg-primary/10 text-primary",
   absent:  "bg-destructive/10 text-destructive",
   off:     "bg-muted text-muted-foreground",
-  leave:   "bg-success text-success",
-  upcoming: "bg-info text-info",
-  "waiting for clock in": "bg-warning text-warning",
+  leave:   "bg-success/10 text-success",
+  upcoming: "bg-info/10 text-info",
+  "waiting for clock in": "bg-warning/10 text-warning",
 };
 
 function getWeekStart(offset = 0): string {
@@ -148,6 +148,7 @@ export default function AttendancePage() {
 
   // Attendance filters
   const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState("attendance");
   const [attFrom, setAttFrom]         = useState(today);
   // "Jump to date" used to be a write-only uncontrolled input; the picker needs
   // a value, and showing the date that was jumped to is better anyway.
@@ -169,6 +170,8 @@ export default function AttendancePage() {
   useEffect(() => {
     const from = searchParams.get("from");
     const to = searchParams.get("to");
+    // A leave alert opens straight on the requests.
+    if (searchParams.get("tab") === "leaves") setTab("leaves");
     if (from) setAttFrom(from);
     if (to) setAttTo(to);
     setAttUserFilter(searchParams.get("userId") || "all");
@@ -535,26 +538,26 @@ export default function AttendancePage() {
   const weekSections = [
     {
       key: "prev" as const, label: "Last Week", weekStart: prevWeekStart, schedules: prevSchedules,
-      headerBg:   "bg-primary text-primary",
+      headerBg:   "bg-primary/10 text-primary",
       cellBg:     "bg-primary/40",
       dot:        "bg-primary",
-      tabActive:  "bg-primary border-primary",
+      tabActive:  "bg-primary/10 border-primary",
       tabText:    "text-primary",
     },
     {
       key: "current" as const, label: "Current Week", weekStart: currentWeekStart, schedules: currSchedules,
-      headerBg:   "bg-success text-success",
+      headerBg:   "bg-success/10 text-success",
       cellBg:     "bg-success/40",
       dot:        "bg-success",
-      tabActive:  "bg-success border-success",
+      tabActive:  "bg-success/10 border-success",
       tabText:    "text-success",
     },
     {
       key: "next" as const, label: "Next Week", weekStart: nextWeekStart, schedules: nextSchedules,
-      headerBg:   "bg-info text-info",
+      headerBg:   "bg-info/10 text-info",
       cellBg:     "bg-info/40",
       dot:        "bg-info",
-      tabActive:  "bg-info border-info",
+      tabActive:  "bg-info/10 border-info",
       tabText:    "text-info",
     },
   ];
@@ -580,13 +583,13 @@ export default function AttendancePage() {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <PageHeader
           icon={<Clock className="h-5 w-5" />}
-          title="HR Management"
+          title="HR & attendance"
           subtitle="Attendance, leave requests, and schedules"
         />
         <OutletFilterSelect outletId={selectedOutletId} setOutletId={setOutletId} outlets={outlets} isSuperAdmin={isSuperAdminFilter} />
       </div>
 
-      <Tabs defaultValue="attendance">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex-wrap h-auto gap-1">
           <TabsTrigger value="attendance" className="gap-1.5"><Clock      className="h-3.5 w-3.5" />Attendance</TabsTrigger>
           <TabsTrigger value="leaves"     className="gap-1.5"><FileText   className="h-3.5 w-3.5" />Leave Requests</TabsTrigger>
@@ -712,10 +715,10 @@ export default function AttendancePage() {
                             editRow === r.id ? (
                               <>
                                 <Button size="icon" variant="ghost" className="h-7 w-7 text-success" onClick={() => saveEdit(r)}><Save className="h-3.5 w-3.5" /></Button>
-                                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditRow(null)}><X className="h-3.5 w-3.5" /></Button>
+                                <Button aria-label="Cancel" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditRow(null)}><X className="h-3.5 w-3.5" /></Button>
                               </>
                             ) : (
-                              <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => startEdit(r)}><Edit2 className="h-3.5 w-3.5" /></Button>
+                              <Button aria-label="Edit" size="icon" variant="ghost" className="h-7 w-7" onClick={() => startEdit(r)}><Edit2 className="h-3.5 w-3.5" /></Button>
                             )
                           )}
                         </div>
@@ -886,12 +889,12 @@ export default function AttendancePage() {
                                     onClick={() => updateBalanceMut.mutate({ userId: u.id, data: balanceEdit })}>
                                     <Save className="h-3.5 w-3.5" />
                                   </Button>
-                                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditBalance(null)}>
+                                  <Button aria-label="Cancel" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditBalance(null)}>
                                     <X className="h-3.5 w-3.5" />
                                   </Button>
                                 </div>
                               ) : (
-                                <Button size="icon" variant="ghost" className="h-7 w-7 float-right"
+                                <Button aria-label="Edit" size="icon" variant="ghost" className="h-7 w-7 float-right"
                                   onClick={() => { setEditBalance(u.id); setBalanceEdit({ annual, sick, casual, halfday }); }}>
                                   <Edit2 className="h-3.5 w-3.5" />
                                 </Button>

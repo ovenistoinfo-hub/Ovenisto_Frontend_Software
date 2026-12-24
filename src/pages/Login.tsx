@@ -7,33 +7,21 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
+import { TwoFactorStep } from "@/components/auth/TwoFactorStep";
+import type { AuthUser, TwoFactorChallenge } from "@/services/auth.service";
 import { toast } from "sonner";
-
-// Returns the default landing page for each role
-function getDefaultRouteForRole(role?: string): string {
-  switch (role) {
-    case 'Waiter':           return '/waiter';
-    case 'Kitchen Staff':    return '/kitchens';
-    case 'Kitchen Manager':  return '/kitchens';
-    case 'Cashier':          return '/pos';
-    case 'Delivery Manager': return '/delivery';
-    case 'Store Manager':    return '/stock';
-    case 'Accountant':       return '/sales';
-    case 'Rider':            return '/my-portal';
-    case 'Customer Screen':  return '/customer-display';
-    default:                 return '/';
-  }
-}
+import { homeRoute } from "@/lib/homeRoute";
 
 const Login = () => {
-  const [email, setEmail] = useState("admin@ovenisto.com");
-  const [password, setPassword] = useState("password123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [remember, setRemember] = useState(true);
   const [showForgot, setShowForgot] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
-  const { login } = useAuth();
+  const [codeStep, setCodeStep] = useState<TwoFactorChallenge | null>(null);
+  const { login, finishLogin } = useAuth();
   const navigate = useNavigate();
 
   // Warm up the Neon DB while the user is typing credentials, so it's already
@@ -50,16 +38,19 @@ const Login = () => {
     if (!email.trim() || !password.trim()) { toast.error("Email and password are required"); return; }
     localStorage.setItem("ovenisto_remember", remember ? "true" : "false");
     setLoading(true);
-    const ok = await login(email, password);
+    const result = await login(email, password);
     setLoading(false);
-    if (ok) {
-      toast.success("Welcome back!");
-      // Read the stored user to get their role for navigation
-      const stored = localStorage.getItem("ovenisto_user");
-      const userData = stored ? JSON.parse(stored) : null;
-      navigate(getDefaultRouteForRole(userData?.role));
-    }
-    else { toast.error("Invalid email or password"); }
+    if (!result) welcome();
+    else if (typeof result === "string") toast.error(result);
+    else { setPassword(""); setCodeStep(result); }
+  };
+
+  const welcome = () => {
+    toast.success("Welcome back!");
+    // Read the stored user to get their role for navigation
+    const stored = localStorage.getItem("ovenisto_user");
+    const userData = stored ? JSON.parse(stored) : null;
+    navigate(homeRoute(userData?.role, userData?.offNetwork));
   };
 
   const handleForgotPassword = () => {
@@ -81,6 +72,9 @@ const Login = () => {
             </div>
             <p className="text-muted-foreground text-sm">Restaurant Management System</p>
           </div>
+          {codeStep ? (
+            <TwoFactorStep step={codeStep} onBack={() => setCodeStep(null)} onDone={(user: AuthUser) => { finishLogin(user); welcome(); }} />
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="text-sm font-medium text-foreground mb-1.5 block">Email</label>
@@ -106,6 +100,7 @@ const Login = () => {
               {loading ? "Signing in..." : "Sign In"}
             </Button>
           </form>
+          )}
           <p className="text-center text-[10px] text-muted-foreground mt-8">Version 8.0</p>
         </CardContent>
       </Card>

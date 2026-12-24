@@ -24,8 +24,8 @@ import { useOutletFilter } from "@/hooks/useOutletFilter";
 import { useModuleEvents } from "@/hooks/use-module-events";
 
 const STATUS_STYLE: Record<string, string> = {
-  PENDING: "bg-warning text-warning",
-  APPROVED: "bg-info text-info",
+  PENDING: "bg-warning/10 text-warning",
+  APPROVED: "bg-info/10 text-info",
   FULFILLED: "bg-success/10 text-success",
   REJECTED: "bg-muted text-muted-foreground",
   CANCELLED: "bg-muted text-muted-foreground",
@@ -422,7 +422,7 @@ const Demands = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={<ClipboardList className="h-5 w-5" />} title="Demand Lists" subtitle="Warehouse stock request and approval management" actions={
+      <PageHeader icon={<ClipboardList className="h-5 w-5" />} title="Demand lists" subtitle="Warehouse stock request and approval management" actions={
         <div className="flex items-center gap-2">
           {canCreate && (<Button className="gradient-primary text-primary-foreground" onClick={() => { if (showDialog) { setShowDialog(false); } else { openAdd(); } }}>{showDialog ? <><X className="h-4 w-4 mr-2" />Close Form</> : <><Plus className="h-4 w-4 mr-2" />New Demand</>}</Button>)}
         </div>
@@ -495,8 +495,8 @@ const Demands = () => {
             </div>
 
             {/* Add ingredient row */}
-            <div className="flex gap-2 items-end">
-              <div className="flex-1">
+            <div className="flex flex-wrap gap-2 items-end max-sm:[&>button]:flex-1">
+              <div className="w-full sm:w-auto sm:flex-1">
                 <Label className="text-xs text-muted-foreground">
                   Add Ingredient{requestingWHId && selectedReqWH ? ` — stock from ${selectedReqWH.name}` : ""}
                 </Label>
@@ -541,7 +541,7 @@ const Demands = () => {
                             onChange={e => { const qty = Number(e.target.value); setItems(prev => prev.map((it, i) => i === idx ? { ...it, requestedQty: qty } : it)); }} />
                         </TableCell>
                         <TableCell>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setItems(p => p.filter((_, i) => i !== idx))}>
+                          <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setItems(p => p.filter((_, i) => i !== idx))}>
                             <Trash2 className="h-3 w-3" />
                           </Button>
                         </TableCell>
@@ -567,7 +567,7 @@ const Demands = () => {
         </Card>
       ) : canApprove ? (
         <Tabs defaultValue="incoming">
-          <TabsList>
+          <TabsList className="h-auto flex-wrap">
             <TabsTrigger value="incoming">
               <ClipboardList className="h-4 w-4 mr-1.5" />
               Requests to Review ({incomingDemands.length})

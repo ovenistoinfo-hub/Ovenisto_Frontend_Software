@@ -1,3 +1,4 @@
+import { formatMinutes } from "@/lib/formatMinutes";
 import { useState, useEffect, useCallback, useMemo, Fragment } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -23,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { statusTone } from "@/lib/statusTone";
 import { useData } from "@/contexts/DataContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { AlertsBell } from "@/components/alerts/AlertsBell";
 import { orderService, KitchenRecord } from "@/services/order.service";
 import { useVisiblePolling } from "@/hooks/use-visible-polling";
 import { useOrderEvents } from "@/hooks/use-order-events";
@@ -30,6 +32,7 @@ import { OrderPlacedPrintModal, type PlacedOrderSlipData } from "@/components/po
 import { orderMapsUrl, hasLivePoint } from "@/lib/maps";
 import { useWebsiteOrders } from "@/hooks/useWebsiteOrders";
 import { WebsiteOrdersInbox } from "@/components/website/WebsiteOrdersInbox";
+import { GiftNote } from "@/components/website/GiftNote";
 
 // ─── Status Definitions & Professional Theme Config ───────────────────────
 
@@ -137,7 +140,7 @@ const ItemTimerPill = ({ status, cook, compact = false }: { status: ItemKitchenS
       return (
         <span className={cn(base, "bg-destructive text-destructive-foreground border-destructive shadow-md animate-pulse")}>
           <AlertCircle className={iconCls} />
-          {compact ? `+${cook.overdueMin}m` : `+${cook.overdueMin}m overdue`}
+          {compact ? `+${formatMinutes(cook.overdueMin)}` : `+${formatMinutes(cook.overdueMin)} overdue`}
         </span>
       );
     }
@@ -842,7 +845,7 @@ const OrderStatusBoard = () => {
                 <div className="flex items-center justify-between text-[10px]">
                   <span className={cn("font-bold flex items-center gap-1", cookInfo.isOverdue ? "text-destructive" : cookInfo.remainingMin <= 2 ? statusTone("pending").text : statusTone("preparing").text)}>
                     <ChefHat className="h-3 w-3" />
-                    {cookInfo.isOverdue ? `Overdue +${cookInfo.elapsedMin - cookInfo.maxCookTime}m` : `${cookInfo.remainingMin}m left`}
+                    {cookInfo.isOverdue ? `Overdue +${formatMinutes(cookInfo.elapsedMin - cookInfo.maxCookTime)}` : `${cookInfo.remainingMin}m left`}
                   </span>
                   <span className="text-muted-foreground font-mono">{cookInfo.maxCookTime}m max</span>
                 </div>
@@ -933,7 +936,8 @@ const OrderStatusBoard = () => {
             <div className="h-8 w-8 rounded-lg gradient-primary flex items-center justify-center shadow-xs">
               <BarChart3 className="h-4 w-4 text-primary-foreground" />
             </div>
-            <div>
+            {/* Hidden on a phone, where it pushed the buttons off the screen. */}
+            <div className="hidden lg:block">
               <h1 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
                 Order Status Console
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-primary/10 text-primary border border-primary/20">
@@ -945,6 +949,8 @@ const OrderStatusBoard = () => {
         </div>
 
         <div className="flex items-center gap-3">
+          <AlertsBell />
+
           {/* Website orders are approved here: opens their inbox in place of the board. */}
           {canWebsite && (
             <button
@@ -961,7 +967,7 @@ const OrderStatusBoard = () => {
               )}
             >
               <Globe className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">Website Orders</span>
+              <span className="hidden whitespace-nowrap sm:inline">Website Orders</span>
               <span className={cn(
                 "inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-md px-1.5 font-mono text-[11px] font-bold",
                 showWebsite ? "bg-white/20 text-primary-foreground" : websitePending > 0 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
@@ -986,7 +992,7 @@ const OrderStatusBoard = () => {
           )}
 
           {/* View Mode Switcher */}
-          <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+          <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
             <button
               onClick={() => setViewMode("columns")}
               className={cn(
@@ -995,7 +1001,7 @@ const OrderStatusBoard = () => {
               )}
             >
               <Columns className="h-3.5 w-3.5 text-primary" />
-              <span className="hidden md:inline">Type Columns</span>
+              <span className="hidden whitespace-nowrap lg:inline">Type Columns</span>
             </button>
             <button
               onClick={() => setViewMode("grid")}
@@ -1005,7 +1011,7 @@ const OrderStatusBoard = () => {
               )}
             >
               <LayoutGrid className="h-3.5 w-3.5 text-primary" />
-              <span className="hidden md:inline">Grid View</span>
+              <span className="hidden whitespace-nowrap lg:inline">Grid View</span>
             </button>
           </div>
 
@@ -1016,7 +1022,7 @@ const OrderStatusBoard = () => {
             </Label>
           </div>
 
-          <div className="flex items-center gap-2 bg-card border border-border/80 rounded-lg px-2.5 py-1 shadow-xs">
+          <div className="hidden xl:flex items-center gap-2 bg-card border border-border/80 rounded-lg px-2.5 py-1 shadow-xs">
             <Clock className="h-3.5 w-3.5 text-primary" />
             <span className="text-xs font-mono font-bold text-foreground tracking-tight">
               {time.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
@@ -1027,7 +1033,7 @@ const OrderStatusBoard = () => {
 
       {/* ════════════ TOP HERO STATUS CARDS (ALL ACTIVE + STATUSES) ════════════ */}
       <div className="px-4 sm:px-6 py-3 bg-card/60 border-b border-border/60 shrink-0">
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 w-full">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 w-full">
           {(["active", "pending", "preparing", "ready", "completed"] as FilterStatus[]).map((statusKey) => {
             const cfg = statusConfig[statusKey];
             const Icon = cfg.icon;
@@ -1039,17 +1045,17 @@ const OrderStatusBoard = () => {
                 key={statusKey}
                 onClick={() => { setActiveStatus(statusKey); setShowWebsite(false); }}
                 className={cn(
-                  "p-3 rounded-xl text-left border transition-all duration-150 relative overflow-hidden group cursor-pointer",
+                  "p-2.5 sm:p-3 rounded-xl text-left border transition-all duration-150 relative overflow-hidden group cursor-pointer first:col-span-2 sm:first:col-span-1",
                   isActive
                     ? cfg.bgActive
                     : "bg-card hover:bg-card/90 border-border/60 text-muted-foreground"
                 )}
               >
                 <div className="flex items-center justify-between relative z-10">
-                  <span className={cn("text-xs font-semibold uppercase tracking-wider", isActive ? cfg.text : "text-muted-foreground")}>
+                  <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wide lg:tracking-wider", isActive ? cfg.text : "text-muted-foreground")}>
                     {cfg.label}
                   </span>
-                  <div className={cn("h-7 w-7 rounded-lg flex items-center justify-center transition-transform group-hover:scale-105", cfg.iconBg)}>
+                  <div className={cn("hidden h-7 w-7 rounded-lg items-center justify-center transition-transform group-hover:scale-105 lg:flex", cfg.iconBg)}>
                     <Icon className="h-4 w-4" />
                   </div>
                 </div>
@@ -1063,7 +1069,7 @@ const OrderStatusBoard = () => {
                     <Skeleton className="h-7 w-10" />
                   )}
                   {isActive && (
-                    <span className={cn("text-[9px] font-bold px-2 py-0.5 rounded-full", cfg.pill)}>
+                    <span className={cn("text-[9px] font-bold px-2 py-0.5 rounded-full sm:hidden lg:inline", cfg.pill)}>
                       Active Filter
                     </span>
                   )}
@@ -1087,16 +1093,16 @@ const OrderStatusBoard = () => {
       </div>
 
       {/* ════════════ MAIN CONTENT AREA (FULL SCREEN WIDTH) ════════════ */}
-      <main className="flex-1 overflow-hidden p-4 sm:px-6 py-4 bg-muted/10 w-full">
+      <main className="flex-1 overflow-y-auto lg:overflow-hidden p-4 sm:px-6 py-4 bg-muted/10 w-full">
         {showWebsite ? (
           /* ── WEBSITE ORDERS: accept / decline the ones waiting ── */
           <WebsiteOrdersInbox onClose={() => setShowWebsite(false)} />
         ) : !hasLoaded ? (
           /* ── FIRST-LOAD SKELETON (mirrors the columns / grid layout) ── */
           viewMode === "columns" ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 h-full w-full overflow-hidden">
+            <div className="grid w-full grid-cols-1 gap-4 lg:h-full lg:grid-cols-3 lg:gap-6 lg:overflow-hidden">
               {orderColumns.map((col) => (
-                <div key={col.key} className="flex flex-col h-full bg-card rounded-2xl border border-border/70 overflow-hidden shadow-xs">
+                <div key={col.key} className="flex flex-col lg:h-full bg-card rounded-2xl border border-border/70 overflow-hidden shadow-xs">
                   <div className="p-3.5 border-b border-border/60 bg-muted/30 flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-2.5">
                       <Skeleton className="h-8 w-8 rounded-lg" />
@@ -1135,14 +1141,14 @@ const OrderStatusBoard = () => {
           </div>
         ) : viewMode === "columns" ? (
           /* ── MULTI-COLUMN LAYOUT BY ORDER TYPE (FULL WIDTH 3 COLUMNS) ── */
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 h-full w-full overflow-hidden">
+          <div className="grid w-full grid-cols-1 gap-4 lg:h-full lg:grid-cols-3 lg:gap-6 lg:overflow-hidden">
             {orderColumns.map((col) => {
               const colOrders = ordersByColumn[col.key] || [];
               const ColIcon = col.icon;
               const totalColSum = colOrders.reduce((s, o) => s + o.total, 0);
 
               return (
-                <div key={col.key} className="flex flex-col h-full bg-card rounded-2xl border border-border/70 overflow-hidden shadow-xs">
+                <div key={col.key} className="flex flex-col lg:h-full bg-card rounded-2xl border border-border/70 overflow-hidden shadow-xs">
                   {/* Column Header */}
                   <div className="p-3.5 border-b border-border/60 bg-muted/30 flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-2.5">
@@ -1169,9 +1175,9 @@ const OrderStatusBoard = () => {
                   </div>
 
                   {/* Column Cards Vertical Scroll Container */}
-                  <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+                  <div className="grid flex-1 content-start items-start gap-3 p-3 custom-scrollbar sm:grid-cols-2 lg:grid-cols-1 lg:overflow-y-auto">
                     {colOrders.length === 0 ? (
-                      <div className="h-40 flex flex-col items-center justify-center text-center p-4 border border-dashed border-border/50 rounded-xl">
+                      <div className="col-span-full h-24 lg:h-40 flex flex-col items-center justify-center text-center p-4 border border-dashed border-border/50 rounded-xl">
                         <p className="text-xs font-bold text-muted-foreground">No {col.title} orders</p>
                         <p className="text-[10px] text-muted-foreground">in {activeStatus} state</p>
                       </div>
@@ -1185,7 +1191,7 @@ const OrderStatusBoard = () => {
           </div>
         ) : (
           /* ── FULL GRID VIEW ── */
-          <div className="h-full overflow-y-auto w-full pr-1">
+          <div className="lg:h-full lg:overflow-y-auto w-full lg:pr-1">
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3.5">
               {activeStatusOrders.map((order) => renderOrderCard(order))}
             </div>
@@ -1194,7 +1200,7 @@ const OrderStatusBoard = () => {
       </main>
 
       {/* ════════════ BOTTOM KPI SUMMARY BAR ════════════ */}
-      <footer className="bg-card border-t border-border/60 flex items-center justify-center gap-6 sm:gap-12 px-4 py-2.5 shrink-0 shadow-xs">
+      <footer className="bg-card border-t border-border/60 hidden sm:flex items-center justify-center gap-6 lg:gap-12 px-4 py-2.5 shrink-0 shadow-xs">
         <div className="flex items-center gap-2.5">
           <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center">
             <ShoppingBag className="h-3.5 w-3.5 text-primary" />
@@ -1278,6 +1284,7 @@ const OrderStatusBoard = () => {
                     {selectedOrder.tableNumber && (
                       <p><span className="text-muted-foreground">Table:</span> <strong className="text-primary font-semibold">#{selectedOrder.tableNumber}</strong></p>
                     )}
+                    <GiftNote className="col-span-2" name={(selectedOrder as any).giftRecipientName} phone={(selectedOrder as any).giftRecipientPhone} message={(selectedOrder as any).giftMessage} />
                     {selectedOrder.deliveryAddress && (
                       <div className="col-span-2 flex flex-col items-start gap-1">
                         <p><span className="text-muted-foreground">Address:</span> <strong className="text-foreground">{selectedOrder.deliveryAddress}</strong></p>

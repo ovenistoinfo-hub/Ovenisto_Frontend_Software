@@ -17,6 +17,45 @@ export interface UserRecord {
   lastLogin: string | null;
   createdAt: string;
   outlet: { id: string; name: string; code: string } | null;
+  /** An authenticator app is set up (list only). */
+  twoFactorOn?: boolean;
+  /** Set on a create/update answer when the change waits for the owner (Super Admin). */
+  pendingApproval?: AccountApprovalType | null;
+}
+
+export type AccountApprovalType = 'new_account' | 'role_change' | 'reactivate';
+
+export interface AccountApproval {
+  id: string;
+  type: AccountApprovalType;
+  status: 'pending' | 'approved' | 'rejected';
+  targetUserId: string;
+  targetName: string;
+  targetEmail: string | null;
+  targetRole: string | null;
+  targetStatus: string | null;
+  outletId: string | null;
+  requestedById: string;
+  requestedByName: string;
+  fromRole: string | null;
+  newRole: string | null;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  note: string | null;
+  createdAt: string;
+  /** Approve stays unavailable for a new account until an employee record is linked. */
+  employeeLinked: boolean;
+}
+
+export interface ActivityEntry {
+  id: string;
+  outletId: string | null;
+  actorName: string;
+  action: string;
+  targetUserId: string | null;
+  targetName: string | null;
+  summary: string;
+  createdAt: string;
 }
 
 interface UsersListResponse {
@@ -88,6 +127,12 @@ export interface StaffPickerRecord {
 }
 
 export const userService = {
+  /** Ids of the staff whose app is open right now (own branch, or every branch for a Super Admin). */
+  async getOnlineIds(): Promise<string[]> {
+    const res = await api.get<{ success: boolean; data: string[] }>('/users/online');
+    return res.data;
+  },
+
   /**
    * Minimal user list (id/name/role) accessible to any POS-facing role — used to
    * populate the cancellation-request approver/responsible-person dropdowns, unlike
@@ -159,10 +204,27 @@ export const userService = {
     return res.data;
   },
 
-  /**
-   * Deactivate a user (soft delete)
-   */
-  async deleteUser(id: string): Promise<void> {
-    await api.delete(`/users/${id}`);
+  /** Forget someone's lost phone; their next sign-in shows a new QR code. */
+  async resetTwoFactor(id: string): Promise<void> {
+    await api.post(`/users/${id}/two-factor/reset`);
+  },
+
+  /** Owner approval requests: open ones, or decided ones (newest first). */
+  async getApprovals(status: 'pending' | 'decided' = 'pending'): Promise<AccountApproval[]> {
+    const res = await api.get<{ success: boolean; data: AccountApproval[] }>(`/users/approvals?status=${status}&limit=100`);
+    return res.data;
+  },
+
+  /** Super Admin only. */
+  async decideApproval(id: string, decision: 'approve' | 'reject', note?: string): Promise<void> {
+    await api.post(`/users/approvals/${id}/decide`, { decision, ...(note ? { note } : {}) });
+  },
+
+  /** Account activity, newest first (Super Admin, Admin). */
+  async getActivity(page = 1, limit = 30, filters: { from?: string; to?: string; type?: string } = {}): Promise<{ data: ActivityEntry[]; meta: UsersListResponse['meta'] }> {
+    const q = new URLSearchParams({ page: String(page), limit: String(limit) });
+    Object.entries(filters).forEach(([k, v]) => v && q.set(k, v));
+    const res = await api.get<{ success: boolean; data: ActivityEntry[]; meta: UsersListResponse['meta'] }>(`/users/activity?${q}`);
+    return { data: res.data, meta: res.meta };
   },
 };

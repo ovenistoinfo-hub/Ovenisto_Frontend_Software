@@ -42,7 +42,7 @@ function getStatus(s: WarehouseStockRecord): StockStatus {
 
 const STATUS_STYLE: Record<StockStatus, string> = {
   EMPTY: "bg-destructive/10 text-destructive",
-  LOW: "bg-warning text-warning",
+  LOW: "bg-warning/10 text-warning",
   NORMAL: "bg-success/10 text-success",
 };
 const STATUS_ORDER: Record<StockStatus, number> = { EMPTY: 0, LOW: 1, NORMAL: 2 };
@@ -704,7 +704,7 @@ const Warehouses = () => {
           <div className="flex items-center gap-2 flex-wrap">
             {warehouses.length > 1 && (
               <Select value={selectedId} onValueChange={setSelectedId}>
-                <SelectTrigger className="w-56"><SelectValue placeholder="Select warehouse" /></SelectTrigger>
+                <SelectTrigger className="w-full sm:w-56"><SelectValue placeholder="Select warehouse" /></SelectTrigger>
                 <SelectContent>
                   {warehouses.map(w => <SelectItem key={w.id} value={w.id}>{w.name} ({w.type})</SelectItem>)}
                 </SelectContent>
@@ -780,12 +780,12 @@ const Warehouses = () => {
           {/* Filters */}
           <Card className="shadow-sm"><CardHeader className="pb-3">
             <div className="flex gap-3 items-end flex-wrap">
-              <div className="flex-1 min-w-[180px]"><Label className="text-xs text-muted-foreground">Search</Label><div className="relative"><Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name or brand..." className="pl-9" /></div></div>
-              <div className="w-40"><Label className="text-xs text-muted-foreground">Category</Label><Select value={categoryFilter || "__all__"} onValueChange={v => setCategoryFilter(v === "__all__" ? "" : v)}><SelectTrigger><SelectValue placeholder="All" /></SelectTrigger><SelectContent><SelectItem value="__all__">All Categories</SelectItem>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div>
-              <div className="w-44"><Label className="text-xs text-muted-foreground">Vendor</Label><Select value={vendorFilter || "__all__"} onValueChange={v => setVendorFilter(v === "__all__" ? "" : v)}><SelectTrigger><SelectValue placeholder="All" /></SelectTrigger><SelectContent><SelectItem value="__all__">All Vendors</SelectItem>{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select></div>
-              <div className="w-36"><Label className="text-xs text-muted-foreground">Unit</Label><Select value={unitFilter || "__all__"} onValueChange={v => setUnitFilter(v === "__all__" ? "" : v)}><SelectTrigger><SelectValue placeholder="All" /></SelectTrigger><SelectContent><SelectItem value="__all__">All Units</SelectItem>{uniqueUnits.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent></Select></div>
+              <div className="w-full sm:w-auto sm:min-w-[180px] sm:flex-1"><Label className="text-xs text-muted-foreground">Search</Label><div className="relative"><Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name or brand..." className="pl-9" /></div></div>
+              <div className="w-[calc(50%-0.375rem)] sm:w-40"><Label className="text-xs text-muted-foreground">Category</Label><Select value={categoryFilter || "__all__"} onValueChange={v => setCategoryFilter(v === "__all__" ? "" : v)}><SelectTrigger><SelectValue placeholder="All" /></SelectTrigger><SelectContent><SelectItem value="__all__">All Categories</SelectItem>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div>
+              <div className="w-[calc(50%-0.375rem)] sm:w-44"><Label className="text-xs text-muted-foreground">Vendor</Label><Select value={vendorFilter || "__all__"} onValueChange={v => setVendorFilter(v === "__all__" ? "" : v)}><SelectTrigger><SelectValue placeholder="All" /></SelectTrigger><SelectContent><SelectItem value="__all__">All Vendors</SelectItem>{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select></div>
+              <div className="w-[calc(50%-0.375rem)] sm:w-36"><Label className="text-xs text-muted-foreground">Unit</Label><Select value={unitFilter || "__all__"} onValueChange={v => setUnitFilter(v === "__all__" ? "" : v)}><SelectTrigger><SelectValue placeholder="All" /></SelectTrigger><SelectContent><SelectItem value="__all__">All Units</SelectItem>{uniqueUnits.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent></Select></div>
               {uniqueBrands.length > 0 && (
-                <div className="w-40"><Label className="text-xs text-muted-foreground">Brand</Label><Select value={brandFilter || "__all__"} onValueChange={v => setBrandFilter(v === "__all__" ? "" : v)}><SelectTrigger><SelectValue placeholder="All" /></SelectTrigger><SelectContent><SelectItem value="__all__">All Brands</SelectItem>{uniqueBrands.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent></Select></div>
+                <div className="w-[calc(50%-0.375rem)] sm:w-40"><Label className="text-xs text-muted-foreground">Brand</Label><Select value={brandFilter || "__all__"} onValueChange={v => setBrandFilter(v === "__all__" ? "" : v)}><SelectTrigger><SelectValue placeholder="All" /></SelectTrigger><SelectContent><SelectItem value="__all__">All Brands</SelectItem>{uniqueBrands.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent></Select></div>
               )}
             </div>
           </CardHeader></Card>
@@ -868,7 +868,7 @@ const Warehouses = () => {
                                 <Badge key={id} variant="secondary" className="flex items-center gap-1 py-0.5 pr-1 pl-2">
                                   <span className="text-xs font-semibold">{s.name}</span>
                                   {(!(!canManualEntry && !!apSelectedRequestId)) && (
-                                    <Button
+                                    <Button aria-label="Close"
                                       type="button" variant="ghost" size="icon"
                                       className="h-4 w-4 rounded-full p-0 text-muted-foreground hover:text-foreground"
                                       onClick={() => handleRemoveApSupplier(id)}
@@ -1028,7 +1028,7 @@ const Warehouses = () => {
                                 >
                                   <Plus className="h-4 w-4" />
                                 </Button>
-                                <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-destructive" onClick={() => apRemoveItemRow(originalIdx)}>
+                                <Button aria-label="Delete" variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-destructive" onClick={() => apRemoveItemRow(originalIdx)}>
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
                               </div>
@@ -1189,7 +1189,7 @@ const Warehouses = () => {
                               />
                             </TableCell>
                             <TableCell>
-                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                              <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive"
                                 onClick={() => setPrItems(prev => prev.filter((_, i) => i !== idx))}>
                                 <Trash2 className="h-3 w-3" />
                               </Button>
@@ -1379,7 +1379,7 @@ const Warehouses = () => {
                           <div className="text-lg font-bold">{gi + 1}. {g.ingredientName}</div>
                           <div className="text-xs text-muted-foreground mt-0.5">{g.brand ? `${g.brand} · ` : ""}{g.unit || "—"}</div>
                         </div>
-                        <Badge variant="secondary" className={`text-sm px-3 py-1 ${isExpiredView ? "bg-destructive/10 text-destructive" : "bg-primary text-primary"}`}>
+                        <Badge variant="secondary" className={`text-sm px-3 py-1 ${isExpiredView ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>
                           {g.affectedQty} {g.unit} {isExpiredView ? "expired" : "expiring soon"}
                         </Badge>
                       </div>
@@ -1402,7 +1402,7 @@ const Warehouses = () => {
                                   <div className="text-xs text-muted-foreground">Expiry: {b.expiryDate} · Purchased: {b.purchasedAt}</div>
                                 </div>
                               </div>
-                              <Badge variant="secondary" className={daysLeft < 0 ? "bg-destructive/10 text-destructive" : "bg-primary text-primary"}>
+                              <Badge variant="secondary" className={daysLeft < 0 ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}>
                                 {daysLeft < 0 ? "Expired" : `${daysLeft}d left`}
                               </Badge>
                             </div>

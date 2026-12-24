@@ -11,11 +11,12 @@ import { TimePicker } from "@/components/ui/time-picker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, formatPakistaniPhone, isValidPakistaniPhone } from "@/lib/utils";
 import { settingsService, type SettingsRecord } from "@/services/settings.service";
 import { mealTypeService, type MealTypeRecord } from "@/services/mealType.service";
 import { parseWebsiteConfig, withServiceHours } from "@/lib/websiteConfig";
 import { formatMealHours, isWindowInside } from "@/lib/mealTime";
+import { WithPreview, ReceiptPreview } from "@/components/settings/SettingsPreviews";
 import { Section, Field, ToggleRow } from "@/components/settings/SettingsParts";
 
 type Times = { open: string; close: string };
@@ -33,6 +34,8 @@ interface GeneralForm {
   tableManagement: boolean;
   onlineOrders: boolean;
   graceMinutes: number;
+  /** "" = no alert. */
+  discountAlert: string;
   /** "" = not set. */
   hours: Times;
   /** Per MealType id; keeps entries of inactive meal types too. */
@@ -46,7 +49,8 @@ function formFromSettings(data: SettingsRecord): GeneralForm {
   const { hours, mealHours } = parseWebsiteConfig(data.websiteConfig);
   return {
     businessName: data.restaurantName || "",
-    phone: data.phone || "",
+    // An odd stored number stays as it is, so the field shows it as wrong instead of cutting digits off.
+    phone: isValidPakistaniPhone(data.phone) ? formatPakistaniPhone(data.phone) : data.phone || "",
     email: data.email || "",
     address: data.address || "",
     currency: data.currency || "Rs.",
@@ -57,6 +61,7 @@ function formFromSettings(data: SettingsRecord): GeneralForm {
     tableManagement: data.tableManagement,
     onlineOrders: data.onlineOrders,
     graceMinutes: data.graceMinutes ?? 15,
+    discountAlert: data.discountAlertPercent == null ? "" : String(data.discountAlertPercent),
     hours: hours ?? NO_TIMES,
     mealTimes: mealHours,
   };
@@ -118,6 +123,7 @@ export function GeneralSettingsTab() {
   }
 
   const dirty = JSON.stringify(form) !== savedSnapshot;
+  const badPhone = !!form.phone && !isValidPakistaniPhone(form.phone);
   const hoursState = timesState(form.hours);
   const overnight = hoursState === "set" && form.hours.close <= form.hours.open;
   // Meal times must sit inside the opening hours (when set); the pickers only offer those times.
@@ -138,10 +144,13 @@ export function GeneralSettingsTab() {
   const save = async () => {
     if (!form.businessName.trim()) return toast.error("Business name is required");
     if (!form.currency.trim()) return toast.error("Currency is required");
+    if (badPhone) return toast.error("Phone number must be exactly 11 digits (e.g. 0300-1234567)");
     const rate = Number(form.taxRate);
     if (isNaN(rate) || rate < 0 || rate > 100) return toast.error("Tax rate must be between 0 and 100");
     if (form.email && !form.email.includes("@")) return toast.error("Invalid email format");
     if (form.graceMinutes < 10 || form.graceMinutes > 30) return toast.error("Grace period must be between 10 and 30 minutes");
+    const discountAlert = form.discountAlert.trim() === "" ? null : Number(form.discountAlert);
+    if (discountAlert !== null && (!Number.isInteger(discountAlert) || discountAlert < 0 || discountAlert > 99)) return toast.error("Discount alert must be a whole number from 0 to 99, or empty");
     if (hoursState === "invalid") return toast.error("Set both opening and closing time (different), or clear both");
     const mealHours: Record<string, Times> = {};
     for (const [id, t] of Object.entries(form.mealTimes)) {
@@ -167,6 +176,7 @@ export function GeneralSettingsTab() {
         tableManagement: form.tableManagement,
         onlineOrders: form.onlineOrders,
         graceMinutes: form.graceMinutes,
+        discountAlertPercent: discountAlert,
         paymentMethods: form.paymentMethods,
         websiteConfig,
       });
@@ -198,14 +208,41 @@ export function GeneralSettingsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 xl:grid-cols-2 items-start">
+      <WithPreview
+        preview={
+          <ReceiptPreview
+            name={form.businessName}
+            address={form.address}
+            phone={form.phone}
+            header={form.receiptHeader}
+            currency={form.currency}
+            taxName={form.taxName}
+            taxRate={Number(form.taxRate) || 0}
+          />
+        }
+      >
         <Section icon={Store} title="Business profile" description="Shown on receipts, the website and customer screens.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="gs-name" label="Business name">
               <Input id="gs-name" value={form.businessName} onChange={(e) => set("businessName", e.target.value)} />
             </Field>
             <Field id="gs-phone" label="Phone">
-              <Input id="gs-phone" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="03XX-XXXXXXX" />
+              <Input
+                id="gs-phone"
+                inputMode="tel"
+                maxLength={16}
+                placeholder="0300-1234567"
+                value={form.phone}
+                onChange={(e) => set("phone", formatPakistaniPhone(e.target.value))}
+                aria-invalid={badPhone}
+                aria-describedby={badPhone ? "gs-phone-error" : undefined}
+                className={cn("transition-colors", badPhone && "border-destructive focus-visible:ring-destructive")}
+              />
+              {badPhone && (
+                <p id="gs-phone-error" className="text-[11px] text-destructive motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1">
+                  Enter 11 digits, e.g. 0300-1234567
+                </p>
+              )}
             </Field>
           </div>
           <Field id="gs-email" label="Email">
@@ -268,20 +305,29 @@ export function GeneralSettingsTab() {
               </SelectContent>
             </Select>
           </Field>
+          <Field id="gs-discount-alert" label="Discount alert (%)" hint="Super Admin, Admins and Managers get an alert when staff take more than this off a bill on POS. 0 to 99. Deals and promo codes don't count. Leave empty for no alert.">
+            {/* Whole numbers 0 to 99 only: anything else can't be typed. */}
+            <Input
+              id="gs-discount-alert"
+              inputMode="numeric"
+              placeholder="No alert"
+              value={form.discountAlert}
+              onChange={(e) => { if (/^\d{0,2}$/.test(e.target.value)) set("discountAlert", e.target.value); }}
+            />
+          </Field>
         </Section>
 
         <Section
           icon={UtensilsCrossed}
           title="Meal times"
           description="Outside a meal's time its dishes show “Not available” on POS, Waiter Panel, Self-Order and the website. Times stay inside the opening hours; leave a meal blank to serve it all day."
-          className="xl:col-span-2"
         >
           {mealTypes === null ? (
             <Skeleton className="h-24 w-full" />
           ) : mealTypes.length === 0 ? (
             <p className="text-sm text-muted-foreground">No active meal types yet. Add them under Items → Meal Types.</p>
           ) : (
-            <div className="grid gap-3 lg:grid-cols-2">
+            <div className="grid gap-3 xl:grid-cols-2">
               {mealTypes.map((m) => {
                 const t = form.mealTimes[m.id] ?? NO_TIMES;
                 const state = mealState(t);
@@ -321,7 +367,7 @@ export function GeneralSettingsTab() {
           )}
         </Section>
 
-        <Section icon={Wallet} title="Payment methods" description="The methods offered at checkout on POS and Waiter Panel." className="xl:col-span-2">
+        <Section icon={Wallet} title="Payment methods" description="The methods offered at checkout on POS and Waiter Panel.">
           <div className="flex flex-wrap gap-2">
             {form.paymentMethods.map((pm) => (
               <span key={pm} className="inline-flex items-center gap-1 h-8 pl-3 pr-1 rounded-full border border-border/70 bg-muted/40 text-xs font-semibold">
@@ -351,7 +397,7 @@ export function GeneralSettingsTab() {
             </Button>
           </div>
         </Section>
-      </div>
+      </WithPreview>
 
       {/* Save bar: stays at the bottom of the screen while scrolling. */}
       <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/95 backdrop-blur px-4 py-3 shadow-lg">

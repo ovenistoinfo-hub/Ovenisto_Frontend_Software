@@ -18,6 +18,7 @@ function invalidateCacheForEvents(eventsList: string[]): void {
       api.clearCache("/payments");
       api.clearCache("/customers");
       api.clearCache("/reports");
+      api.clearCache("/crm");
     } else if (evt.startsWith("order:")) {
       // Every Dashboard sales/report section (Sales By Channel, Category, Payment
       // Method, Top Items, Net Profit, Deals Performance, Sales by Staff) reads
@@ -31,6 +32,7 @@ function invalidateCacheForEvents(eventsList: string[]): void {
       api.clearCache("/orders");
       api.clearCache("/payments");
       api.clearCache("/reports");
+      api.clearCache("/crm");
       api.clearCache("/delivery/dashboard");
       api.clearCache("/delivery/my-assignments");
     } else if (evt.startsWith("table:")) {

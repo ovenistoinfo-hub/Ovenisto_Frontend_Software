@@ -39,13 +39,15 @@ import { useSelfMutationGuard } from "@/hooks/use-self-mutation-guard";
 import { getSocket } from "@/lib/socket";
 import { orderService, type OrderRecord, type OrderCouponPreview } from "@/services/order.service";
 import { isOnline, useIsOnline } from "@/lib/connectivity";
+import { loyaltyService } from "@/services/loyalty.service";
+import { maxRedeemablePoints, rupeesForPoints } from "@/lib/loyalty";
 import { menuService, type MenuItemRecord, type CategoryRecord, type ModifierRecord, type MenuItemVariant } from "@/services/menu.service";
 import { tableService, type TableRecord } from "@/services/table.service";
 import { reservationService, type Reservation } from "@/services/reservation.service";
 import { customerService, type CustomerRecord } from "@/services/customer.service";
 import { settingsService } from "@/services/settings.service";
 import { dealService, type DealRecord, type DealOptionItemRecord } from "@/services/deal.service";
-import { isDealLive, isDealAvailableForChannel, dealChannelPrice, dealChannelPercent, allocateDealDiscount, dealBogoSides, dealBogoSideMode, dealBogoOptionGroups, capFreeUnitPrice, type DealOptionItemForBogo } from "@/lib/deals";
+import { itemDealDiscount, itemDealLabel, isDealLive, isDealAvailableForChannel, dealChannelPrice, dealChannelPercent, allocateDealDiscount, dealBogoSides, dealBogoSideMode, dealBogoOptionGroups, capFreeUnitPrice, type DealOptionItemForBogo } from "@/lib/deals";
 import { warehouseService, type WarehouseStockRecord } from "@/services/warehouse.service";
 import { stockService, type ProductionStockRecord } from "@/services/stock.service";
 import { calculateFoodAvailability, isFullyOutOfStock } from "@/utils/foodAvailability";
@@ -786,13 +788,35 @@ const WaiterPanel = () => {
     let cancelled = false;
     const timer = setTimeout(() => {
       orderService
-        .validateCoupon({ subtotal: cartTotal, orderType: "Dine In" })
+        .validateCoupon({
+          subtotal: cartTotal, orderType: "Dine In", customerId: selectedCustomerId || undefined,
+          items: cartItems.map((c) => ({ menuItemId: c.menuItemId, amount: c.price * c.qty - (c.discount || 0) })),
+        })
         .then((res) => { if (!cancelled) setDealPreview(res); })
         .catch(() => { if (!cancelled) setDealPreview(null); });
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [cartTotal, cartItems]);
+  }, [cartTotal, cartItems, selectedCustomerId]);
   const dealPreviewUnavailableOffline = !useIsOnline() && cartTotal > 0 && !cartItems.some((c) => !!c.dealId);
+
+  // Loyalty points: one more discount on the food, spent when the order is placed. Needs a known customer,
+  // no line deal in the cart (one discount per order) and the server (never queued offline). The server re-checks.
+  const [redeemPoints, setRedeemPoints] = useState(0);
+  const cartHasLineDeal = cartItems.some((c) => !!c.dealId);
+  const { data: loyalty } = useQuery({
+    queryKey: ["loyalty-customer", selectedCustomerId],
+    queryFn: () => loyaltyService.getCustomer(selectedCustomerId),
+    enabled: !!selectedCustomerId && isOnline(),
+    staleTime: 0,
+    retry: false,
+  });
+  const pointsEligible = !!loyalty?.enabled && !cartHasLineDeal && isOnline();
+  const maxPoints = pointsEligible && loyalty
+    ? maxRedeemablePoints(loyalty.availablePoints, Math.max(0, cartTotal - dealDiscount), loyalty)
+    : 0;
+  const usedPoints = pointsEligible ? Math.min(redeemPoints, maxPoints) : 0;
+  const pointsDiscount = loyalty && usedPoints > 0 ? rupeesForPoints(usedPoints, loyalty.redeemRupeesPer100) : 0;
+  useEffect(() => { setRedeemPoints(0); }, [selectedCustomerId, cartItems.length === 0]);
   // The earliest order's timestamp for the seating timer in the sidebar
   const oldest = activeTableOrders.length > 0
     ? activeTableOrders[activeTableOrders.length - 1].createdAt
@@ -1229,7 +1253,7 @@ const WaiterPanel = () => {
     const unitPrice = menuItemPrice(menuItem, variant);
     const percent = dealChannelPercent(deal, "Dine In", deal.discountPercent ?? 0);
     const qty = Math.max(1, pickedDealQty);
-    const discount = Math.min(unitPrice * qty, unitPrice * qty * (percent / 100));
+    const discount = itemDealDiscount(deal, unitPrice, qty, percent);
 
     const lineId = `deal-${deal.id}-${Date.now()}`;
     const newItem: CartItem = {
@@ -1339,18 +1363,18 @@ const WaiterPanel = () => {
         else prices.push(dineInPrice(m));
       });
       if (prices.length === 0) {
-        return { lines, priceLabel: `${percent}% OFF`, regularLabel: null, regularStrike: false, savingsPercent: percent };
+        return { lines, priceLabel: `${itemDealLabel(deal, percent)} OFF`, regularLabel: null, regularStrike: false, savingsPercent: percent };
       }
       const min = Math.min(...prices);
       const max = Math.max(...prices);
-      const afterMin = Math.round(min * (1 - percent / 100));
-      const afterMax = Math.round(max * (1 - percent / 100));
+      const afterMin = Math.round(min - itemDealDiscount(deal, min, 1, percent));
+      const afterMax = Math.round(max - itemDealDiscount(deal, max, 1, percent));
       return {
         lines,
         priceLabel: afterMin === afterMax ? `Rs. ${afterMin.toLocaleString()}` : `Rs. ${afterMin.toLocaleString()} – ${afterMax.toLocaleString()}`,
         regularLabel: min === max ? `Rs. ${min.toLocaleString()}` : `Rs. ${min.toLocaleString()} – ${max.toLocaleString()}`,
         regularStrike: false,
-        savingsPercent: percent,
+        savingsPercent: Math.round((itemDealDiscount(deal, max, 1, percent) / max) * 100),
       };
     }
     // buy_x_get_y — a Fixed side lists its exact rows; a Customizable side
@@ -1602,7 +1626,7 @@ const WaiterPanel = () => {
     // keeps whatever `tax` we send while re-deriving the discount itself — so
     // these three must be computed off the same discounted base the backend
     // will use, or the saved total won't match the one the waiter just quoted.
-    const taxable  = Math.max(0, subtotal - dealDiscount);
+    const taxable  = Math.max(0, subtotal - dealDiscount - pointsDiscount);
     const tax      = Math.round(taxable * (taxRate / 100));
     const total    = taxable + tax;
     try {
@@ -1615,8 +1639,10 @@ const WaiterPanel = () => {
       const created = await orderService.createOrder({
         type: "Dine In",
         tableNumber: selectedTableNum,
+        customerId: selectedCustomerId || undefined,
         customerName: selectedCustomerData?.name || "Walk-in",
         phone: selectedCustomerData?.phone || undefined,
+        ...(usedPoints > 0 ? { redeemPoints: usedPoints } : {}),
         subtotal, discount: 0, tax, total,
         advancePayment: currentAdvancePayment > 0 ? currentAdvancePayment : undefined,
         paymentMethod: "Pending",
@@ -1658,7 +1684,7 @@ const WaiterPanel = () => {
             name: i.name, qty: i.qty, price: i.price, discount: i.discount || 0,
             modifiers: i.modifiers ?? [], dealName: i.dealName || null,
           })),
-          subtotal, discount: 0, tax, total,
+          subtotal, discount: dealDiscount + pointsDiscount, tax, total,
           advancePayment: currentAdvancePayment > 0 ? currentAdvancePayment : undefined,
           netPayable: Math.max(0, total - currentAdvancePayment),
           paymentMethod: "Pending",
@@ -1781,7 +1807,7 @@ const WaiterPanel = () => {
           .filter(({ r }) => r.status === "rejected");
         if (failed.length > 0) {
           console.error("Failed to complete orders during End Sitting:", failed.map(f => f.order.orderNumber));
-          toast.warning(`Table released, but ${failed.length} order(s) could not be marked completed — check Order Monitor.`);
+          toast.warning(`Table released, but ${failed.length} order(s) could not be marked completed — check Live orders.`);
         }
       }
 
@@ -2108,7 +2134,7 @@ const WaiterPanel = () => {
       {!isOrderingMode ? (
         <div className={cn(
           "w-full lg:w-80 xl:w-96 shrink-0 flex flex-col h-full bg-card border border-border rounded-2xl p-4 lg:p-4.5 select-none transition-all shadow-xs overflow-hidden",
-          !selectedTable && "hidden lg:flex"
+          !selectedTable && "hidden xl:flex"
         )}>
           {!selectedTable ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
@@ -2146,7 +2172,7 @@ const WaiterPanel = () => {
                     )}>
                       {tableStatus === "available" ? "Free" : tableStatus}
                     </Badge>
-                    <Button
+                    <Button aria-label="Close"
                       variant="ghost"
                       size="icon"
                       className="h-9 w-9 rounded-full lg:hidden flex items-center justify-center border border-border bg-card"
@@ -2194,9 +2220,6 @@ const WaiterPanel = () => {
                       )}
                       {selectedCustomerData.customerType === "vip" && (
                         <Badge variant="secondary" className="text-[9px] bg-warning/10 text-warning gap-0.5 shrink-0"><Crown className="h-2.5 w-2.5" />VIP</Badge>
-                      )}
-                      {selectedCustomerData.outstandingDue > 0 && (
-                        <Badge variant="secondary" className="text-[9px] bg-destructive/10 text-destructive shrink-0">Due: {currency} {selectedCustomerData.outstandingDue.toLocaleString()}</Badge>
                       )}
                     </div>
                   )}
@@ -2759,9 +2782,41 @@ const WaiterPanel = () => {
                 Promo/Min-Spend discount unavailable offline
               </div>
             )}
+            {pointsDiscount > 0 && (
+              <div className="flex justify-between items-center text-xs text-success font-semibold">
+                <span className="flex items-center gap-1 min-w-0"><Coins className="h-3 w-3 shrink-0" />{usedPoints.toLocaleString()} points</span>
+                <span className="font-mono shrink-0">-{currency} {pointsDiscount.toLocaleString()}</span>
+              </div>
+            )}
+            {loyalty?.enabled && selectedCustomerId && (
+              <div className="rounded-lg border border-border/70 bg-muted/20 px-2.5 py-2 text-xs space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">{loyalty.tier}</span>
+                  <span className="text-muted-foreground">{loyalty.availablePoints.toLocaleString()} points</span>
+                </div>
+                {cartHasLineDeal ? (
+                  <p className="text-muted-foreground">Points cannot be used on an order that has a deal.</p>
+                ) : maxPoints > 0 ? (
+                  <div className="flex items-center gap-1.5">
+                    <Button type="button" variant="outline" size="icon" className="h-10 w-10" aria-label="Use 100 fewer points" disabled={usedPoints <= 0} onClick={() => setRedeemPoints(Math.max(0, usedPoints - 100))}><Minus className="h-3.5 w-3.5" /></Button>
+                    <span className="min-w-0 flex-1 text-center font-medium">{usedPoints > 0 ? `Using ${usedPoints.toLocaleString()} (-${currency} ${pointsDiscount.toLocaleString()})` : "Use points"}</span>
+                    <Button type="button" variant="outline" size="icon" className="h-10 w-10" aria-label="Use 100 more points" disabled={usedPoints >= maxPoints} onClick={() => setRedeemPoints(Math.min(maxPoints, usedPoints + 100))}><Plus className="h-3.5 w-3.5" /></Button>
+                    <Button type="button" variant="outline" size="sm" className="h-10" disabled={usedPoints >= maxPoints} onClick={() => setRedeemPoints(maxPoints)}>Max</Button>
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground">{loyalty.nextTier ? `${loyalty.nextTier.pointsToGo.toLocaleString()} more points to ${loyalty.nextTier.name}. ` : ""}Points can be used from {loyalty.minRedeemPoints}.</p>
+                )}
+              </div>
+            )}
+            {cartTotal > 0 && taxRate > 0 && (
+              <div className="flex justify-between items-center text-xs text-muted-foreground">
+                <span>Tax ({taxRate}%)</span>
+                <span className="font-mono">{currency} {Math.round(Math.max(0, cartTotal - dealDiscount - pointsDiscount) * (taxRate / 100)).toLocaleString()}</span>
+              </div>
+            )}
             <div className="flex justify-between items-center text-xs">
               <span className="text-muted-foreground font-semibold">Total Amount</span>
-              <span className="text-base font-semibold text-primary font-mono">{currency} {Math.round(Math.max(0, cartTotal - dealDiscount)).toLocaleString()}</span>
+              <span className="text-base font-semibold text-primary font-mono">{currency} {(() => { const base = Math.max(0, cartTotal - dealDiscount - pointsDiscount); return (base + Math.round(base * (taxRate / 100))).toLocaleString(); })()}</span>
             </div>
             <Button
               onClick={handlePlaceOrderClick}
@@ -2947,7 +3002,7 @@ const WaiterPanel = () => {
             <div className="space-y-3 flex-1 flex flex-col">
               {/* Floor Filter Bar */}
               {floorsList.length > 0 && (
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 px-1 select-none shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5 pb-1 px-1 select-none shrink-0">
                   <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider mr-1 shrink-0">Floor:</span>
                   <button
                     onClick={() => setFloorFilter("all")}
@@ -2983,11 +3038,11 @@ const WaiterPanel = () => {
                   <CardContent className="flex flex-col items-center justify-center py-12 gap-3 text-muted-foreground">
                     <UtensilsCrossed className="h-10 w-10 opacity-30" />
                     <p className="text-sm font-medium">No tables found</p>
-                    <p className="text-xs">Try clearing the status filter or configure tables in Table Layout</p>
+                    <p className="text-xs">Try clearing the status filter or configure tables in Tables</p>
                   </CardContent>
                 </Card>
               ) : (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3.5 pt-0.5 pb-6">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(165px,1fr))] gap-2.5 sm:gap-3.5 pt-0.5 pb-6">
                   {filteredTables.map((t) => {
                     const tNum    = Number(t.number);
                     const status  = getTableStatus(tNum);
@@ -3707,7 +3762,7 @@ const WaiterPanel = () => {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{pickingDeal?.name}</DialogTitle>
-            <DialogDescription>Pick which item this {pickingDeal?.discountPercent}% discount applies to.</DialogDescription>
+            <DialogDescription>Pick which item this {pickingDeal ? itemDealLabel(pickingDeal, pickingDeal.discountPercent ?? 0) : ""} discount applies to.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
@@ -4494,7 +4549,7 @@ const WaiterPanel = () => {
               How many persons are seated at Table {selectedTable?.number}?
             </p>
             <div className="flex items-center justify-center gap-5 py-2">
-              <Button
+              <Button aria-label="Remove one"
                 variant="outline"
                 size="icon"
                 className="h-10 w-10 rounded-full border-border transition-all duration-200 hover:scale-105 active:scale-95"
@@ -4508,7 +4563,7 @@ const WaiterPanel = () => {
                 </span>
                 <span className="text-[10px] text-muted-foreground block font-semibold uppercase tracking-wider mt-0.5">Pax</span>
               </div>
-              <Button
+              <Button aria-label="Add"
                 variant="outline"
                 size="icon"
                 className="h-10 w-10 rounded-full border-border transition-all duration-200 hover:scale-105 active:scale-95"
@@ -4723,12 +4778,6 @@ const WaiterPanel = () => {
                   <p className="text-[10px] text-muted-foreground font-medium">Avg Bill</p>
                 </Card>
               </div>
-              {customerHistory.outstandingDue > 0 && (
-                <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-2.5 flex justify-between items-center">
-                  <span className="text-sm font-medium text-destructive">Outstanding Due</span>
-                  <span className="font-bold text-destructive">{currency} {customerHistory.outstandingDue.toLocaleString()}</span>
-                </div>
-              )}
               {customerHistory.topItems.length > 0 && (
                 <div>
                   <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Favorite Items</p>

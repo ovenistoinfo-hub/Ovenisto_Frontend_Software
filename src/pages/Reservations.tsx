@@ -31,7 +31,7 @@ import { menuService, type MenuItemRecord, type MenuItemVariant, type CategoryRe
 import { orderService } from "@/services/order.service";
 import { reportService } from "@/services/report.service";
 import { dealService, type DealRecord } from "@/services/deal.service";
-import {
+import { itemDealDiscount, itemDealLabel,
   isDealLive, isDealAvailableForChannel, dealChannelPrice, dealChannelPercent, allocateDealDiscount,
   dealBogoSides, dealBogoSideMode, dealBogoOptionGroups, capFreeUnitPrice, type DealOptionItemForBogo,
 } from "@/lib/deals";
@@ -570,7 +570,7 @@ const Reservations = () => {
         }];
       }
 
-      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty - (i.discount || 0)), 0);
       const tax = Math.round(subtotal * 0.16); // 16% standard tax
       const totalAmount = subtotal + tax;
 
@@ -600,7 +600,7 @@ const Reservations = () => {
         return ci;
       }).filter(Boolean) as PreOrderItem[];
 
-      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty - (i.discount || 0)), 0);
       const tax = Math.round(subtotal * 0.16);
       const totalAmount = subtotal + tax;
 
@@ -626,7 +626,7 @@ const Reservations = () => {
         return item;
       }).filter(Boolean) as PreOrderItem[];
 
-      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty - (i.discount || 0)), 0);
       const tax = Math.round(subtotal * 0.16);
       const totalAmount = subtotal + tax;
 
@@ -663,7 +663,7 @@ const Reservations = () => {
     if (preOrderLocked) return;
     setForm(prev => {
       const updated = [...(prev.preOrderItems || []), ...newItems];
-      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const subtotal = updated.reduce((sum, i) => sum + (i.price * i.qty - (i.discount || 0)), 0);
       const tax = Math.round(subtotal * 0.16);
       const totalAmount = subtotal + tax;
       return { ...prev, preOrderItems: updated, subtotal, tax, totalAmount };
@@ -895,7 +895,7 @@ const Reservations = () => {
     const unitPrice = menuItemChannelPrice(menuItem, variant);
     const percent = dealChannelPercent(deal, orderTypeForDeals, deal.discountPercent ?? 0);
     const qty = Math.max(1, pickedDealQty);
-    const discount = Math.min(unitPrice * qty, unitPrice * qty * (percent / 100));
+    const discount = itemDealDiscount(deal, unitPrice, qty, percent);
 
     const newItem: PreOrderItem = {
       name: `${menuItem.name}${variant ? ` (${variant.name})` : ""}`,
@@ -914,7 +914,7 @@ const Reservations = () => {
       return `Rs. ${dealChannelPrice(deal, orderTypeForDeals).toLocaleString()}`;
     }
     if (deal.type === "percentage") {
-      return `${dealChannelPercent(deal, orderTypeForDeals, deal.discountPercent ?? 0)}% OFF`;
+      return `${itemDealLabel(deal, dealChannelPercent(deal, orderTypeForDeals, deal.discountPercent ?? 0))} OFF`;
     }
     const coverage = dealChannelPercent(deal, orderTypeForDeals, 100);
     return coverage >= 100 ? "Get item free" : `Get item ${coverage}% off`;
@@ -1411,7 +1411,7 @@ const Reservations = () => {
 
             {/* Pre-Order Food Items Selection Section */}
             <div className="border border-border/80 rounded-xl p-3 bg-muted/20 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-sm font-bold flex items-center gap-1.5 text-foreground">
                     <Utensils className="h-4 w-4 text-primary" /> Pre-Order Food Items ({form.preOrderItems?.length || 0})
@@ -1466,7 +1466,7 @@ const Reservations = () => {
                         )}
                         <span className="font-mono font-bold text-foreground w-16 text-right">PKR {(item.price * item.qty).toLocaleString()}</span>
                         {!preOrderLocked && (
-                          <Button type="button" variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleUpdateItemQty(idx, -item.qty)}>
+                          <Button aria-label="Delete" type="button" variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleUpdateItemQty(idx, -item.qty)}>
                             <Trash2 className="h-3 w-3" />
                           </Button>
                         )}
@@ -1562,7 +1562,7 @@ const Reservations = () => {
           sections, while keeping this page's own preset set (Tomorrow/All are unique here). */}
       <Card className="rounded-2xl border border-border/80 bg-card/40 backdrop-blur-md shadow-sm">
         <CardContent className="p-4 flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+          <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
             {(["Today", "Tomorrow", "This Week", "All", "Custom"] as const).map(s => (
               <button
                 key={s}
@@ -1581,8 +1581,8 @@ const Reservations = () => {
           </div>
 
           {dateFilter === "Custom" && (
-            <div className="inline-flex items-center gap-1.5">
-              <div className="w-36">
+            <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                 <DatePicker
                   value={startDate}
                   onChange={setStartDate}
@@ -1591,7 +1591,7 @@ const Reservations = () => {
                 />
               </div>
               <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-              <div className="w-36">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                 <DatePicker
                   value={endDate}
                   min={startDate}
@@ -1603,10 +1603,10 @@ const Reservations = () => {
             </div>
           )}
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex w-full items-center gap-1.5 sm:w-auto">
             <Label className="text-[11px] font-semibold text-muted-foreground">Status:</Label>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-8 text-xs w-40 rounded-lg"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 min-w-0 flex-1 text-xs sm:w-40 sm:flex-none rounded-lg"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
@@ -1632,7 +1632,7 @@ const Reservations = () => {
               <p className="text-2xl font-bold mt-1 text-primary">{stats.dineInCount}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">{stats.dineInGuests} Guests (Pax)</p>
             </div>
-            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
+            <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary sm:flex">
               <Utensils className="h-5 w-5" />
             </div>
           </CardContent>
@@ -1646,7 +1646,7 @@ const Reservations = () => {
               <p className="text-2xl font-bold mt-1 text-info">{stats.takeAwayCount}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">Pre-Order Pickups</p>
             </div>
-            <div className="h-10 w-10 rounded-full bg-info/10 flex items-center justify-center text-info shrink-0">
+            <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-info/10 text-info sm:flex">
               <ShoppingBag className="h-5 w-5" />
             </div>
           </CardContent>
@@ -1660,7 +1660,7 @@ const Reservations = () => {
               <p className="text-2xl font-bold mt-1 text-warning">{stats.deliveryCount}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">Scheduled Deliveries</p>
             </div>
-            <div className="h-10 w-10 rounded-full bg-warning/10 flex items-center justify-center text-warning shrink-0">
+            <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning/10 text-warning sm:flex">
               <Truck className="h-5 w-5" />
             </div>
           </CardContent>
@@ -1674,7 +1674,7 @@ const Reservations = () => {
               <p className="text-2xl font-bold mt-1 text-success">PKR {stats.totalAdvanceCollected.toLocaleString()}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">Total Collected</p>
             </div>
-            <div className="h-10 w-10 rounded-full bg-success/10 flex items-center justify-center text-success shrink-0">
+            <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-success/10 text-success sm:flex">
               <DollarSign className="h-5 w-5" />
             </div>
           </CardContent>
@@ -1829,7 +1829,7 @@ const Reservations = () => {
                             {r.advanceCollectedByName ? ` · taken by ${r.advanceCollectedByName}` : ""}
                           </p>
                           {r.advanceRefunded && <p className="text-[10px] text-muted-foreground">Refunded</p>}
-                          {r.advanceSettlementId && <p className="text-[10px] text-muted-foreground">Handed over in Cash Hub</p>}
+                          {r.advanceSettlementId && <p className="text-[10px] text-muted-foreground">Handed over in Cash & shift closing</p>}
                         </div>
                       ) : (
                         <span className="text-xs text-muted-foreground">No Deposit</span>
@@ -1847,7 +1847,7 @@ const Reservations = () => {
                             </span>
                           ) : (
                             <span className="text-muted-foreground text-[11px] block font-mono">
-                              Food Total: PKR {(r.subtotal || r.preOrderItems.reduce((sum: number, i: any) => sum + (Number(i.price) * Number(i.qty)), 0)).toLocaleString()}
+                              Food Total: PKR {(r.subtotal || r.preOrderItems.reduce((sum: number, i: any) => sum + (Number(i.price) * Number(i.qty) - Number(i.discount || 0)), 0)).toLocaleString()}
                             </span>
                           )}
                         </div>
@@ -1961,8 +1961,8 @@ const Reservations = () => {
                             <UserX className="h-3 w-3" /> No-Show
                           </Button>
                         )}
-                        <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg" onClick={() => openEdit(r)}><Pencil className="h-3.5 w-3.5" /></Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive rounded-lg" onClick={() => setDeleteId(r.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                        <Button aria-label="Edit" variant="ghost" size="icon" className="h-7 w-7 rounded-lg" onClick={() => openEdit(r)}><Pencil className="h-3.5 w-3.5" /></Button>
+                        <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive rounded-lg" onClick={() => setDeleteId(r.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -2210,7 +2210,7 @@ const Reservations = () => {
                                       </Button>
                                     ) : (
                                       <div className="flex items-center justify-between w-full bg-primary/10 border border-primary/30 rounded-lg p-0.5">
-                                        <Button
+                                        <Button aria-label="Remove one"
                                           type="button"
                                           variant="outline"
                                           size="icon"
@@ -2222,7 +2222,7 @@ const Reservations = () => {
                                         <span className="font-semibold text-xs text-primary px-1">
                                           {v.name}: {varQty}
                                         </span>
-                                        <Button
+                                        <Button aria-label="Add"
                                           type="button"
                                           variant="outline"
                                           size="icon"
@@ -2250,7 +2250,7 @@ const Reservations = () => {
                             </Button>
                           ) : (
                             <div className="flex items-center justify-between bg-primary/10 border border-primary/30 rounded-xl p-1 w-full">
-                              <Button
+                              <Button aria-label="Remove one"
                                 type="button"
                                 variant="outline"
                                 size="icon"
@@ -2262,7 +2262,7 @@ const Reservations = () => {
                               <span className="font-semibold text-sm text-primary px-2 font-mono">
                                 {singleItemQty}
                               </span>
-                              <Button
+                              <Button aria-label="Add"
                                 type="button"
                                 variant="outline"
                                 size="icon"
@@ -2373,7 +2373,7 @@ const Reservations = () => {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{pickingDeal?.name}</DialogTitle>
-            <DialogDescription>Pick which item this {pickingDeal?.discountPercent}% discount applies to.</DialogDescription>
+            <DialogDescription>Pick which item this {pickingDeal ? itemDealLabel(pickingDeal, pickingDeal.discountPercent ?? 0) : ""} discount applies to.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
@@ -2449,7 +2449,7 @@ const Reservations = () => {
             <AlertDialogDescription asChild>
               {cancelTarget?.advanceSettlementId ? (
                 <p>
-                  The PKR {(cancelTarget.advancePaid || 0).toLocaleString()} advance was already handed over in Cash Hub.
+                  The PKR {(cancelTarget.advancePaid || 0).toLocaleString()} advance was already handed over in Cash & shift closing.
                   If you give it back, record the refund as an expense.
                 </p>
               ) : (
@@ -2460,7 +2460,7 @@ const Reservations = () => {
                     {cancelTarget?.advanceCollectedByName ? `, taken by ${cancelTarget.advanceCollectedByName}` : ""}. Was it given back?
                   </p>
                   <p className="text-xs">
-                    Refunded: it comes off their Cash Hub balance. Not refunded: it stays on their balance until it is settled.
+                    Refunded: it comes off their Cash & shift closing balance. Not refunded: it stays on their balance until it is settled.
                   </p>
                 </div>
               )}

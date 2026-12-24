@@ -218,9 +218,9 @@ const Suppliers = () => {
                 <Table>
                   <TableHeader className="sticky top-0 z-10 bg-card"><TableRow className="bg-muted/50 hover:bg-muted/50"><TableHead>SN</TableHead><TableHead>Name</TableHead><TableHead>Company</TableHead><TableHead>Phone</TableHead><TableHead>Total Purchases</TableHead><TableHead>Outstanding Due</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
                   <TableBody>{paged.map((s, i) => (<TableRow key={s.id} className="hover:bg-muted/30 transition-colors"><TableCell>{(page-1)*10+i+1}</TableCell><TableCell className="font-medium">{s.name}</TableCell><TableCell>{s.company}</TableCell><TableCell>{s.phone}</TableCell><TableCell>{currency} {(s.totalPurchases ?? 0).toLocaleString()}</TableCell><TableCell className={s.totalDue > 0 ? "font-semibold text-destructive" : "text-success font-medium"}>{currency} {(s.totalDue ?? 0).toLocaleString()}</TableCell><TableCell><div className="flex gap-1">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowDetail(s)}><Eye className="h-3 w-3" /></Button>
-                    {canManage && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(s)}><Pencil className="h-3 w-3" /></Button>}
-                    {canManage && <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete {s.name}?</AlertDialogTitle><AlertDialogDescription>This action cannot be undone.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => handleDelete(s.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}
+                    <Button aria-label="View" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowDetail(s)}><Eye className="h-3 w-3" /></Button>
+                    {canManage && <Button aria-label="Edit" variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(s)}><Pencil className="h-3 w-3" /></Button>}
+                    {canManage && <AlertDialog><AlertDialogTrigger asChild><Button aria-label="Delete" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete {s.name}?</AlertDialogTitle><AlertDialogDescription>This action cannot be undone.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => handleDelete(s.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}
                   </div></TableCell></TableRow>))}</TableBody>
                 </Table>
               </div>
@@ -268,7 +268,7 @@ const Suppliers = () => {
                     {currency} {((showDetail.totalPurchases ?? 0) - (showDetail.totalDue ?? 0)).toLocaleString()}
                   </p>
                 </div>
-                <div className="rounded-lg border p-3 text-center bg-destructive">
+                <div className="rounded-lg border p-3 text-center bg-destructive/10">
                   <p className="text-xs text-muted-foreground mb-1">Outstanding Due</p>
                   <p className="text-base font-bold text-destructive">
                     {currency} {(showDetail.totalDue ?? 0).toLocaleString()}
@@ -349,9 +349,9 @@ const Suppliers = () => {
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-medium">{p.invoiceNumber || `Purchase #${p.id.slice(0, 8)}`}</span>
                             <Badge variant="secondary" className={
-                              p.status === 'paid' ? 'bg-success text-success' :
-                              p.status === 'unpaid' ? 'bg-destructive text-destructive' :
-                              'bg-warning text-warning'
+                              p.status === 'paid' ? 'bg-success/10 text-success' :
+                              p.status === 'unpaid' ? 'bg-destructive/10 text-destructive' :
+                              'bg-warning/10 text-warning'
                             }>{p.status}</Badge>
                           </div>
                           <div className="grid grid-cols-3 gap-2 text-xs">

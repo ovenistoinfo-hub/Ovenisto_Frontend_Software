@@ -681,7 +681,7 @@ const Payroll = () => {
                 <div className="flex flex-wrap gap-3 items-center">
                   {/* Month Picker */}
                   <Select value={selectedMonthId} onValueChange={setSelectedMonthId}>
-                    <SelectTrigger className="w-[200px] h-9 text-xs">
+                    <SelectTrigger className="h-9 w-full text-xs sm:w-[200px]">
                       <SelectValue placeholder="Select month" />
                     </SelectTrigger>
                     <SelectContent>
@@ -690,7 +690,7 @@ const Payroll = () => {
                       ))}
                     </SelectContent>
                   </Select>
-                  <div className="relative w-[180px] h-9">
+                  <div className="relative h-9 w-full sm:w-[180px]">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                     <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employee..." className="pl-8 h-9 text-xs" />
                   </div>
@@ -786,7 +786,7 @@ const Payroll = () => {
                           <TableCell>
                             {(row.advanceDeducted > 0 || row.advancePaidThisMonth > 0) ? (
                               <div className="space-y-0.5">
-                                <Badge variant="secondary" className="bg-warning text-warning border-warning font-semibold text-[11px]">
+                                <Badge variant="secondary" className="bg-warning/10 text-warning border-warning font-semibold text-[11px]">
                                   - Rs. {row.advanceDeducted || row.advancePaidThisMonth}
                                 </Badge>
                                 {row.lastAdvanceDate && (
@@ -962,7 +962,7 @@ const Payroll = () => {
                   <CardDescription>{selectedMonth.label} &nbsp;&bull;&nbsp; {startDate} → {endDate}</CardDescription>
                 </div>
                 <Select value={selectedMonthId} onValueChange={setSelectedMonthId}>
-                  <SelectTrigger className="w-[200px] h-9 text-xs">
+                  <SelectTrigger className="h-9 w-full text-xs sm:w-[200px]">
                     <SelectValue placeholder="Select month" />
                   </SelectTrigger>
                   <SelectContent>

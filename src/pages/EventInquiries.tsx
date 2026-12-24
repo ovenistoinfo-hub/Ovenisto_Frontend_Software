@@ -101,7 +101,7 @@ export default function EventInquiries() {
     <div className="space-y-6">
       <PageHeader
         icon={<PartyPopper className="h-5 w-5" />}
-        title="Event Inquiries"
+        title="Event bookings"
         subtitle="Birthday, wedding, corporate and catering requests from the website. Call the customer, then mark the inquiry."
         actions={
           <Button variant="outline" size="sm" onClick={() => { setLoading(true); load(); }} disabled={loading}>

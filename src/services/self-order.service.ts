@@ -158,6 +158,9 @@ export interface SelfOrderDeal {
   type: SelfOrderDealType;
   price: number | null;
   discountPercent: number | null;
+  /** "Rs. X off each" on a percentage-format deal, and the most it may take off. */
+  itemDiscount?: number | null;
+  maxDiscount?: number | null;
   applicableItems: string[];
   applicableCategories: string[];
   components: SelfOrderDealComponent[];
@@ -296,7 +299,7 @@ export const selfOrderService = {
    *  Null means nothing applies — not an error, most carts have no coupon.
    *  A real Promo Code is re-validated again at order-creation time; this is
    *  display-only. */
-  async validateCoupon(input: { tableId: string; code?: string; subtotal: number }): Promise<SelfOrderCouponPreview | null> {
+  async validateCoupon(input: { tableId: string; code?: string; subtotal: number; phone?: string }): Promise<SelfOrderCouponPreview | null> {
     return publicRequest<SelfOrderCouponPreview | null>(`/self-order/validate-coupon`, {
       method: "POST",
       body: JSON.stringify(input),

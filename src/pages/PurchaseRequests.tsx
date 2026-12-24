@@ -470,7 +470,7 @@ const PurchaseRequests = () => {
                   return (
                     <Badge key={id} variant="secondary" className="flex items-center gap-1.5 py-1 pr-1.5 pl-2.5">
                       <span className="text-xs font-semibold">{s.name}</span>
-                      <Button
+                      <Button aria-label="Close"
                         type="button"
                         variant="ghost"
                         size="icon"
@@ -486,8 +486,8 @@ const PurchaseRequests = () => {
             )}
 
             {/* Add ingredient row */}
-            <div className="flex gap-2 items-end">
-              <div className="flex-1">
+            <div className="flex flex-wrap gap-2 items-end max-sm:[&>button]:flex-1">
+              <div className="w-full sm:w-auto sm:flex-1">
                 <Label className="text-xs text-muted-foreground">Add Ingredient</Label>
                 <Select value={addIngredientId} onValueChange={setAddIngredientId}>
                   <SelectTrigger><SelectValue placeholder="Select ingredient" /></SelectTrigger>
@@ -522,7 +522,7 @@ const PurchaseRequests = () => {
                             onChange={e => { const qty = Number(e.target.value); setCreateItems(prev => prev.map((it, i) => i === idx ? { ...it, requestedQty: qty } : it)); }} />
                         </TableCell>
                         <TableCell>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setCreateItems(prev => prev.filter((_, i) => i !== idx))}><Trash2 className="h-3 w-3" /></Button>
+                          <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setCreateItems(prev => prev.filter((_, i) => i !== idx))}><Trash2 className="h-3 w-3" /></Button>
                         </TableCell>
                       </TableRow>
                     ))}

@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getDeliveryPaymentMode, getRiderCollectAmount } from "@/utils/deliveryPayment";
 import { orderMapsUrl, hasLivePoint } from "@/lib/maps";
+import { GiftNote } from "@/components/website/GiftNote";
 
 /** Kitchen Status Badge for delivery cards */
 function KitchenStatusBadge({ status }: { status?: string }) {
@@ -192,7 +193,7 @@ const Delivery = () => {
       />
 
       {/* Hero Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           { label: "Active Deliveries", icon: Package, tone: "text-foreground", value: `${pendingOrders.length + activeAssignments.length}`, note: `${pendingOrders.length} unassigned` },
           { label: "Today's Delivery Sales", icon: TrendingUp, tone: "text-success", value: `${currency} ${totalTodaySales.toLocaleString()}` },
@@ -204,11 +205,11 @@ const Delivery = () => {
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{label}</p>
                 <div className="mt-2 flex items-baseline gap-2 flex-wrap">
-                  <span className={`text-3xl font-semibold tabular-nums leading-none ${tone}`}>{value}</span>
+                  <span className={`text-2xl sm:text-3xl font-semibold tabular-nums leading-none ${tone}`}>{value}</span>
                   {note && <span className="text-xs text-muted-foreground">{note}</span>}
                 </div>
               </div>
-              <div className="h-10 w-10 shrink-0 rounded-xl bg-muted text-muted-foreground flex items-center justify-center">
+              <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground sm:flex">
                 <Icon className="h-5 w-5" />
               </div>
             </CardContent>
@@ -218,7 +219,7 @@ const Delivery = () => {
 
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-        <TabsList className="bg-muted/60 p-1 border border-border/50 max-w-full overflow-x-auto overflow-y-hidden justify-start">
+        <TabsList className="bg-muted/60 p-1 border border-border/50">
           <TabsTrigger value="active" className="gap-2 data-[state=active]:bg-card data-[state=active]:text-warning data-[state=active]:shadow-sm font-semibold">
             <Package className="h-4 w-4" />
             Active Orders
@@ -605,6 +606,7 @@ const Delivery = () => {
 
           <div className="space-y-4">
             {/* Customer & Location */}
+            <GiftNote name={detailItem?.order?.giftRecipientName} phone={detailItem?.order?.giftRecipientPhone} message={detailItem?.order?.giftMessage} />
             <div className="bg-muted/40 border border-border/50 rounded-xl p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-semibold text-foreground">{detailItem?.order?.customerName || "Walk-in Guest"}</p>

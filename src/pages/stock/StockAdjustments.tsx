@@ -349,7 +349,7 @@ const StockAdjustments = () => {
     <div className="space-y-6">
       <PageHeader
         icon={<Trash2 className="h-5 w-5" />}
-        title="Stock Adjustments"
+        title="Wastage & damage"
         subtitle="Track waste, damage & stock corrections"
         actions={canRecord ? (
           <Button className="gradient-primary text-primary-foreground" onClick={() => { if (showAdd) { setShowAdd(false); } else { openAdd(); } }}>
@@ -573,7 +573,7 @@ const StockAdjustments = () => {
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground font-medium whitespace-nowrap">Warehouse:</span>
                 <Select value={selectedWarehouseId} onValueChange={(v) => { setSelectedWarehouseId(v); setPage(1); }}>
-                  <SelectTrigger className="w-[180px] h-9">
+                  <SelectTrigger className="h-9 min-w-0 flex-1 sm:w-[180px] sm:flex-none">
                     <SelectValue placeholder="All Warehouses" />
                   </SelectTrigger>
                   <SelectContent>
@@ -591,7 +591,7 @@ const StockAdjustments = () => {
               hourly). Seeded once from the Dashboard "Net Profit" drill-down. Applies to BOTH
               the waste rows and the correction rows in the merged table below. */}
           <div className="flex items-center gap-2.5 flex-wrap pt-3 mt-3 border-t border-border/40">
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+            <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
               {(["Today", "This Week", "This Month"] as const).map((p) => (
                 <button
                   key={p}
@@ -603,10 +603,10 @@ const StockAdjustments = () => {
                 </button>
               ))}
             </div>
-            <div className="inline-flex items-center gap-1.5">
-              <div className="w-36"><DatePicker value={dateFrom} onChange={handleDateFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
+            <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={dateFrom} onChange={handleDateFrom} placeholder="Start date" className="h-8 text-xs bg-background" /></div>
               <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-              <div className="w-36"><DatePicker value={dateTo} onChange={handleDateTo} min={dateFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
+              <div className="min-w-0 flex-1 sm:w-36 sm:flex-none"><DatePicker value={dateTo} onChange={handleDateTo} min={dateFrom || undefined} placeholder="End date" className="h-8 text-xs bg-background" /></div>
               {(dateFrom || dateTo) && (
                 <Button variant="ghost" size="sm" onClick={clearDates} className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md" title="Clear date filter">
                   <X className="h-3.5 w-3.5" />
@@ -614,7 +614,7 @@ const StockAdjustments = () => {
               )}
             </div>
             <Select value={reasonFilter || "all"} onValueChange={handleReasonFilter}>
-              <SelectTrigger className="h-8 w-44 text-xs bg-background"><SelectValue placeholder="All Reasons" /></SelectTrigger>
+              <SelectTrigger className="h-8 w-full sm:w-44 text-xs bg-background"><SelectValue placeholder="All Reasons" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Reasons</SelectItem>
                 {/* A drill-down reason (e.g. an auto-expiry or "Unspecified" reason) may not be
@@ -649,9 +649,9 @@ const StockAdjustments = () => {
                         <TableCell className="font-medium">{r.itemName || "—"}</TableCell>
                         <TableCell>
                           {r.kind === "correction"
-                            ? <Badge className="bg-info text-info text-[10px]">Correction</Badge>
+                            ? <Badge className="bg-info/10 text-info text-[10px]">Correction</Badge>
                             : r.orderId
-                              ? <Badge className="bg-warning text-warning text-[10px]"><ShoppingBag className="h-3 w-3 mr-1" />Order Cancel</Badge>
+                              ? <Badge className="bg-warning/10 text-warning text-[10px]"><ShoppingBag className="h-3 w-3 mr-1" />Order Cancel</Badge>
                               : <Badge variant="secondary" className="text-[10px]">Manual</Badge>
                           }
                         </TableCell>
@@ -668,7 +668,7 @@ const StockAdjustments = () => {
                           {r.kind === "correction" ? "—" : (r.cost != null ? `${currency} ${Number(r.cost).toLocaleString()}` : "—")}
                         </TableCell>
                         <TableCell>{r.recordedByName || "—"}</TableCell>
-                        <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowDetail(r)}><Eye className="h-3 w-3" /></Button></TableCell>
+                        <TableCell><Button aria-label="View" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowDetail(r)}><Eye className="h-3 w-3" /></Button></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -687,10 +687,10 @@ const StockAdjustments = () => {
             <DialogTitle className="flex items-center gap-3">
               {showDetail?.kind === "correction" ? <Trash2 className="h-5 w-5 text-info" /> : <Trash2 className="h-5 w-5 text-destructive" />}
               <span>{showDetail?.kind === "correction" ? "Stock Correction" : "Waste Record"}</span>
-              {showDetail?.kind === "correction" && <Badge className="bg-info text-info">Correction</Badge>}
+              {showDetail?.kind === "correction" && <Badge className="bg-info/10 text-info">Correction</Badge>}
               {showDetail?.kind === "waste" && (
                 showDetail.orderId
-                  ? <Badge className="bg-warning text-warning"><ShoppingBag className="h-3 w-3 mr-1" />Order Cancellation</Badge>
+                  ? <Badge className="bg-warning/10 text-warning"><ShoppingBag className="h-3 w-3 mr-1" />Order Cancellation</Badge>
                   : <Badge variant="secondary">Manual Entry</Badge>
               )}
             </DialogTitle>
@@ -819,7 +819,7 @@ const StockAdjustments = () => {
                         <TableCell className="font-medium">{a.ingredient?.name ?? "—"}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{a.ingredient?.category?.name ?? "—"}</TableCell>
                         <TableCell className="text-sm">{a.ingredient?.unit?.symbol || a.ingredient?.unit?.name || "—"}</TableCell>
-                        <TableCell><Badge className="bg-info text-info">Correction</Badge></TableCell>
+                        <TableCell><Badge className="bg-info/10 text-info">Correction</Badge></TableCell>
                         <TableCell className="text-right text-lg font-bold text-info">+{a.quantity} {a.ingredient?.unit?.symbol || a.ingredient?.unit?.name || ""}</TableCell>
                       </TableRow>
                     </TableBody>

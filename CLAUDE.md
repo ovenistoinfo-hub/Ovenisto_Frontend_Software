@@ -13,7 +13,7 @@ in this file.
 
 Vite + React 18 + TypeScript, routed with react-router, styled with Tailwind over Radix
 primitives (shadcn-style components in `src/components/ui/`), server state in TanStack
-Query, real-time via Socket.IO. 47 pages in `src/pages/`, each lazy-imported in `App.tsx`.
+Query, real-time via Socket.IO. About 60 pages in `src/pages/`, each lazy-imported in `App.tsx`.
 
 ### The layers, outermost first
 
@@ -24,7 +24,7 @@ Query, real-time via Socket.IO. 47 pages in `src/pages/`, each lazy-imported in 
 `OutletProvider` reads the user, so it must sit inside `AuthProvider`.
 
 `ProtectedRoute` gates each route on `isAuthenticated` plus an optional `module`
-permission, and redirects a user who lacks it to `getDefaultRouteForRole(user.role)` —
+permission, and redirects a user who lacks it to `homeRoute(user.role)` (`src/lib/homeRoute.ts`, also used by Login) —
 not to `/`, because most roles cannot see the dashboard. Most pages render inside
 `AppLayout`; a few (POS, customer display, self-order) are standalone.
 
@@ -40,7 +40,7 @@ backend boots (Serverless). Writes are never resent. `self-order.service.ts`'s
 it in hidden tabs was **rejected (2026-10-08)**, because a hidden POS tab would then miss
 website-order alerts.
 
-One `*.service.ts` per backend module, 35 of them. They all follow the same envelope
+One `*.service.ts` per backend module, 39 of them. They all follow the same envelope
 convention (see the Quick-Reference below). Pages consume them through TanStack Query.
 
 ### Outlet scoping — the client half
@@ -70,8 +70,8 @@ subscribe and invalidate the matching query keys.
 
 ### Deployment
 
-Vercel (staging at `ovenisto-staging.vercel.app`). The backend's Socket.IO CORS allows
-any `*.vercel.app` origin, so preview deploys connect without extra configuration.
+Railway: staging `software-staging.up.railway.app` (`develop`), production
+`ovenistosoftware-production.up.railway.app` (`main`). The old Vercel staging URL still answers but is not deployed.
 
 ## Commands
 
@@ -204,7 +204,7 @@ plus a body explaining _why_ the change was made when that is not obvious.
   then unwrap `res.data` — never `res.data.data`, matching the backend's `ApiResponse.success()`
   shape. Use `deal.service.ts` or `menu.service.ts` as the template for a new one.
 - **A new page needs three separate registrations, not one** — `App.tsx` (lazy import + `<Route>`),
-  `AppSidebar.tsx`'s `navSections` (nav entry), and `AppHeader.tsx`'s `breadcrumbConfig` (plus a
+  `components/layout/navSections.ts` (nav entry), and `AppHeader.tsx`'s `breadcrumbConfig` (plus a
   special-case block for any `/x/add`, `/x/edit/:id` sub-routes). Missing one leaves the page
   reachable-but-unlisted, or listed-but-breadcrumb-less — grep all three before assuming a page
   isn't wired up.
@@ -472,28 +472,6 @@ plus a body explaining _why_ the change was made when that is not obvious.
   That broke reloading a running order for edit — `menuItemId`/`variantId` went out as `null` on
   `updateOrder`, and a deal redemption lost its grouping. Fixed 2026-08-27; keep the spread-first
   shape if this mapper changes again.
-- **`Dashboard.tsx`'s role-filtered tiles are `src/lib/dashboardTiles.ts`'s `DASHBOARD_TILES`**
-  (Phase 2 of the Dashboard/Analytics merge, 2026-09-07) — `{id, zone, module, title, icon, route,
-  superAdminRoute?}`, filtered with `DASHBOARD_TILES.filter(t => hasPermission(t.module))`, the
-  same idiom `AppSidebar.tsx` uses for `navSections`. **`module` must equal the `module` string the
-  tile's destination `<ProtectedRoute>` requires in `App.tsx`** — a mismatch either hides a tile a
-  viewer could use or shows one that bounces off `ProtectedRoute`'s redirect; verify both whenever
-  adding a tile. Not every card on the page is a tile: only ones that gate/navigate on a specific
-  permission go in `DASHBOARD_TILES` (Top 10 Items → `reports`, Payment Methods → `cash-hub`,
-  Top 10 Customers → `customers`) — the always-on KPI cards (day-wise chart, channel cards,
-  Financial Overview, and Phase 3's Customer Intelligence charts) stay as plain JSX, individually
-  wrapped in the page's local `ClickableCard` component and gated only on `hasPermission("sales")`
-  (or, for the Customer Intelligence zone, a direct `hasPermission("customers")` check — the zone
-  has no single click destination, so it doesn't fit the `DashboardTile` shape at all, unlike its
-  one real tile, Top 10 Customers, whose rows individually navigate to `/customers/:id`) for the
-  click affordance, never hidden outright (see the plan doc's Section-B resolution).
-  `ClickableCard` (page-local, not extracted — only this page uses it so far)
-  reuses POS.tsx's menu-card hover/press classes (`hover:shadow-xl hover:border-primary/40
-  hover:-translate-y-0.5 active:scale-[0.99]`) and renders a muted `ChevronRight` only when
-  `interactive` — a non-interactive card gets no chevron and no hover lift. **Super Admin's
-  `cash-hub` entry in `AuthContext.tsx`'s `superAdminExcluded` list means the Payment Methods tile
-  (and any future `cash-hub`-gated tile) is invisible to Super Admin** — not a bug, the same
-  branch-vs-HQ exclusion that already hides the Cash Hub nav item in `AppSidebar.tsx`.
 - **This app's theme (`src/index.css`) only has TWO CSS-variable hues safe for a categorical
   chart series** (found running the `dataviz` skill's palette validator while building
   Dashboard's Customer Intelligence charts, 2026-09) — `--primary` (12°) and `--info` (217°)
@@ -510,19 +488,9 @@ plus a body explaining _why_ the change was made when that is not obvious.
   rule above (an established page-local *domain* meaning, not a random 3rd categorical slot).
   Adding real brand hues to the theme is the actual fix if a future chart genuinely needs 3+
   distinguishable series — don't just eyeball a 3rd token and skip re-running the validator.
-- **`/delivery`'s `<ProtectedRoute>` gates on `module="sales"`, not `"delivery"`**
-  (App.tsx, verified 2026-09) — no Dashboard role (Super Admin/Admin/Manager/
-  Floor Manager/Cashier) holds a literal `"delivery"` string in `AuthContext.tsx`'s
-  `rolePermissions`; only the separate `"Delivery Manager"` role does, and that role never
-  sees the Dashboard. So a link/tile whose intent is "visible to everyone who can reach
-  `/delivery`" must use `module: "sales"` — grep `App.tsx` per-route rather than trusting a
-  route's own name. **The Dashboard's Delivery *zone* deliberately does the opposite**
-  (`dashboardTiles.ts`, `active-deliveries` tile → `module: "delivery"`, a review follow-up
-  2026-09-08): it's a chain-oversight zone, so gating it on `"delivery"` keeps it
-  Admin/Super-Admin-only and off a branch Cashier's/Manager's dashboard. That's safe
-  because every `"delivery"` holder who can reach the Dashboard also has `"sales"` (or
-  `"*"`), so the click-through never bounces — a zone gated *narrower* than its route is
-  fine; *wider* is what breaks.
+- **Delivery orders and Deals have their own keys (2026-12-23):** `/delivery` needs `delivery` and `/deals*` needs `deals`; both used to share `sales`.
+  A role that loses `dashboard` needs its own case in `homeRoute`, or `/` redirects to itself (tested in `navSections.test.ts`, with each role's menu).
+  Links that can lead outside a role's pages (header shortcuts, Dashboard charts) go through `canOpenPage`.
 - **Not every "pending count" badge is a react-query cache you can casually reuse.**
   `AppSidebar.tsx`'s cancellation-requests badge (`pendingCancelCount`) is plain
   `useState` + a manual `cancellationRequestService.list(...).then(...)` call, refreshed by
@@ -1161,6 +1129,12 @@ Cream/terracotta theme, light and dark, applied to every page (commits on `devel
 - **Tokens only.** Colours are HSL triplets in `src/index.css`; a grep for `(text|bg|border)-(purple|amber|emerald|zinc|…)-NNN` in `src/pages` should stay at zero (the receipt paper in `OrderPlacedPrintModal` is the one deliberate exception: receipts print white).
   `--accent` is a pale tint, so **never use `text-accent`** (invisible); use `text-primary`. Status colours stay separate from the palette: light `--warning` is dark amber (`30 92% 30%`, white text), dark `--warning-foreground` is dark brown, so amber buttons use `text-warning-foreground`, never `text-black`. Light `--destructive` is `0 72% 46%`; dark stays the light red `0 84% 60%`.
 - **The look lives in the shared primitives, not in pages:** `ui/card` (rounded-xl, layered shadow, `CardTitle` is `text-lg`), `ui/table` (tinted thead, small uppercase headers, `py-3.5` cells), `ui/page-header`, `ui/dialog` + `alert-dialog` (`w-[calc(100%-1.5rem)]`, `max-h-[calc(100dvh-1.5rem)]`, scrolls inside; a tall form used to run off a phone), `date-picker`/`time-picker` triggers (`text-sm`, same as inputs). Don't restyle these per page.
+- **Small screens (2026-12-24, owner):**
+  - A table on a phone (< 640px) turns each row into a card. `ui/table` does it for every page: `lib/stackTable.ts` (tested) names the cells, `index.css` lays them out. A column headed SN/#/No
+    is hidden, the first real column is the title, "Actions" is the last line. `<Table stack={false}>` keeps the columns (My shift's week).
+  - The side menu is a drawer below 1024px, tablets included (`use-mobile.tsx` and `ui/sidebar` must use the same width). The Dashboard's section list and Order Monitor's three columns fold there too.
+  - Shared primitives take `max-sm:` classes or a CSS variable (`--card-p`), never a base `sm:` class: a page's own `p-4` replaces `p-6` but not `sm:p-6`, which once cut the top off every stat card.
+  - Filter bars: two date pickers share the row, dropdowns go two to a row, stat cards two to a row with their icon hidden. New pages copy Sales.
 - **Stat card pattern** (Users, Delivery): neutral `Card`, uppercase `text-xs` label, `text-3xl font-semibold tabular-nums` figure, muted icon tile; colour only where it means something (green for money in). No `font-black`/`font-extrabold` (bulk-replaced with `font-bold`/`font-semibold` on every page), no faded background icons.
 - **Responsive audit traps:**
   - `AppLayout`'s `<main overflow-auto>` scrolls sideways by itself, so `documentElement.scrollWidth` hides overflow. Measure `main.scrollWidth - main.clientWidth`.
@@ -1170,13 +1144,32 @@ Cream/terracotta theme, light and dark, applied to every page (commits on `devel
   - The browser pane is ~430 px wide: judge phone layouts there, not desktop.
 - **Dashboard sections load on demand (2026-11-01).** `Dashboard.tsx` no longer calls `reports/dashboard` (it took ~11 s and only supplied the branch name, now `useData().settings.restaurantName`). Each of the 18 report queries is `enabled: <visible flag> && activeSection === "<id>"`, so opening the page fires ~7 requests and a section fetches only when selected. A new section must gate its query the same way. For readable text use solid tokens (`text-muted-foreground`), never `opacity-*` or alpha like `/70`: that is what made Dashboard words look dim.
 
+## CRM and loyalty points (built 2026-12-10/11, on `develop`, not yet on production)
+- **Backend:** `modules/crm` (`/api/crm`: overview, a customer's notes, follow-ups, tags/consent, bookings; Super Admin / Admin / Manager) and
+  `modules/loyalty` (`/api/loyalty`: branch settings, a customer's points). Website: `GET /website/my/rewards`, `redeemPoints` on quote and order.
+- **Data:** `Settings.crmConfig`, `CustomerNote`, `CustomerFollowUp`, `Customer.tags/marketingConsent`, `LoyaltySettings/Member/Transaction`,
+  `Order.loyaltyPointsRedeemed`, `Deal.tiers`.
+- **Staff app:** `/crm` (permission `crm`: Admin, Manager), Settings → CRM, group + tier on Customers, points at POS and Waiter Panel,
+  "Who can use it" on the deal form. **Website:** `/rewards` and points at checkout.
+- **Customer groups** (New, VIP, Regular, At risk, Lost) are computed at read time from completed orders (`crm.helpers.ts`), never stored.
+  Rules are per branch. Check order: Lost, At risk, New, VIP, Regular.
+- **Points are off until a branch Admin switches them on.** Earned on a COMPLETED order (delivery fee excluded), one earn and one redeem per
+  order. Spent in whole hundreds, never beside a line deal, taken before the order saves, returned on decline, payment expiry or full cancel.
+  An order paid with points cannot have its items edited.
+- **Tier = points earned in the last 12 months.** Don't display the stored `LoyaltyMember.tier`.
+- **Website loyalty matches only a Firebase SMS-verified phone**, never a typed one, so nobody can use another customer's points.
+- **Customer "Due" was removed from the UI** (no credit sales) and the Dashboard's Customer Analytics section moved into `/crm`.
+- **Deploy:** `loyalty_transactions` gained a unique constraint, so production's first `db push` needs `PRISMA_ACCEPT_DATA_LOSS=true` once.
+- Not built: WhatsApp campaigns (Phase 4). The older `Loyalty.tsx` page is still hidden and is not this feature.
+
+---
+
 ## MCP Tools: code-review-graph
 
-**IMPORTANT: This project has a knowledge graph. ALWAYS use the
-code-review-graph MCP tools BEFORE using Grep/Glob/Read to explore
-the codebase.** The graph is faster, cheaper (fewer tokens), and gives
-you structural context (callers, dependents, test coverage) that file
-scanning cannot.
+**When the `code-review-graph` MCP server is connected, prefer its tools over Grep/Glob/Read for
+exploring the codebase**: it is faster and gives callers, dependents and test coverage. The server is
+optional and often unavailable (it times out on cold start). When it isn't connected, use
+Grep/Glob/Read directly; don't wait for it or retry it.
 
 ### When to use graph tools FIRST
 
@@ -1251,3 +1244,114 @@ empty, so the first login lands on a chain with no branches: create them in Outl
 - **Production batch waste form** wraps (`flex-wrap`) so the Confirm button stays visible at ~800 px.
 - **There is no Stock Take page** (`/stock/stock-take` is a 404; its breadcrumb entry is stale).
 - Typecheck baseline is still 21 errors (`tsc -p tsconfig.app.json`), 101 tests.
+
+## Gifts + Coming Soon photos (2026-11-02, uncommitted)
+- **`components/website/GiftNote.tsx`** shows "Gift for NAME (phone) · Card: message" and renders nothing for an ordinary order. It sits on
+  the Website Orders inbox card (under the buyer), the Order Monitor detail, the Delivery board detail and the Rider Portal card. The order's
+  own name/phone are the BUYER's on the inbox/Order Monitor; the delivery screens' name/phone are already the recipient's (backend
+  `deliveryContact`). `OrderRecord`, `PendingDeliveryOrder` and `AssignmentRecord.order` carry `giftRecipientName/Phone`/`giftMessage`.
+- **Settings → Website → Coming soon (`ComingSoonSection.tsx`)**: each dish has a photo (dashed dropzone + preview with Replace/Remove on the
+  add form; Replace/Add/Remove on each row) and a description (200 chars, renamed from "Short note"). Upload goes through
+  `siteContentService.uploadImage` (`/api/upload/image`). Typecheck 21 (baseline), 103 tests.
+- **Regional gift items need no code:** staff add them as ordinary menu items (e.g. a "Gifts" category) in Food Menu.
+
+## Settings redesign (2026-12-14, staff app `develop`)
+- Tabs have a live preview beside the form (`components/settings/SettingsPreviews.tsx`): website cart, printed receipt, CRM timeline. `lib/websitePreview.ts` copies the pricing rules of backend `website.pricing.ts`; keep them in step.
+- Kitchen posts live at `/settings/website/posts`; `/kitchen-posts` redirects there and the sidebar item is gone. Super Admin reaches them from the Website content page. (This replaces any older mention of a `/kitchen-posts` sidebar page.)
+- Settings → Warehouses is a stock flow tree with an inline form (`components/settings/WarehousesTab.tsx`, `lib/warehouseTree.ts`), no popup. The Active switch has no stock check; Delete does.
+
+## Website content staff can edit (2026-12-14/15, develop; no schema change)
+Staff app: Settings → Website → "Website content" (Admin edits; Super Admin too). Stored as one JSON row, `SiteContent` id `website`; backend `site-content/websiteContent.ts` (zod schema + `parseWebsiteContent`, which keeps good fields and drops bad ones), staff `GET|PUT /api/site-content/website`, public `GET /api/website/content`. A save replaces a whole top-level key, so the staff editor always sends the full object.
+- Fields: logo/hero/social/WhatsApp (earlier), `announcement` (strip above the navbar, 80 letters, optional `/page` link, last day), `faqs` (Contact page, max 12; a row missing question or answer is dropped), `banners` (photo + heading + line for menu, reservation, about, contact, events, kitchen; `PageHero page="…"`), `home` (section order, hidden, per-section heading/line, 3 Events photos), `legal` (Privacy/Terms sections as plain text).
+- **Empty always means "keep what the site ships with"**; an older backend that lacks a key just hides the feature.
+- Website: `hooks/useSiteContent.ts` is the one reader; `lib/announcement.ts`, `lib/banner.ts`, `lib/homeSections.ts` and `hooks/useHomeText.ts` are the pure helpers. Home renders its sections from a map in `pages/Index.tsx` in staff's order; a section with nothing to show (no deals, no dishes) stays out either way.
+- Links must start with `/` (no scheme, no `//`); photos must be https; Privacy/Terms text is rendered as plain text, never HTML.
+- Not editable: the Events occasion list (tied to backend `EVENT_TYPES`, the inquiry form's validation).
+- **Railway: the website service needs a manual Approve on every deploy** (Hobby plan, one workspace member, commits come from `MAwais08`). Backend and staff app deploy by themselves. Push backend first, then the frontends.
+- **The content editor starts from the website's built-in content (2026-12-15).** `WebsiteContentEditor.tsx` `withBuiltInText` fills every empty box on load with what the site ships (hero text and its 3 stock photos, Home headings, banner headings, 5 FAQs, Privacy and Terms as plain text), so staff edit real text and a new photo is added to the 3 hero photos instead of replacing them. The copies live in `src/lib/websiteBuiltIn.ts`; keep them in step with the website (`pages/Index.tsx`, `ContactPage.tsx`, each `PageHero`, `LegalPages.tsx`). Saving writes that text into the `SiteContent` row, so a later change to the built-in text won't reach a branch that already saved.
+- **A sticky save bar needs `<main>` to stop scrolling.** `AppLayout`'s `<main>` is `overflow-auto` but as tall as the page (the window scrolls), so `sticky bottom-0` binds to `<main>` and never moves. `pages/Settings.tsx` adds `overflow-visible` to `<main>` while mounted; do the same for any new page with a sticky bar.
+
+## Deal limits, eligibility and deal view (2026-12-20; schema pushed to staging, not committed at time of writing)
+- **New `Deal` columns (additive):** `maxUses`, `maxUsesPerCustomer`, `usePeriod` (day | month | null = ever), `maxDiscount`, `customerGroups` (CRM segments), `availableWebsite`, `priority` (only picks among qualifying Minimum Spend deals), `excludedCategories` / `excludedItems` (whole-order deals). `minSpend` now applies to every format; a PERCENTAGE deal may use `flatDiscount` = Rs. off each item instead of a percentage.
+- **One rule file:** backend `deals/deal.limits.ts` (`dealUseBlock`, `createOrderWithinDealLimits`, `assertDealUsesAfterWrite` with a row lock). Every new order path must pass the buyer (customer id / phone / website uid) to `revalidateDealLines` and `resolveOrderDiscount`; previews pass `preview: true` when the buyer may be unknown. A per-customer limit needs a phone (walk-ins are refused). Cancelled orders don't count.
+- **Cart pricing of a percentage deal** goes through `itemDealDiscount` (staff `lib/deals.ts`; the website has the same rule in its `lib/deals.ts`). Keep them equal to the server's `revalidatePercentageLine`.
+- **View:** Deals list → name or eye icon → page `/deals/view/:id` (`pages/DealView.tsx`, laid out like the PDF: basics, items, profit ring from `lib/dealEconomics.ts`, sales from `GET /api/reports/deal-insights`, timing, limits).
+- Loyalty "reward" stays the CRM points system, not a deal type.
+
+## UI house rules (2026-12-20, owner)
+- **No raw browser controls:** use `components/ui/select`, `DatePicker`, `TimePicker`, `Switch`; never `<select>` or `type="date"`.
+- **Every section added or edited gets micro interactions** (staggered rise-and-fade entrance, hover lift, press scale, animated rings/numbers), all behind `motion-safe:`. Reference: `pages/DealView.tsx` (`rise`, `delay`).
+
+## Side menu folders (2026-12-21, client PDF)
+- The menu lives in `Ovenisto_Frontend_Software/src/components/layout/navSections.ts` (not AppSidebar); AppSidebar and NavDrawer both render it as collapsible folders.
+- **POS menu and Logout (2026-12-23):** POS has no app sidebar, so its toolbar opens the shared `NavDrawer` (pages + Logout), and the Open Register box has its own Logout. With items in the cart the menu stays shut with a message, because leaving POS drops an unsent cart. On phones the toolbar shows icons only and the side sheets stack their tiles two by two.
+- New on-screen names (POS keeps its name): Tables, Live orders (Order Monitor), Cancellations, Event bookings, Kitchen screen, Delivery orders, Cash & shift closing (Cash Hub), Wastage & damage (Stock Adjustments), Staff records, HR & attendance, Users & access, My shift (My Portal). Routes and permissions did not change.
+- A nav change must keep `__tests__/navSections.test.ts` passing: it fixes which permission each page needs.
+
+## Account rules (2026-12-21, client PDF "Users and security")
+- Rank: Super Admin > Admin > Manager > everyone else. A non-Super-Admin creates, gives or manages only roles below their own (so only a Super Admin makes an Admin).
+- Nobody changes their own account through `/users/:id` (name and password are on Profile).
+- Accounts are never deleted (no `DELETE /users/:id`). Suspend = `status: inactive`, which also drops open sockets and applies at once.
+- Backend rule: `modules/users/user.access.ts`; staff mirror: `src/lib/userRank.ts`. Keep them in step.
+- `lastLogin` is written only at sign-in, not on token refresh: never use it to judge whether an account is in use (that is `lastSeenAt`).
+- **Account approval (owner's rule, 2026-12-22; differs from the client PDF):** the Super Admin owns the chain and a
+  branch Admin owns their branch, so their changes apply at once (still rank-limited: an Admin can't make an Admin).
+  A Manager's new account becomes an `AccountApproval` row (`account_approvals`, pushed to staging 2026-12-21). A new account is saved `status: 'pending'` and login refuses it;
+  a rejected one becomes `'rejected'` and frees its employee record. Its email can be requested again (createUser reuses the rejected row). A branch Admin (own branch, roles below Admin) or the Super Admin approves, never their own request,
+  and not for a new account without an employee record (except Super Admin / Admin / Customer Screen). Rules:
+  backend `users/user.approval.ts` (tested), staff mirror `src/lib/accountApproval.ts`. A pending/rejected account's status
+  changes only through its request (PUT gives 400); a second open request of the same type gives 409 (checked under a
+  `FOR UPDATE` lock on the user row).
+- **Activity log:** `ActivityLog` (`activity_logs`), written in the same transaction as each account change, plus sign-in,
+  wrong password and refused sign-in. Endpoints: `GET /users/approvals` (Super Admin all, Admin/Manager own branch),
+  `POST /users/approvals/:id/decide` (Super Admin; Admin own branch), `GET /users/activity` (Super Admin, Admin; branch-scoped). The staff
+  Users page shows them as tabs (Accounts, Approvals, Activity) (`components/users/AccountApprovals.tsx`, `AccountActivity.tsx`); no
+  separate pages or menu items.
+- `GET /users/activity` also takes `from`/`to` (PKT dates) and `type` (`signins` | `problems` | `changes`), via pure `activityWhere` (tested). On desktop only the list under each tab scrolls. The tab groups rows by PKT day and folds repeats (`lib/accountActivity.ts`). A Manager has the `users` permission: Accounts (view only), Approvals and Add User Account, no Activity.
+- The account transactions use `{ timeout: 20000 }`: the 5 s default hit P2028 over the public DB proxy.
+- **Leaving a job suspends the login (2026-12-22):** terminate, deactivate and an edit to `inactive` all go through `endEmployment`
+  (`employees/employee.controller.ts`): employee row, login and activity row change in one transaction, then sockets drop. It uses the
+  same rank rules (`employmentEndError`), so an Admin can't end a peer's employment and nobody ends their own. A rehire does not
+  switch the login back on (Users & access does). A pending account whose employee has left can't be approved.
+- **Online now (2026-12-22, client voice note):** `GET /users/online` (Manager+, branch-scoped) returns the ids of staff whose app
+  holds an open socket (`onlineUserIds` in `socket.ts`); nothing is stored. `AuthContext` opens the socket for every signed-in
+  user so any page counts. Closed app or no internet = offline, even without a logout. Users & access polls it every 60 s.
+- **Unused accounts (2026-12-22, client PDF):** an account with no signed-in request for 30 days is suspended (`users/user.unused.ts`).
+  No timer: checked at sign-in and when `GET /users` loads. The clock is `User.lastSeenAt` (default now, so a deploy gives everyone a
+  fresh 30 days); `authenticate` moves it at most once an hour. Anything that sets `status: 'active'` must also reset it. Super Admin
+  is exempt. The staff login page shows the server's own reason (suspended, waiting for approval, unused).
+- **Authenticator code (2026-12-22, client PDF):** Super Admin and Admin sign in with password, then a 6-digit app code. `POST /auth/login` answers
+  `{ twoFactor: 'setup' | 'code', challenge }` instead of tokens for them; `POST /auth/login/verify` finishes it. No `user_two_factor` row = the next
+  sign-in shows the QR. Rules in backend `auth/auth.twofactor.ts` (tested). Traps: `authenticate` accepts any JWT made with `JWT_SECRET`, so the challenge
+  has its own derived secret; keep `/auth/login` in the verify path or staff `api.ts` treats a wrong code as an expired session; the stored secret is
+  encrypted with a key from `JWT_SECRET`, so changing that needs the `user_two_factor` rows deleted. New phone: Profile (password + code). Lost phone and
+  backup codes: a Super Admin presses Reset code on Users & access; a lone Super Admin needs the row deleted in the database. Test scripts can't get an
+  Admin token with a password alone any more: use a ZZTEST account and compute the code. Never enrol the shared staging accounts in a test.
+- **Staff alerts (2026-12-22, owner: "poore software ke alerts"):** the bell shows what needs a person now. Backend `modules/alerts`: `GET /api/alerts` works
+  each alert out at read time from existing rows (no table, no timer, no writes). Who gets which kind is `ROLE_ALERTS` in `alert.rules.ts` (tested): only people
+  who can act on it, own branch only; Super Admin gets money, returns, accounts, main-warehouse demands and Admins' leave, not daily branch noise. A new kind
+  needs a source in `alert.service.ts`, the role list and an entry in staff `components/alerts/alertMeta.ts` (icon, page, the permission that page's route needs).
+- **Discount alert (2026-12-22, owner):** Settings → General → Operations → "Discount alert (%)" (`Settings.discountAlertPercent`, per branch, null = off). `big_discount` goes to Super Admin,
+  Admin and Manager when hand-typed discounts (the POS "Disc" box, lines without a `dealId`) are above that share of the whole bill (`handDiscount`, tested). Deals, promo codes and points
+  never count. It is worked out at read time, so a changed limit also applies to the last 7 days of orders. The public settings read hides the limit.
+- Staff side: one `AlertsWatcher` in `App.tsx` (so POS counts too) refreshes on socket events and every 120 s while the tab is visible, then shows one toast and one
+  beep per refresh. New = an alert key this browser has not shown this user (`ovenisto_alerts_seen_<userId>`), never a timestamp. The first load after sign-in is
+  silent. Website bookings keep the sound of `WebsiteReservationsWatcher`. `AlertsBell` sits in three headers: AppHeader, Dashboard, Order Monitor.
+- **Branch Wi-Fi rule (2026-12-23, client):** staff can use the app only from the branch's own internet. Settings → Branch Wi-Fi (Admin own branch, Super Admin any;
+  permission `branch-network`), table `BranchNetwork`, no row = off. One "branch computer" keeps a secret in its browser and reports its public address (on load, on
+  `online`, every 4 minutes, signed out too), so no static IP is needed. Super Admin, Admin and Rider are exempt. Backend `modules/network` (rules tested).
+  - **Away from the branch, staff can still sign in, but only for their own schedule and leave (owner, 2026-12-24).** The list is `openAnywhere` in
+    `network.rules.ts` (tested); `authenticate` / `optionalAuth` answer everything else with **403 `code: 'OFF_BRANCH_NETWORK'`** (never 401, which would sign the person out), and
+    `socketAuth` refuses the socket. So a new route is shut until it is added there. `req.user.offNetwork` marks such a request: a Manager then gets only their own leave, not the team's.
+  - Staff app: `login` and `/auth/me` return `offNetwork`, kept on `user`. `hasPermission` is then true only for `my-portal` (menu, shortcuts, watchers); `ProtectedRoute` asks `roleCan` instead, so POS
+    stays mounted under the `BranchNetworkGuard` cover and keeps its cart. My shift shows only Schedule and Leaves. The app reopens by itself within 15 s of being back. Offline orders stay pending.
+  - A session keeps working for 5 minutes after its last request from the branch (per token, in memory). A new sign-in gets no grace. The rule is cached 15 s per branch.
+  - **The caller's address is `X-Real-IP` (`callerAddress`), not `req.ip`:** on Railway `req.ip` is a proxy that changes between requests (seen on staging 2026-12-23), so a
+    limiter keyed on `req.ip` counts loosely. The staff sign-in limiter uses `callerAddress` (2026-12-24); the website limiters still use `req.ip`.
+- Not built: device registration, sign-in only during a shift, alerts by email or WhatsApp. The daily summary is skipped (owner, 2026-12-23).
+
+## Dashboard "Compare Months" section (2026-12-22, owner)
+- Built instead of the client PDF's separate "Business overview" page: `components/dashboard/PeriodComparison.tsx`, group Sales & Revenue, same `reports` gate as Net Profit.
+- It calls `GET /reports/net-profit` twice (that endpoint now also returns `orders`), so its figures always equal the Net Profit section. Its query key starts with `net-profit`, which is how `refreshSalesSections` reaches it.
+- "This month so far" is set against the SAME days of last month (1–22 Dec against 1–22 Nov), never the full month; "Last full month" compares whole months. Dates: pure `lib/comparePeriods.ts` (tested).
+- Colour means good or bad, not up or down: lower expenses are green. Food cost is neutral because it follows sales.

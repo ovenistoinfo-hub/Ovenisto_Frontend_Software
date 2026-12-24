@@ -473,6 +473,8 @@ export interface TopItemsReport {
 export interface NetProfitReport {
   from: string;
   to: string;
+  /** Completed + cashApproved orders behind the revenue. */
+  orders: number;
   /** Σ Order.total (completed + cashApproved). */
   revenue: number;
   /** Recipe-ingredient cost of everything sold. */
@@ -494,6 +496,20 @@ export interface NetProfitReport {
   expenseByCategory: { name: string; value: number }[];
   /** Sorted by value desc, positive only. */
   wasteByReason: { name: string; value: number }[];
+}
+
+export interface DealInsights {
+  totalOrders: number;
+  dealOrders: number;
+  dealSales: number;
+  totalSales: number;
+  sharePct: number;
+  dealAverage: number | null;
+  otherAverage: number | null;
+  upliftPct: number | null;
+  newCustomers: number;
+  returning: number;
+  walkIns: number;
 }
 
 export interface DealPerformanceRow {
@@ -829,6 +845,12 @@ export const reportService = {
     if (params.outletId && params.outletId !== 'all') q.set('outletId', params.outletId);
     else q.set('outletId', 'all');
     const res = await api.get<{ success: boolean; data: NetProfitReport }>(`/reports/net-profit?${q.toString()}`);
+    return res.data;
+  },
+
+  async getDealInsights(params: { dealId: string; from: string; to: string }): Promise<DealInsights> {
+    const q = new URLSearchParams({ ...params, outletId: 'all' });
+    const res = await api.get<{ success: boolean; data: DealInsights }>(`/reports/deal-insights?${q.toString()}`);
     return res.data;
   },
 

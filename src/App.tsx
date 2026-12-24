@@ -6,7 +6,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { lazy, Suspense } from "react";
-import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { AuthProvider, useAuth, roleCan } from "@/contexts/AuthContext";
 import { OutletProvider } from "@/contexts/OutletContext";
 import { DataProvider } from "@/contexts/DataContext";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -15,7 +15,10 @@ import { OfflineSyncManager } from "@/components/offline/OfflineSyncManager";
 import { OfflineIndicator } from "@/components/offline/OfflineIndicator";
 import { WebsiteOrdersWatcher } from "@/components/website/WebsiteOrdersWatcher";
 import { WebsiteReservationsWatcher } from "@/components/website/WebsiteReservationsWatcher";
+import { AlertsWatcher } from "@/components/alerts/AlertsWatcher";
 import { SettingsSync } from "@/components/settings/SettingsSync";
+import { homeRoute } from "@/lib/homeRoute";
+import { BranchNetworkGuard } from "@/components/network/BranchNetworkGuard";
 
 // Login stays eager — it's the first screen, so we don't want to lazy-load it.
 import Login from "./pages/Login";
@@ -43,6 +46,7 @@ const Production = lazy(() => import("./pages/Production"));
 const StockAdjustments = lazy(() => import("./pages/stock/StockAdjustments"));
 const Sales = lazy(() => import("./pages/Sales"));
 const Customers = lazy(() => import("./pages/Customers"));
+const CRM = lazy(() => import("./pages/CRM"));
 const CustomerDetail = lazy(() => import("./pages/CustomerDetail"));
 const Purchases = lazy(() => import("./pages/Purchases"));
 const PurchaseRequests = lazy(() => import("./pages/PurchaseRequests"));
@@ -60,6 +64,7 @@ const CustomerDisplay = lazy(() => import("./pages/CustomerDisplay"));
 const OrderStatusBoard = lazy(() => import("./pages/OrderStatusBoard"));
 const Deals = lazy(() => import("./pages/Deals"));
 const DealForm = lazy(() => import("./pages/DealForm"));
+const DealView = lazy(() => import("./pages/DealView"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // New pages
@@ -67,7 +72,6 @@ const SelfOrder = lazy(() => import("./pages/SelfOrder"));
 const Delivery = lazy(() => import("./pages/Delivery"));
 const Reservations = lazy(() => import("./pages/Reservations"));
 const EventInquiries = lazy(() => import("./pages/EventInquiries"));
-const KitchenPosts = lazy(() => import("./pages/KitchenPosts"));
 const TableLayout = lazy(() => import("./pages/TableLayout"));
 const EmployeePortal = lazy(() => import("./pages/EmployeePortal"));
 const RiderPortal = lazy(() => import("./pages/RiderPortal"));
@@ -97,28 +101,12 @@ const persister = createSyncStoragePersister({
   key: "ovenisto-rq-cache",
 });
 
-// Returns the default landing page for each role
-function getDefaultRouteForRole(role?: string): string {
-  switch (role) {
-    case 'Waiter':           return '/waiter';
-    case 'Kitchen Staff':    return '/kitchens';
-    case 'Kitchen Manager':  return '/kitchens';
-    case 'Cashier':          return '/pos';
-    case 'Delivery Manager': return '/delivery';
-    case 'Store Manager':    return '/warehouses';
-    case 'Accountant':       return '/sales';
-    case 'Rider':            return '/rider-portal';
-    case 'Customer Screen':  return '/customer-display';
-    default:                 return '/';
-  }
-}
-
 function ProtectedRoute({ children, module }: { children: React.ReactNode; module?: string }) {
-  const { isAuthenticated, hasPermission, user } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (module && !hasPermission(module)) {
+  if (module && !(user && roleCan(user.role, module))) {
     // Redirect to the user's role-appropriate default page instead of "/"
-    const defaultRoute = getDefaultRouteForRole(user?.role);
+    const defaultRoute = homeRoute(user?.role, user?.offNetwork);
     return <Navigate to={defaultRoute} replace />;
   }
   return <>{children}</>;
@@ -129,7 +117,7 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/login" element={isAuthenticated ? <Navigate to={getDefaultRouteForRole(user?.role)} replace /> : <Login />} />
+      <Route path="/login" element={isAuthenticated ? <Navigate to={homeRoute(user?.role, user?.offNetwork)} replace /> : <Login />} />
       {/* Standalone routes (no AppLayout) */}
       <Route path="/" element={<ProtectedRoute module="dashboard"><Dashboard /></ProtectedRoute>} />
       <Route path="/dashboard" element={<Navigate to="/" replace />} />
@@ -162,14 +150,16 @@ function AppRoutes() {
       <Route path="/stock/adjustments" element={<ProtectedRoute module="stock"><AppLayout><StockAdjustments /></AppLayout></ProtectedRoute>} />
       <Route path="/sales" element={<ProtectedRoute module="sales"><AppLayout><Sales /></AppLayout></ProtectedRoute>} />
       <Route path="/customers" element={<ProtectedRoute module="customers"><AppLayout><Customers /></AppLayout></ProtectedRoute>} />
+      <Route path="/crm" element={<ProtectedRoute module="crm"><AppLayout><CRM /></AppLayout></ProtectedRoute>} />
       <Route path="/customers/:id" element={<ProtectedRoute module="customers"><AppLayout><CustomerDetail /></AppLayout></ProtectedRoute>} />
-      <Route path="/delivery" element={<ProtectedRoute module="sales"><AppLayout><Delivery /></AppLayout></ProtectedRoute>} />
-      <Route path="/deals" element={<ProtectedRoute module="sales"><AppLayout><Deals /></AppLayout></ProtectedRoute>} />
-      <Route path="/deals/add" element={<ProtectedRoute module="sales"><AppLayout><DealForm /></AppLayout></ProtectedRoute>} />
-      <Route path="/deals/edit/:id" element={<ProtectedRoute module="sales"><AppLayout><DealForm /></AppLayout></ProtectedRoute>} />
+      <Route path="/delivery" element={<ProtectedRoute module="delivery"><AppLayout><Delivery /></AppLayout></ProtectedRoute>} />
+      <Route path="/deals" element={<ProtectedRoute module="deals"><AppLayout><Deals /></AppLayout></ProtectedRoute>} />
+      <Route path="/deals/add" element={<ProtectedRoute module="deals"><AppLayout><DealForm /></AppLayout></ProtectedRoute>} />
+      <Route path="/deals/view/:id" element={<ProtectedRoute module="deals"><AppLayout><DealView /></AppLayout></ProtectedRoute>} />
+      <Route path="/deals/edit/:id" element={<ProtectedRoute module="deals"><AppLayout><DealForm /></AppLayout></ProtectedRoute>} />
       <Route path="/reservations" element={<ProtectedRoute module="customers"><AppLayout><Reservations /></AppLayout></ProtectedRoute>} />
       <Route path="/event-inquiries" element={<ProtectedRoute module="reservations"><AppLayout><EventInquiries /></AppLayout></ProtectedRoute>} />
-      <Route path="/kitchen-posts" element={<ProtectedRoute module="settings"><AppLayout><KitchenPosts /></AppLayout></ProtectedRoute>} />
+      <Route path="/kitchen-posts" element={<Navigate to="/settings/website/posts" replace />} />
       <Route path="/purchase-requests" element={<ProtectedRoute module="purchase-requests"><AppLayout><PurchaseRequests /></AppLayout></ProtectedRoute>} />
       <Route path="/purchases" element={<ProtectedRoute module="purchases"><AppLayout><Purchases /></AppLayout></ProtectedRoute>} />
       <Route path="/suppliers" element={<ProtectedRoute module="suppliers"><AppLayout><Suppliers /></AppLayout></ProtectedRoute>} />
@@ -216,7 +206,9 @@ const App = () => (
               <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
                 <WebsiteOrdersWatcher />
                 <WebsiteReservationsWatcher />
+                <AlertsWatcher />
                 <SettingsSync />
+                <BranchNetworkGuard />
                 <Suspense fallback={<div className="flex h-screen items-center justify-center text-sm text-muted-foreground">Loading…</div>}>
                   <AppRoutes />
                 </Suspense>

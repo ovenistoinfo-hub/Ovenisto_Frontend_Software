@@ -85,8 +85,9 @@ export interface ConsumptionLogItem {
 }
 
 export const warehouseService = {
-  async getAll(params?: { type?: WarehouseType; outletId?: string }): Promise<WarehouseRecord[]> {
+  async getAll(params?: { type?: WarehouseType; outletId?: string; isActive?: boolean }): Promise<WarehouseRecord[]> {
     const qs = new URLSearchParams();
+    if (params?.isActive === false) qs.set('isActive', 'false');
     if (params?.type) qs.set('type', params.type);
     if (params?.outletId) qs.set('outletId', params.outletId);
     const query = qs.toString() ? `?${qs.toString()}` : '';

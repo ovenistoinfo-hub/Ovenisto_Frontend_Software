@@ -398,6 +398,7 @@ const Employees = () => {
       toast.success("Employee terminated successfully");
       setTerminationEmployee(null);
       queryClient.invalidateQueries({ queryKey: ["employees"] });
+      queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (err: any) {
       toast.error(err.message || "Failed to terminate employee");
     } finally {
@@ -419,7 +420,9 @@ const Employees = () => {
         rehireDate: rehireDate,
         rate: rehireRate,
       });
-      toast.success("Employee rehired successfully");
+      toast.success(rehireEmployee.user
+        ? "Employee rehired. If their login is suspended, reactivate it in Users & access."
+        : "Employee rehired successfully");
       setRehireEmployee(null);
       queryClient.invalidateQueries({ queryKey: ["employees"] });
     } catch (err: any) {
@@ -450,7 +453,7 @@ const Employees = () => {
     <div className="space-y-6">
       <PageHeader
         icon={<IdCard className="h-5 w-5" />}
-        title="Employees"
+        title="Staff records"
         subtitle={`${list.length} employee records`}
         actions={
           <div className="flex items-center gap-2">
@@ -556,7 +559,7 @@ const Employees = () => {
                     })()}
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Photograph <span className="text-destructive">*</span></Label>
+                    <Label className="mb-1.5 block">Photograph <span className="text-destructive">*</span></Label>
                     <input type="file" accept="image/*" ref={fileInputRef} className="hidden" onChange={handleImageUpload} />
                     {uploading ? (
                       <div className="border rounded-lg p-2 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Uploading...</div>
@@ -768,7 +771,7 @@ const Employees = () => {
               <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search by name, designation, division..." className="pl-9" />
             </div>
             <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
-              <SelectTrigger className="w-[160px]"><SelectValue placeholder="Status" /></SelectTrigger>
+              <SelectTrigger className="w-full sm:w-[160px]"><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="active">Active</SelectItem>
                 <SelectItem value="inactive">Inactive</SelectItem>
@@ -873,6 +876,11 @@ const Employees = () => {
               Are you sure you want to terminate <strong>{terminationEmployee?.firstName} {terminationEmployee?.lastName || ""}</strong>?
               Please provide the termination reason below.
             </p>
+            {terminationEmployee?.user && (
+              <p className="text-sm text-warning motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1">
+                Their login ({terminationEmployee.user.email}) will be suspended and signed out at once.
+              </p>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="termination-reason">Termination Reason <span className="text-destructive">*</span></Label>
               <Input

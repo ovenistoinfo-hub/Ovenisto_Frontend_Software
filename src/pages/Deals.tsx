@@ -50,6 +50,7 @@ import {
   Loader2,
   Check,
   Building2,
+  Eye,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { TablePagination, paginate } from "@/components/TablePagination";
@@ -329,7 +330,7 @@ const Deals = () => {
       {/* Page Header */}
       <PageHeader
         icon={<Tag className="h-5 w-5" />}
-        title="Deals & Combos"
+        title="Deals & combos"
         subtitle="Manage combo meals, bundles, and promotional offers"
         actions={
           <Button
@@ -594,7 +595,9 @@ const Deals = () => {
 
                           {/* Deal Name */}
                           <TableCell className="py-3 font-semibold text-xs text-foreground whitespace-nowrap" title={deal.name}>
-                            {deal.name}
+                            <button type="button" className="font-semibold hover:text-primary hover:underline" onClick={() => navigate(`/deals/view/${deal.id}`)}>
+                              {deal.name}
+                            </button>
                           </TableCell>
 
                           {/* Deal Code */}
@@ -678,6 +681,18 @@ const Deals = () => {
                                 title={deal.isActive ? "Deactivate deal" : "Activate deal"}
                               />
 
+                              {/* View */}
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                                onClick={() => navigate(`/deals/view/${deal.id}`)}
+                                title="View Deal"
+                                aria-label={`View ${deal.name}`}
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                              </Button>
+
                               {/* Edit */}
                               <Button
                                 variant="ghost"
@@ -742,6 +757,7 @@ const Deals = () => {
           )}
         </CardContent>
       </Card>
+
     </div>
   );
 };

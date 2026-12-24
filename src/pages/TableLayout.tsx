@@ -255,7 +255,7 @@ const TableLayout = () => {
       <div className="space-y-6 flex-grow">
       <PageHeader
         icon={<LayoutGrid className="h-5 w-5" />}
-        title="Table Layout"
+        title="Tables"
         subtitle="Restaurant floor plan and table management"
         actions={!isSuperAdmin ? <Button className="gradient-primary text-primary-foreground" onClick={openAdd}><Plus className="h-4 w-4 mr-2" />Add Table</Button> : undefined}
       />
@@ -316,7 +316,7 @@ const TableLayout = () => {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-2 sm:gap-4">
         {filtered.map((t) => {
           const isMaint = t.status === "maintenance";
           
@@ -369,16 +369,16 @@ const TableLayout = () => {
                   </div>
                   {/* QR Code Action */}
                   {!isSuperAdmin && (
-                    <Button
+                    <Button aria-label="Show table QR code"
                       variant="outline"
                       size="icon"
-                      className="h-6 w-6 rounded bg-muted border-border hover:bg-accent shadow-xs transition-all duration-200 z-20"
+                      className="h-8 w-8 rounded-md bg-muted border-border hover:bg-accent shadow-xs transition-all duration-200 z-20"
                       onClick={(e) => {
                         e.stopPropagation();
                         setSelectedQrTable(t);
                       }}
                     >
-                      <QrCode className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+                      <QrCode className="h-4 w-4 text-muted-foreground hover:text-foreground" />
                     </Button>
                   )}
                 </div>

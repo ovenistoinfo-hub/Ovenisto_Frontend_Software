@@ -1,10 +1,11 @@
-import { api } from './api';
+import { api, getAccessToken } from './api';
 
 /** A dish the website lists under "Coming soon"; customers vote for it. Chain-wide. */
 export interface ComingSoonDish {
   id: string;
   name: string;
   description: string | null;
+  image: string | null;
   votes: number;
   isActive: boolean;
   createdAt: string;
@@ -42,11 +43,25 @@ export const siteContentService = {
     const res = await api.get<{ success: boolean; data: ComingSoonDish[] }>('/site-content/coming-soon');
     return res.data;
   },
-  async createComingSoon(data: { name: string; description?: string }): Promise<ComingSoonDish> {
+  /** Direct image upload (Cloudinary through the backend); returns the https URL. */
+  async uploadImage(file: File): Promise<string> {
+    const formData = new FormData();
+    formData.append('image', file);
+    const token = getAccessToken();
+    const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001/api'}/upload/image`, {
+      method: 'POST',
+      headers: { ...(token && { Authorization: `Bearer ${token}` }) },
+      body: formData,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Upload failed');
+    return data.data.url;
+  },
+  async createComingSoon(data: { name: string; description?: string; image?: string }): Promise<ComingSoonDish> {
     const res = await api.post<{ success: boolean; data: ComingSoonDish }>('/site-content/coming-soon', data);
     return res.data;
   },
-  async updateComingSoon(id: string, data: Partial<{ name: string; description: string | null; isActive: boolean }>): Promise<ComingSoonDish> {
+  async updateComingSoon(id: string, data: Partial<{ name: string; description: string | null; image: string | null; isActive: boolean }>): Promise<ComingSoonDish> {
     const res = await api.put<{ success: boolean; data: ComingSoonDish }>(`/site-content/coming-soon/${id}`, data);
     return res.data;
   },
@@ -101,5 +116,37 @@ export const kitchenPostService = {
   },
   async remove(id: string): Promise<void> {
     await api.delete(`/site-content/kitchen-posts/${id}`);
+  },
+};
+
+
+/** The website's logo and home hero. Chain-wide; an empty value keeps the built-in one. */
+export interface LegalDoc { updated: string; intro: string; sections: { title: string; body: string }[] }
+
+export interface WebsiteContent {
+  brandName: string;
+  showName: boolean;
+  logo: string | null;
+  logoDark: string | null;
+  icon: string | null;
+  hero: { images: string[]; kicker: string; heading1: string; heading2: string; text: string; primaryLabel: string; secondaryLabel: string };
+  social: { facebook: string; instagram: string; tiktok: string; youtube: string };
+  /** WhatsApp number per outlet id. */
+  whatsapp: Record<string, string>;
+  announcement: { on: boolean; text: string; link: string; until: string };
+  faqs: { q: string; a: string }[];
+  legal: { privacy: LegalDoc; terms: LegalDoc };
+  banners: Record<string, { image: string | null; title: string; subtitle: string }>;
+  home: { order: string[]; hidden: string[]; titles: Record<string, { title: string; subtitle: string }>; eventPhotos: string[] };
+}
+
+export const websiteContentService = {
+  async get(): Promise<WebsiteContent> {
+    const res = await api.get<{ success: boolean; data: WebsiteContent }>('/site-content/website');
+    return res.data;
+  },
+  async save(data: WebsiteContent): Promise<WebsiteContent> {
+    const res = await api.put<{ success: boolean; data: WebsiteContent }>('/site-content/website', data);
+    return res.data;
   },
 };

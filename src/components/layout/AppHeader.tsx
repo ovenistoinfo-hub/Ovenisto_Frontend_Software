@@ -1,16 +1,17 @@
 import { useState, useEffect } from "react";
 import { useLocation, Link } from "react-router-dom";
 import {
-  ShoppingCart, Bell, ChefHat, FileText, Truck, BarChart3, User, Settings, LogOut, ChevronRight, Sun, Moon
+  ShoppingCart, ChefHat, FileText, Truck, BarChart3, User, Settings, LogOut, ChevronRight, Sun, Moon
 } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
+import { canOpenPage } from "./navSections";
 import { useTheme } from "@/hooks/use-theme";
+import { AlertsBell } from "@/components/alerts/AlertsBell";
 
 const quickActions = [
   { icon: ShoppingCart, label: "POS", url: "/pos" },
@@ -29,6 +30,7 @@ const breadcrumbConfig: Record<string, { label: string; parent?: { label: string
   "/outlets": { label: "Outlets" },
   "/settings": { label: "General Settings", parent: { label: "Settings", url: "/settings" } },
   "/settings/website": { label: "Website Ordering", parent: { label: "Settings", url: "/settings" } },
+  "/settings/crm": { label: "CRM Settings", parent: { label: "Settings", url: "/settings" } },
   "/items/ingredient-units": { label: "Ingredient Units", parent: { label: "Items", url: "/items/food-menu" } },
   "/items/ingredient-categories": { label: "Ingredient Categories", parent: { label: "Items", url: "/items/food-menu" } },
   "/items/ingredients": { label: "Ingredients", parent: { label: "Items", url: "/items/food-menu" } },
@@ -39,38 +41,41 @@ const breadcrumbConfig: Record<string, { label: string; parent?: { label: string
   "/production": { label: "Production" },
   "/stock": { label: "Overview", parent: { label: "Stock", url: "/stock" } },
   "/stock/low-stock": { label: "Low Stock Alerts", parent: { label: "Stock", url: "/stock" } },
-  "/stock/adjustments": { label: "Adjustments", parent: { label: "Stock", url: "/stock" } },
+  "/stock/adjustments": { label: "Wastage & damage", parent: { label: "Stock", url: "/stock" } },
   "/stock/stock-take": { label: "Stock Take", parent: { label: "Stock", url: "/stock" } },
   "/sales": { label: "Sales" },
   "/customers": { label: "Customers" },
-  "/rider-portal": { label: "Rider Portal" },
-  "/delivery": { label: "Delivery" },
+  "/crm": { label: "CRM" },
+  "/rider-portal": { label: "Rider portal" },
+  "/delivery": { label: "Delivery orders" },
   "/reservations": { label: "Reservations" },
-  "/event-inquiries": { label: "Event Inquiries" },
-  "/kitchen-posts": { label: "Kitchen Posts" },
-  "/deals": { label: "Deals & Combos" },
-  "/table-layout": { label: "Table Layout" },
+  "/event-inquiries": { label: "Event bookings" },
+  "/deals": { label: "Deals & combos" },
+  "/table-layout": { label: "Tables" },
   "/shifts": { label: "Shifts" },
   "/purchases": { label: "Purchases" },
   "/suppliers": { label: "Suppliers" },
   "/expenses": { label: "Expenses" },
   "/transfers": { label: "Transfers" },
-  "/users": { label: "Users" },
-  "/employees": { label: "Employees" },
+  "/users": { label: "Users & access" },
+  "/employees": { label: "Staff records" },
+  "/settings/website/content": { label: "Website content" },
+  "/settings/website/posts": { label: "Kitchen posts" },
   "/payroll": { label: "Payroll" },
-  "/demands": { label: "Demand Lists" },
-  "/purchase-requests": { label: "Purchase Requests" },
+  "/demands": { label: "Demand lists" },
+  "/purchase-requests": { label: "Purchase requests" },
   "/warehouses": { label: "Warehouses" },
   "/kitchen-stock": { label: "Kitchen Stock" },
   "/items/meal-types": { label: "Meal Types", parent: { label: "Items", url: "/items/food-menu" } },
+  "/settings/wifi": { label: "Branch Wi-Fi", parent: { label: "Settings", url: "/settings" } },
   "/settings/warehouses": { label: "Warehouses", parent: { label: "Settings", url: "/settings" } },
-  "/my-portal": { label: "My Portal" },
+  "/my-portal": { label: "My shift" },
   "/self-order": { label: "Self Order" },
-  "/attendance": { label: "Attendance" },
-  "/cancellation-requests": { label: "Cancellation Requests" },
-  "/cash-hub": { label: "Cash Hub" },
+  "/attendance": { label: "HR & attendance" },
+  "/cancellation-requests": { label: "Cancellations" },
+  "/cash-hub": { label: "Cash & shift closing" },
   "/profile": { label: "Profile" },
-  "/order-status": { label: "Order Monitor" },
+  "/order-status": { label: "Live orders" },
   "/customer-display": { label: "Customer Display" },
 };
 
@@ -107,14 +112,21 @@ function getBreadcrumbs(pathname: string) {
     if (pathname === "/deals/add") {
       return [
         { label: "Home", url: "/" },
-        { label: "Deals & Combos", url: "/deals" },
+        { label: "Deals & combos", url: "/deals" },
         { label: "Add New" },
+      ];
+    }
+    if (pathname.startsWith("/deals/view/")) {
+      return [
+        { label: "Home", url: "/" },
+        { label: "Deals & combos", url: "/deals" },
+        { label: "View" },
       ];
     }
     if (pathname.startsWith("/deals/edit/")) {
       return [
         { label: "Home", url: "/" },
-        { label: "Deals & Combos", url: "/deals" },
+        { label: "Deals & combos", url: "/deals" },
         { label: "Edit" },
       ];
     }
@@ -133,7 +145,7 @@ function getBreadcrumbs(pathname: string) {
 export function AppHeader() {
   const [time, setTime] = useState(new Date());
   const location = useLocation();
-  const { user, logout } = useAuth();
+  const { user, logout, hasPermission } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
@@ -149,12 +161,12 @@ export function AppHeader() {
         <SidebarTrigger className="text-muted-foreground hover:text-foreground shrink-0" />
         <div className="flex items-center gap-1 text-sm text-muted-foreground min-w-0 overflow-hidden">
           {breadcrumbs.map((crumb, i) => (
-            <span key={i} className="flex items-center gap-1 shrink-0">
-              {i > 0 && <ChevronRight className="h-3 w-3 shrink-0" />}
+            <span key={i} className={i < breadcrumbs.length - 1 ? "hidden shrink-0 items-center gap-1 sm:flex" : "flex min-w-0 items-center gap-1"}>
+              {i > 0 && <ChevronRight className="hidden h-3 w-3 shrink-0 sm:block" />}
               {crumb.url && i < breadcrumbs.length - 1 ? (
                 <Link to={crumb.url} className="hover:text-primary whitespace-nowrap">{crumb.label}</Link>
               ) : (
-                <span className="text-foreground font-medium whitespace-nowrap">{crumb.label}</span>
+                <span className="truncate font-medium text-foreground">{crumb.label}</span>
               )}
             </span>
           ))}
@@ -162,7 +174,7 @@ export function AppHeader() {
       </div>
 
       <div className="hidden md:flex items-center gap-1">
-        {quickActions.map((a) => (
+        {quickActions.filter((a) => canOpenPage(a.url, hasPermission)).map((a) => (
           <Button key={a.label} variant="ghost" size="sm" asChild className="text-muted-foreground hover:text-primary h-8">
             <Link to={a.url}>
               <a.icon className="h-4 w-4" />
@@ -173,19 +185,14 @@ export function AppHeader() {
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="text-xs text-muted-foreground hidden lg:block font-medium tabular-nums">
+        <span className="text-xs text-muted-foreground hidden whitespace-nowrap xl:block font-medium tabular-nums">
           {time.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
         </span>
 
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={toggleTheme}>
-          {theme === "dark" ? <Sun className="h-4 w-4 text-warning" /> : <Moon className="h-4 w-4 text-muted-foreground" />}
-        </Button>
+        <AlertsBell />
 
-        <Button variant="ghost" size="icon" className="relative h-8 w-8">
-          <Bell className="h-4 w-4 text-muted-foreground" />
-          <Badge className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center text-[9px] gradient-primary text-primary-foreground border-0">
-            3
-          </Badge>
+        <Button aria-label="Switch theme" variant="ghost" size="icon" className="h-8 w-8" onClick={toggleTheme}>
+          {theme === "dark" ? <Sun className="h-4 w-4 text-warning" /> : <Moon className="h-4 w-4 text-muted-foreground" />}
         </Button>
 
         <DropdownMenu>
@@ -204,9 +211,9 @@ export function AppHeader() {
             <DropdownMenuItem asChild>
               <Link to="/profile"><User className="h-4 w-4 mr-2" />Profile</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
+            {canOpenPage("/settings", hasPermission) && <DropdownMenuItem asChild>
               <Link to="/settings"><Settings className="h-4 w-4 mr-2" />Settings</Link>
-            </DropdownMenuItem>
+            </DropdownMenuItem>}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={logout} className="text-destructive">
               <LogOut className="h-4 w-4 mr-2" />Logout

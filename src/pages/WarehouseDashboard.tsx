@@ -49,22 +49,15 @@ function StatCard({
     destructive: "text-destructive",
     info: "text-info",
   };
-  const bgMap = {
-    default: "bg-muted/40",
-    success: "bg-success",
-    warning: "bg-warning",
-    destructive: "bg-destructive",
-    info: "bg-info",
-  };
 
   return (
-    <div className={cn("flex items-start gap-3 p-3 rounded-lg border", bgMap[color])}>
-      <div className={cn("p-2 rounded-lg bg-white dark:bg-black/20 shadow-sm shrink-0", colorMap[color])}>
+    <div className="flex items-start gap-3 rounded-lg border border-border/70 bg-muted/30 p-3">
+      <div className={cn("shrink-0 rounded-lg border border-border/60 bg-card p-2", colorMap[color])}>
         <Icon className="h-4 w-4" />
       </div>
       <div className="min-w-0">
-        <p className="text-xs text-muted-foreground leading-tight">{label}</p>
-        <p className={cn("text-base font-bold leading-tight mt-0.5", colorMap[color])}>{value}</p>
+        <p className="break-words text-xs leading-tight text-muted-foreground">{label}</p>
+        <p className="mt-0.5 break-words text-base font-semibold leading-tight tabular-nums text-foreground">{value}</p>
         {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
       </div>
     </div>
@@ -157,7 +150,7 @@ export default function WarehouseDashboard() {
       {/* ── Filters Bar ── */}
       <Card className="shadow-sm">
         <CardContent className="py-3">
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="grid grid-cols-1 items-end gap-3 sm:flex sm:flex-wrap">
             {isSuperAdminFilter && (
               <div className="space-y-1">
                 <Label className="text-xs">Outlet</Label>
@@ -182,7 +175,7 @@ export default function WarehouseDashboard() {
                   localStorage.setItem("wh_dashboard_selected_id", val);
                 }}
               >
-                <SelectTrigger className="h-9 w-[200px]">
+                <SelectTrigger className="h-9 w-full sm:w-[200px]">
                   <SelectValue placeholder="Select Warehouse..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -200,14 +193,14 @@ export default function WarehouseDashboard() {
             </div>
             <div className="space-y-1">
               <Label className="text-xs">From Date</Label>
-              <DatePicker className="h-9 w-[160px]" value={startDate} clearable onChange={val => {
+              <DatePicker className="h-9 w-full sm:w-[160px]" value={startDate} clearable onChange={val => {
                 setStartDate(val);
                 setFilters(p => ({ ...p, startDate: val || undefined }));
               }} />
             </div>
             <div className="space-y-1">
               <Label className="text-xs">To Date</Label>
-              <DatePicker className="h-9 w-[160px]" value={endDate} min={startDate} clearable onChange={val => {
+              <DatePicker className="h-9 w-full sm:w-[160px]" value={endDate} min={startDate} clearable onChange={val => {
                 setEndDate(val);
                 setFilters(p => ({ ...p, endDate: val || undefined }));
               }} />
@@ -270,37 +263,37 @@ export default function WarehouseDashboard() {
                 kpiCount === 3 ? "sm:grid-cols-3" : 
                 "sm:grid-cols-2"
               )}>
-                <Card className="shadow-sm border-l-4 border-l-emerald-500 p-4 flex flex-col gap-1">
+                <Card className="shadow-sm p-4 flex flex-col gap-1">
                   <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium">
-                    <Layers className="h-3.5 w-3.5 text-success" /> Stock Value
+                    <Layers className="h-3.5 w-3.5 text-muted-foreground" /> Stock Value
                   </div>
-                  <p className="text-xl font-bold text-success">{fmt(d?.inventoryValue ?? 0)}</p>
+                  <p className="text-xl font-semibold tabular-nums text-foreground">{fmt(d?.inventoryValue ?? 0)}</p>
                   <p className="text-[11px] text-muted-foreground truncate">{d?.costingTable.length ?? 0} items tracked</p>
                 </Card>
 
                 {showPayable && (
-                  <Card className="shadow-sm border-l-4 border-l-red-500 p-4 flex flex-col gap-1">
+                  <Card className="shadow-sm p-4 flex flex-col gap-1">
                     <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium">
-                      <Wallet className="h-3.5 w-3.5 text-destructive" /> Payable
+                      <Wallet className="h-3.5 w-3.5 text-muted-foreground" /> Payable
                     </div>
-                    <p className="text-xl font-bold text-destructive">{fmt(d?.payable ?? 0)}</p>
+                    <p className="text-xl font-semibold tabular-nums text-foreground">{fmt(d?.payable ?? 0)}</p>
                   </Card>
                 )}
 
                 {showReceivable && (
-                  <Card className="shadow-sm border-l-4 border-l-blue-500 p-4 flex flex-col gap-1">
+                  <Card className="shadow-sm p-4 flex flex-col gap-1">
                     <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium">
-                      <HandCoins className="h-3.5 w-3.5 text-info" /> Receivable
+                      <HandCoins className="h-3.5 w-3.5 text-muted-foreground" /> Receivable
                     </div>
-                    <p className="text-xl font-bold text-info">{fmt(d?.receivable ?? 0)}</p>
+                    <p className="text-xl font-semibold tabular-nums text-foreground">{fmt(d?.receivable ?? 0)}</p>
                   </Card>
                 )}
 
-                <Card className="shadow-sm border-l-4 border-l-purple-500 p-4 flex flex-col gap-1">
+                <Card className="shadow-sm p-4 flex flex-col gap-1">
                   <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium">
-                    <Trash2 className="h-3.5 w-3.5 text-primary" /> Waste
+                    <Trash2 className="h-3.5 w-3.5 text-muted-foreground" /> Waste
                   </div>
-                  <p className="text-xl font-bold text-foreground">{fmt(d?.waste ?? 0)}</p>
+                  <p className="text-xl font-semibold tabular-nums text-foreground">{fmt(d?.waste ?? 0)}</p>
                 </Card>
               </div>
 
@@ -311,19 +304,19 @@ export default function WarehouseDashboard() {
                   <Card className="shadow-sm">
                     <CardHeader className="pb-3">
                       <CardTitle className="text-sm flex items-center gap-2">
-                        <ShoppingBag className="h-4 w-4 text-info" />
+                        <ShoppingBag className="h-4 w-4 text-muted-foreground" />
                         Purchase Orders
                       </CardTitle>
                     </CardHeader>
-                    <CardContent className="grid grid-cols-2 gap-2">
-                      <StatCard icon={BarChart3} label="Total Orders" value={d?.procurement.totalOrders ?? 0} color="info" />
-                      <StatCard icon={DollarSign} label="Procurement Cost" value={fmt(d?.procurement.procurementCost ?? 0)} color="info" />
+                    <CardContent className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2">
+                      <StatCard icon={BarChart3} label="Total Orders" value={d?.procurement.totalOrders ?? 0} />
+                      <StatCard icon={DollarSign} label="Procurement Cost" value={fmt(d?.procurement.procurementCost ?? 0)} />
                       <StatCard icon={AlertTriangle} label={`Unpaid to Vendors (${d?.procurement.unpaidCount ?? 0})`} value={fmt(d?.procurement.unpaid ?? 0)} color={d?.procurement.unpaid ? "destructive" : "default"} />
-                      <StatCard icon={CheckCircle2} label="Vendor Payments" value={fmt(d?.procurement.payments ?? 0)} color="success" />
+                      <StatCard icon={CheckCircle2} label="Vendor Payments" value={fmt(d?.procurement.payments ?? 0)} />
                       <StatCard icon={TrendingUp} label="Discount on Purchases" value={fmt(d?.procurement.discount ?? 0)} />
                       <StatCard icon={DollarSign} label="GST on Purchases" value={fmt(d?.procurement.gst ?? 0)} />
                       <StatCard icon={AlertTriangle} label={`Stock Received - Unpaid (${d?.procurement.stockReceivedUnpaidCount ?? 0})`} value={fmt(d?.procurement.stockReceivedUnpaid ?? 0)} color={d?.procurement.stockReceivedUnpaid ? "warning" : "default"} />
-                      <StatCard icon={PackageCheck} label={`Stock Received - Paid (${d?.procurement.stockReceivedPaidCount ?? 0})`} value={fmt(d?.procurement.stockReceivedPaid ?? 0)} color="success" />
+                      <StatCard icon={PackageCheck} label={`Stock Received - Paid (${d?.procurement.stockReceivedPaidCount ?? 0})`} value={fmt(d?.procurement.stockReceivedPaid ?? 0)} />
                     </CardContent>
                   </Card>
                 )}
@@ -333,18 +326,18 @@ export default function WarehouseDashboard() {
                   <Card className="shadow-sm">
                     <CardHeader className="pb-3">
                       <CardTitle className="text-sm flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-success" />
+                        <FileText className="h-4 w-4 text-muted-foreground" />
                         Invoices
                       </CardTitle>
                     </CardHeader>
-                    <CardContent className="grid grid-cols-2 gap-2">
-                      <StatCard icon={ArrowUpDown} label="Total Invoices" value={d?.distribution?.totalChallans ?? 0} color="info" />
-                      <StatCard icon={DollarSign} label="Warehouse Revenue" value={fmt(d?.distribution?.outflowValue ?? 0)} color="success" />
-                      <StatCard icon={TrendingUp} label="Avg. Sale Value" value={fmt(d?.distribution?.totalChallans ? (d.distribution.outflowValue / d.distribution.totalChallans) : 0)} color="info" />
-                      <StatCard icon={CheckCircle2} label="Customer Collections" value={fmt(d?.distribution?.totalPaid ?? 0)} color="success" />
+                    <CardContent className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2">
+                      <StatCard icon={ArrowUpDown} label="Total Invoices" value={d?.distribution?.totalChallans ?? 0} />
+                      <StatCard icon={DollarSign} label="Warehouse Revenue" value={fmt(d?.distribution?.outflowValue ?? 0)} />
+                      <StatCard icon={TrendingUp} label="Avg. Sale Value" value={fmt(d?.distribution?.totalChallans ? (d.distribution.outflowValue / d.distribution.totalChallans) : 0)} />
+                      <StatCard icon={CheckCircle2} label="Customer Collections" value={fmt(d?.distribution?.totalPaid ?? 0)} />
                       <StatCard icon={Clock} label="Pending Delivery" value={d?.distribution?.pendingChallans ?? 0} color={d?.distribution?.pendingChallans ? "warning" : "default"} />
                       <StatCard icon={Truck} label="Delivered - Unpaid" value={d?.distribution?.dispatchedChallans ?? 0} color={d?.distribution?.dispatchedChallans ? "warning" : "default"} />
-                      <StatCard icon={PackageCheck} label="Delivered - Paid" value={d?.distribution?.receivedChallans ?? 0} color="success" />
+                      <StatCard icon={PackageCheck} label="Delivered - Paid" value={d?.distribution?.receivedChallans ?? 0} />
                     </CardContent>
                   </Card>
                 )}
@@ -354,14 +347,14 @@ export default function WarehouseDashboard() {
                   <Card className={cn("shadow-sm", !showProcurement && !showDistribution ? "col-span-1 md:col-span-2 lg:col-span-3" : "")}>
                     <CardHeader className="pb-3">
                       <CardTitle className="text-sm flex items-center gap-2">
-                        <ClipboardList className="h-4 w-4 text-primary" />
+                        <ClipboardList className="h-4 w-4 text-muted-foreground" />
                         {demandsLabel}
                       </CardTitle>
                     </CardHeader>
-                    <CardContent className="grid grid-cols-2 gap-2">
-                      <StatCard icon={BarChart3} label="Total Demands" value={d?.distribution?.totalDemands ?? 0} color="info" />
+                    <CardContent className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2">
+                      <StatCard icon={BarChart3} label="Total Demands" value={d?.distribution?.totalDemands ?? 0} />
                       <StatCard icon={Clock} label="Pending Demands" value={d?.distribution?.pendingDemands ?? 0} color={d?.distribution?.pendingDemands ? "warning" : "default"} />
-                      <StatCard icon={CheckCircle2} label="Fulfilled Demands" value={d?.distribution?.fulfilledDemands ?? 0} color="success" />
+                      <StatCard icon={CheckCircle2} label="Fulfilled Demands" value={d?.distribution?.fulfilledDemands ?? 0} />
                     </CardContent>
                   </Card>
                 )}

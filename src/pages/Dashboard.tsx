@@ -5,11 +5,12 @@ import {
   UtensilsCrossed, Percent, X, Layers, CreditCard, Banknote, Smartphone, TrendingDown,
   Tag, Info, Building2, Receipt, Trash2, CalendarClock, Truck,
   Flame, Sparkles, Menu, ChefHat, Sun, Moon, User, Settings, LogOut, ShoppingCart,
-  LayoutGrid, Search, PanelLeftClose, PanelLeftOpen,
+  LayoutGrid, Search, PanelLeftClose, PanelLeftOpen, GitCompareArrows,
 } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Badge } from "@/components/ui/badge";
 import { TimePicker, formatTimeLabel } from "@/components/ui/time-picker";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -33,9 +34,13 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
+import { AlertsBell } from "@/components/alerts/AlertsBell";
+import { PeriodComparison } from "@/components/dashboard/PeriodComparison";
 import { useData } from "@/contexts/DataContext";
 import { useTheme } from "@/hooks/use-theme";
 import { NavDrawer } from "@/components/layout/NavDrawer";
+import { canOpenPage } from "@/components/layout/navSections";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 /**
@@ -64,8 +69,10 @@ function ChartTooltip({ active, payload, label }: {
 
 const Dashboard = () => {
   const { outletId, setOutletId, outlets, isSuperAdmin } = useOutletFilter();
-  const navigate = useNavigate();
+  const goTo = useNavigate();
   const { hasPermission, user, logout } = useAuth();
+  // A chart can lead to a page this role has no access to (Accountant: attendance, cash hub). Say so instead of bouncing.
+  const navigate = (url: string) => canOpenPage(url, hasPermission) ? goTo(url) : toast.info("Your role can't open that page");
   const { theme, toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -185,12 +192,6 @@ const Dashboard = () => {
   const [cshPreset, setCshPreset] = useState<string>("This Month");
   const [cshFromStr, setCshFromStr] = useState<string>(toYmd(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
   const [cshToStr, setCshToStr] = useState<string>(toYmd(new Date()));
-
-  // Customer Analytics — date range only (customer acquisition isn't hourly), same reasoning as
-  // Cash Hub Settlement Trends.
-  const [custPreset, setCustPreset] = useState<string>("This Month");
-  const [custFromStr, setCustFromStr] = useState<string>(toYmd(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
-  const [custToStr, setCustToStr] = useState<string>(toYmd(new Date()));
 
   // Dough / Short-Life Batches — a LIVE "right now" view (which batches are close to
   // expiring), same reasoning as the Delivery Board note elsewhere on this page: no date
@@ -476,23 +477,6 @@ const Dashboard = () => {
     }
   };
 
-  const setCustRange = (preset: string) => {
-    setCustPreset(preset);
-    const now = new Date();
-    if (preset === "Today") {
-      setCustFromStr(toYmd(now));
-      setCustToStr(toYmd(now));
-    } else if (preset === "This Week") {
-      const d = new Date(now);
-      d.setDate(d.getDate() - 7);
-      setCustFromStr(toYmd(d));
-      setCustToStr(toYmd(now));
-    } else if (preset === "This Month") {
-      setCustFromStr(toYmd(new Date(now.getFullYear(), now.getMonth(), 1)));
-      setCustToStr(toYmd(now));
-    }
-  };
-
   const setStRange = (preset: string) => {
     setStPreset(preset);
     const now = new Date();
@@ -649,12 +633,6 @@ const Dashboard = () => {
     enabled: salesByChannelVisible && activeSection === "cash-settlement",
   });
 
-  const { data: custData, isLoading: custLoading } = useQuery({
-    queryKey: ["customer-analytics", outletId, custFromStr, custToStr],
-    queryFn: () => reportService.getCustomerAnalytics({ outletId, from: custFromStr, to: custToStr }),
-    enabled: salesByChannelVisible && activeSection === "customer-analytics",
-  });
-
   const { data: stData, isLoading: stLoading } = useQuery({
     queryKey: ["sales-timing", outletId, stFromStr, stToStr],
     queryFn: () => reportService.getSalesTiming({ outletId, from: stFromStr, to: stToStr }),
@@ -685,7 +663,6 @@ const Dashboard = () => {
     queryClient.invalidateQueries({ queryKey: ["reservation-analytics"] });
     queryClient.invalidateQueries({ queryKey: ["delivery-performance"] });
     queryClient.invalidateQueries({ queryKey: ["cash-settlement-trends"] });
-    queryClient.invalidateQueries({ queryKey: ["customer-analytics"] });
     queryClient.invalidateQueries({ queryKey: ["sales-timing"] });
   };
   useModuleEvents(["cancellationRequest:created", "cancellationRequest:updated"], refreshSalesSections);
@@ -699,9 +676,9 @@ const Dashboard = () => {
   const { data: doughBatches = [], refetch: refetchDough } = useQuery({
     queryKey: ["dough-batches", outletId],
     queryFn: () => stockService.getDoughBatches({ outletId }),
-    enabled: activeSection === "dough-batches",
+    enabled: activeSection === "dough-batches" && hasPermission("stock"),
   });
-  useVisiblePolling(() => { if (activeSection === "dough-batches") refetchDough(); }, 30000);
+  useVisiblePolling(() => { if (activeSection === "dough-batches" && hasPermission("stock")) refetchDough(); }, 30000);
   // 1-minute client tick so the countdown numbers update live without network calls
   const [, setTick] = useState(0);
   useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 60000); return () => clearInterval(t); }, []);
@@ -1052,20 +1029,6 @@ const Dashboard = () => {
     label: new Date(`${t.date}T00:00:00.000Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
   }));
 
-  // ── Customer Analytics derivations ───────────────────────────────────────
-  const cust = custData;
-  const goToCustomers = (name?: string) => {
-    const params = new URLSearchParams({ from: custFromStr, to: custToStr });
-    if (name) params.set("search", name);
-    navigate(`/customers?${params.toString()}`);
-  };
-  // Top 8 by spend for the chart -- the full table below lists the top 10.
-  const custTopChartData = (cust?.topCustomers ?? []).slice(0, 8).map((r) => ({ name: r.name, spent: r.spent }));
-  const custTrendChartData = (cust?.trend ?? []).map((t) => ({
-    ...t,
-    label: new Date(`${t.date}T00:00:00.000Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
-  }));
-
   // ── Order Timing & Patterns derivations ──────────────────────────────────
   const st = stData;
   const stPeakHoursChartData = (st?.peakHours ?? []).map((p) => ({ ...p, label: `${p.hour}:00` }));
@@ -1245,6 +1208,14 @@ const Dashboard = () => {
       description: "Revenue, Food Cost, Net Margins & Profit analysis",
     },
     {
+      id: "compare",
+      label: "Compare Months",
+      group: "Sales & Revenue",
+      icon: GitCompareArrows,
+      visible: salesByChannelVisible,
+      description: "Sales, profit, expenses and waste against last month",
+    },
+    {
       id: "deals-performance",
       label: "Deals Performance",
       group: "Sales & Revenue",
@@ -1258,6 +1229,7 @@ const Dashboard = () => {
       label: "Dough / Short-Life Batches",
       group: "Operations & Kitchen",
       icon: Clock,
+      visible: hasPermission("stock"),
       description: "Active dough and short-life batch expiration tracking",
     },
     {
@@ -1327,14 +1299,6 @@ const Dashboard = () => {
       description: "Order taking and sales performance by staff member",
     },
     {
-      id: "customer-analytics",
-      label: "Customer Analytics",
-      group: "People & Guests",
-      icon: UserCheck,
-      visible: salesByChannelVisible,
-      description: "New vs returning guests, retention & guest frequency",
-    },
-    {
       id: "reservations",
       label: "Reservations Analytics",
       group: "People & Guests",
@@ -1393,7 +1357,8 @@ const Dashboard = () => {
             <div className="h-8 w-8 rounded-lg gradient-primary flex items-center justify-center shadow-xs">
               <Flame className="h-4 w-4 text-primary-foreground" />
             </div>
-            <div>
+            {/* No room for the title on a phone: it pushed the profile menu off the screen. */}
+            <div className="hidden sm:block">
               <h1 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-1.5">
                 Ovenisto
                 <span className="text-muted-foreground font-semibold">Dashboard</span>
@@ -1405,18 +1370,16 @@ const Dashboard = () => {
         <div className="flex items-center gap-2.5">
           {/* Quick Portals */}
           <div className="hidden lg:flex items-center gap-1 bg-muted/40 p-1 rounded-lg border border-border/50">
-            <Link to="/pos" className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-card rounded-md transition-colors">
-              <ShoppingCart className="h-3.5 w-3.5 text-primary" /> POS
-            </Link>
-            <Link to="/sales" className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-card rounded-md transition-colors">
-              <Truck className="h-3.5 w-3.5 text-info" /> Orders
-            </Link>
-            <Link to="/kitchens" className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-card rounded-md transition-colors">
-              <ChefHat className="h-3.5 w-3.5 text-warning" /> Kitchen
-            </Link>
-            <Link to="/order-status" className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-card rounded-md transition-colors">
-              <BarChart3 className="h-3.5 w-3.5 text-success" /> Monitor
-            </Link>
+            {[
+              { to: "/pos", label: "POS", Icon: ShoppingCart, tone: "text-primary" },
+              { to: "/sales", label: "Orders", Icon: Truck, tone: "text-info" },
+              { to: "/kitchens", label: "Kitchen", Icon: ChefHat, tone: "text-warning" },
+              { to: "/order-status", label: "Monitor", Icon: BarChart3, tone: "text-success" },
+            ].filter((l) => canOpenPage(l.to, hasPermission)).map(({ to, label, Icon, tone }) => (
+              <Link key={to} to={to} className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-card rounded-md transition-colors motion-safe:active:scale-95">
+                <Icon className={cn("h-3.5 w-3.5", tone)} /> {label}
+              </Link>
+            ))}
           </div>
 
           {/* Super Admin Branch Switcher Dropdown */}
@@ -1439,6 +1402,8 @@ const Dashboard = () => {
               {currentTime.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
             </span>
           </div>
+
+          <AlertsBell />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -1478,7 +1443,7 @@ const Dashboard = () => {
         {/* ──── Dedicated Dashboard Section Sidebar (Desktop) ──── */}
         <aside
           className={cn(
-            "bg-card/70 backdrop-blur-md border-r border-border/60 shrink-0 flex flex-col h-full overflow-hidden transition-all duration-300 hidden md:flex",
+            "bg-card/70 backdrop-blur-md border-r border-border/60 shrink-0 flex flex-col h-full overflow-hidden transition-all duration-300 hidden lg:flex",
             sidebarCollapsed ? "w-16" : "w-64 xl:w-72"
           )}
         >
@@ -1622,7 +1587,7 @@ const Dashboard = () => {
         {/* ════════════ MAIN CONTENT (INDEPENDENT SCROLL PANE) ════════════ */}
         <main ref={mainContentRef} className="flex-1 h-full overflow-y-auto min-h-0 p-2 sm:p-3 space-y-3 w-full max-w-none">
           {/* Mobile section switcher bar */}
-          <div className="md:hidden flex items-center justify-between gap-2 p-2.5 bg-card/80 backdrop-blur-md rounded-xl border border-border/70 shadow-xs">
+          <div className="lg:hidden flex items-center justify-between gap-2 p-2.5 bg-card/80 backdrop-blur-md rounded-xl border border-border/70 shadow-xs">
             <div className="flex items-center gap-2 min-w-0">
               {activeItem && (
                 <div className="h-7 w-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -1638,17 +1603,14 @@ const Dashboard = () => {
                 </span>
               </div>
             </div>
-            <select
-              value={activeSection}
-              onChange={(e) => handleSelectSection(e.target.value)}
-              className="text-xs bg-muted text-foreground border border-border rounded-lg px-2.5 py-1.5 font-medium focus:outline-none focus:ring-1 focus:ring-primary shrink-0"
-            >
-              {visibleSections.map((sec) => (
-                <option key={sec.id} value={sec.id}>
-                  {sec.label}
-                </option>
-              ))}
-            </select>
+            <Select value={activeSection} onValueChange={handleSelectSection}>
+              <SelectTrigger className="h-8 w-auto max-w-[60vw] shrink-0 gap-2 text-xs font-medium"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {visibleSections.map((sec) => (
+                  <SelectItem key={sec.id} value={sec.id}>{sec.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Fallback header when Sales By Channel is not visible */}
@@ -1691,7 +1653,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -1709,8 +1671,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={branchFromStr}
                       onChange={(val) => { setBranchFromStr(val); setBranchPreset("Custom"); }}
@@ -1719,7 +1681,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={branchToStr}
                       onChange={(val) => { setBranchToStr(val); setBranchPreset("Custom"); }}
@@ -1897,7 +1859,7 @@ const Dashboard = () => {
             {/* Filter Bar Row (only shown when expanded) */}
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
                 {/* Presets Segmented Control */}
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -1916,8 +1878,8 @@ const Dashboard = () => {
                 </div>
 
                 {/* Date Pickers (From -> To) */}
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={channelFromStr}
                       onChange={(val) => {
@@ -1929,7 +1891,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={channelToStr}
                       onChange={(val) => {
@@ -2257,7 +2219,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -2275,8 +2237,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={catFromStr}
                       onChange={(val) => { setCatFromStr(val); setCatPreset("Custom"); }}
@@ -2285,7 +2247,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={catToStr}
                       onChange={(val) => { setCatToStr(val); setCatPreset("Custom"); }}
@@ -2579,7 +2541,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -2597,8 +2559,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={payFromStr}
                       onChange={(val) => { setPayFromStr(val); setPayPreset("Custom"); }}
@@ -2607,7 +2569,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={payToStr}
                       onChange={(val) => { setPayToStr(val); setPayPreset("Custom"); }}
@@ -2894,7 +2856,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -2912,8 +2874,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={itemsFromStr}
                       onChange={(val) => { setItemsFromStr(val); setItemsPreset("Custom"); }}
@@ -2922,7 +2884,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={itemsToStr}
                       onChange={(val) => { setItemsToStr(val); setItemsPreset("Custom"); }}
@@ -3089,6 +3051,8 @@ const Dashboard = () => {
         </section>
       )}
 
+      {activeSection === "compare" && salesByChannelVisible && <PeriodComparison outletId={outletId} currency={currency} />}
+
       {/* Net Profit (same "reports" permission gate) */}
       {activeSection === "net-profit" && salesByChannelVisible && (
         <section
@@ -3113,7 +3077,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -3131,8 +3095,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={npFromStr}
                       onChange={(val) => { setNpFromStr(val); setNpPreset("Custom"); }}
@@ -3141,7 +3105,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={npToStr}
                       onChange={(val) => { setNpToStr(val); setNpPreset("Custom"); }}
@@ -3386,7 +3350,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -3404,8 +3368,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={expFromStr}
                       onChange={(val) => { setExpFromStr(val); setExpPreset("Custom"); }}
@@ -3414,7 +3378,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={expToStr}
                       onChange={(val) => { setExpToStr(val); setExpPreset("Custom"); }}
@@ -3597,7 +3561,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -3615,8 +3579,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={wasteFromStr}
                       onChange={(val) => { setWasteFromStr(val); setWastePreset("Custom"); }}
@@ -3625,7 +3589,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={wasteToStr}
                       onChange={(val) => { setWasteToStr(val); setWastePreset("Custom"); }}
@@ -3807,7 +3771,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -3825,8 +3789,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={attFromStr}
                       onChange={(val) => { setAttFromStr(val); setAttPreset("Custom"); }}
@@ -3835,7 +3799,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={attToStr}
                       onChange={(val) => { setAttToStr(val); setAttPreset("Custom"); }}
@@ -4013,7 +3977,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -4031,8 +3995,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={resFromStr}
                       onChange={(val) => { setResFromStr(val); setResPreset("Custom"); }}
@@ -4041,7 +4005,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={resToStr}
                       onChange={(val) => { setResToStr(val); setResPreset("Custom"); }}
@@ -4215,7 +4179,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -4233,8 +4197,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={dlvFromStr}
                       onChange={(val) => { setDlvFromStr(val); setDlvPreset("Custom"); }}
@@ -4243,7 +4207,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={dlvToStr}
                       onChange={(val) => { setDlvToStr(val); setDlvPreset("Custom"); }}
@@ -4408,7 +4372,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -4426,8 +4390,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={cshFromStr}
                       onChange={(val) => { setCshFromStr(val); setCshPreset("Custom"); }}
@@ -4436,7 +4400,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={cshToStr}
                       onChange={(val) => { setCshToStr(val); setCshPreset("Custom"); }}
@@ -4608,7 +4572,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -4626,8 +4590,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={dpFromStr}
                       onChange={(val) => { setDpFromStr(val); setDpPreset("Custom"); }}
@@ -4636,7 +4600,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={dpToStr}
                       onChange={(val) => { setDpToStr(val); setDpPreset("Custom"); }}
@@ -4786,7 +4750,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -4804,8 +4768,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={staffFromStr}
                       onChange={(val) => { setStaffFromStr(val); setStaffPreset("Custom"); }}
@@ -4814,7 +4778,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={staffToStr}
                       onChange={(val) => { setStaffToStr(val); setStaffPreset("Custom"); }}
@@ -5099,7 +5063,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -5117,8 +5081,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={crFromStr}
                       onChange={(val) => { setCrFromStr(val); setCrPreset("Custom"); }}
@@ -5127,7 +5091,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={crToStr}
                       onChange={(val) => { setCrToStr(val); setCrPreset("Custom"); }}
@@ -5274,7 +5238,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -5292,8 +5256,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={pFromStr}
                       onChange={(val) => { setPFromStr(val); setPPreset("Custom"); }}
@@ -5302,7 +5266,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={pToStr}
                       onChange={(val) => { setPToStr(val); setPPreset("Custom"); }}
@@ -5505,203 +5469,6 @@ const Dashboard = () => {
         </section>
       )}
 
-      {/* Customer Analytics (same "reports" permission gate) */}
-      {activeSection === "customer-analytics" && salesByChannelVisible && (
-        <section
-          aria-label="Customer Analytics"
-          className="rounded-2xl border border-border/80 bg-card/40 backdrop-blur-md shadow-sm overflow-hidden transition-all"
-        >
-          <div className="p-4 sm:p-5 space-y-4 bg-card/70 border-b border-border/50">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0 shadow-sm">
-                  <Users className="h-4 w-4" />
-                </div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
-                    Customer Analytics
-                  </h2>
-                  
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0" />
-            </div>
-
-              <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
-                  {(["Today", "This Week", "This Month"] as const).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setCustRange(p)}
-                      className={cn(
-                        "px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                        custPreset === p
-                          ? "bg-background text-foreground shadow-sm font-semibold"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
-                    <DatePicker
-                      value={custFromStr}
-                      onChange={(val) => { setCustFromStr(val); setCustPreset("Custom"); }}
-                      placeholder="Start date"
-                      className="h-8 text-xs bg-background"
-                    />
-                  </div>
-                  <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
-                    <DatePicker
-                      value={custToStr}
-                      onChange={(val) => { setCustToStr(val); setCustPreset("Custom"); }}
-                      min={custFromStr}
-                      placeholder="End date"
-                      className="h-8 text-xs bg-background"
-                    />
-                  </div>
-                </div>
-
-                <span className="text-[11px] text-muted-foreground">No time-of-day filter — customer acquisition isn't hourly.</span>
-              </div>
-          </div>
-
-            <div className="p-4 sm:p-5">
-              {custLoading || !cust ? (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-lg" />)}
-                  </div>
-                  <Skeleton className="h-48 rounded-xl" />
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {/* Headline tiles */}
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    <div className="rounded-lg bg-background/70 border border-border/50 p-3.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">New Customers</p>
-                      <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{cust.newCustomers.toLocaleString()}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{cust.totalCustomersActive.toLocaleString()} active this period</p>
-                    </div>
-                    <div className="rounded-lg bg-background/70 border border-border/50 p-3.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Returning Customers</p>
-                      <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{cust.returningCustomers.toLocaleString()}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{cust.repeatRatePct}% repeat rate</p>
-                    </div>
-                    <div className="rounded-lg bg-background/70 border border-border/50 p-3.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Revenue from Customers</p>
-                      <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{money(cust.totalRevenue)}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{cust.totalOrders.toLocaleString()} orders</p>
-                    </div>
-                    <div className="rounded-lg bg-background/70 border border-border/50 p-3.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Avg Order Value</p>
-                      <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{money(cust.avgOrderValue)}</p>
-                    </div>
-                  </div>
-
-                  {/* Trend over time */}
-                  <div className="rounded-xl border border-border/50 bg-card/40 p-4">
-                    <p className="text-sm font-semibold text-foreground mb-3">New Customers Trend</p>
-                    {custTrendChartData.every((t) => t.newCustomers === 0) ? (
-                      <p className="text-xs text-muted-foreground py-8 text-center">No new customers this period.</p>
-                    ) : (
-                      <div className="h-56">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <LineChart data={custTrendChartData} margin={{ top: 10, right: 10 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                            <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={{ stroke: "hsl(var(--border))" }} tickLine={false} interval="preserveStartEnd" />
-                            <YAxis tick={{ fontSize: 12 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                            <Tooltip content={<ChartTooltip />} cursor={{ stroke: "hsl(var(--border))" }} />
-                            <Line type="monotone" dataKey="newCustomers" name="New" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 2, cursor: "pointer" }} activeDot={{ r: 4, cursor: "pointer" }} />
-                          </LineChart>
-                        </ResponsiveContainer>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Top customers by spend — top 8 */}
-                  {custTopChartData.length > 0 && (
-                    <div className="rounded-xl border border-border/50 bg-card/40 p-4">
-                      <p className="text-sm font-semibold text-foreground mb-3">Top Customers by Spend</p>
-                      <div className="h-64">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                            data={custTopChartData}
-                            barCategoryGap="24%"
-                            margin={{ top: 20 }}
-                            onClick={(state) => {
-                              const p = state?.activePayload?.[0]?.payload as { name: string } | undefined;
-                              if (p?.name) goToCustomers(p.name);
-                            }}
-                          >
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                            <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={{ stroke: "hsl(var(--border))" }} tickLine={false} interval={0} angle={-20} textAnchor="end" height={54} />
-                            <YAxis tick={{ fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${currency}${(v / 1000).toFixed(0)}k`} />
-                            <Tooltip content={<ChartTooltip />} cursor={{ fill: "hsl(var(--muted) / 0.15)", radius: 4 }} />
-                            <Bar dataKey="spent" name="Spent" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} maxBarSize={48} cursor="pointer" />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="rounded-xl border border-border/50 bg-card/40 overflow-hidden">
-                    <div className="px-4 pt-3 text-xs text-muted-foreground">Top 10 customers by spend in this period.</div>
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="hover:bg-transparent border-border/40">
-                          <TableHead>Customer</TableHead>
-                          <TableHead className="text-right">Orders</TableHead>
-                          <TableHead className="text-right">Spent</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead className="w-8" />
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {(cust.topCustomers ?? []).length === 0 ? (
-                          <TableRow>
-                            <TableCell colSpan={5} className="text-center text-muted-foreground py-6">No customer activity this period.</TableCell>
-                          </TableRow>
-                        ) : (
-                          cust.topCustomers.map((r, idx) => (
-                            <TableRow
-                              key={r.customerId ?? `${r.name}-${idx}`}
-                              className="border-border/40 cursor-pointer hover:bg-primary/5 transition-colors group/row"
-                              onClick={() => goToCustomers(r.name)}
-                              title="View this customer in Customers"
-                            >
-                              <TableCell className="font-medium">{r.name}</TableCell>
-                              <TableCell className="text-right tabular-nums">{r.orders}</TableCell>
-                              <TableCell className="text-right tabular-nums">{money(r.spent)}</TableCell>
-                              <TableCell>
-                                <span className={cn(
-                                  "text-[10px] font-semibold px-2 py-0.5 rounded-full border",
-                                  r.isNew ? "bg-success/10 text-success border-success/30" : "bg-muted text-muted-foreground border-border/50"
-                                )}>
-                                  {r.isNew ? "New" : "Returning"}
-                                </span>
-                              </TableCell>
-                              <TableCell className="w-8">
-                                <ChevronRight className="h-4 w-4 text-muted-foreground transition-all group-hover/row:text-primary group-hover/row:translate-x-0.5" />
-                              </TableCell>
-                            </TableRow>
-                          ))
-                        )}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </div>
-              )}
-            </div>
-        </section>
-      )}
-
       {/* Order Timing & Patterns (same "reports" permission gate) */}
       {activeSection === "order-timing" && salesByChannelVisible && (
         <section
@@ -5726,7 +5493,7 @@ const Dashboard = () => {
             </div>
 
               <div className="flex items-center gap-2.5 flex-wrap pt-3 border-t border-border/40">
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm">
+                <div className="flex w-full items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 shadow-sm sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:grow max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-1.5">
                   {(["Today", "This Week", "This Month"] as const).map((p) => (
                     <button
                       key={p}
@@ -5744,8 +5511,8 @@ const Dashboard = () => {
                   ))}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5">
-                  <div className="w-36">
+                <div className="flex w-full items-center gap-1.5 sm:inline-flex sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={stFromStr}
                       onChange={(val) => { setStFromStr(val); setStPreset("Custom"); }}
@@ -5754,7 +5521,7 @@ const Dashboard = () => {
                     />
                   </div>
                   <span className="text-xs text-muted-foreground font-medium px-0.5">to</span>
-                  <div className="w-36">
+                  <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
                     <DatePicker
                       value={stToStr}
                       onChange={(val) => { setStToStr(val); setStPreset("Custom"); }}

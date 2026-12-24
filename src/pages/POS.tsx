@@ -2,6 +2,8 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from "react"
 import type { OrderItem, Order, OrderType, CustomerType, OrderModificationLog } from "@/data/mock-data";
 import { orderService, type OrderRecord, type OrderCouponPreview } from "@/services/order.service";
 import { isOnline, useIsOnline } from "@/lib/connectivity";
+import { loyaltyService } from "@/services/loyalty.service";
+import { maxRedeemablePoints, rupeesForPoints } from "@/lib/loyalty";
 import { cancellationRequestService, type CancellationRequestRecord } from "@/services/cancellationRequest.service";
 import { menuService, type RecipeIngredient } from "@/services/menu.service";
 import { calculateFoodAvailability, isFullyOutOfStock, DEFAULT_LOW_STOCK_ALERT } from "@/utils/foodAvailability";
@@ -24,7 +26,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cashSettlementService } from "@/services/cashSettlement.service";
 import { getSocket } from "@/lib/socket";
 import { useModuleEvents } from "@/hooks/use-module-events";
-import { Search, Plus, Minus, X, ShoppingCart, FileText, Printer, ArrowLeft, Trash2, User, Users, MapPin, Phone, Flame, Check, CreditCard, Banknote, Smartphone, RotateCcw, Download, ClipboardList, AlertTriangle, UtensilsCrossed, CalendarClock, Calendar, Timer, ChefHat, Tag, Zap, History, Monitor, BookOpen, StickyNote, Eye, Building2, Crown, CircleAlert, Bell, DollarSign, Package, Ban, Truck, ShoppingBag, Utensils, AlertCircle, CheckCircle2, Clock, Loader2, Wallet, Info, Coins, Layers, Gift, Percent, Receipt, Wrench } from "lucide-react";
+import { Search, Plus, Minus, X, ShoppingCart, FileText, Printer, ArrowLeft, Trash2, User, Users, MapPin, Phone, Flame, Check, CreditCard, Banknote, Smartphone, RotateCcw, Download, ClipboardList, AlertTriangle, UtensilsCrossed, CalendarClock, Calendar, Timer, ChefHat, Tag, Zap, History, Monitor, BookOpen, StickyNote, Eye, Building2, Crown, CircleAlert, Bell, DollarSign, Package, Ban, Truck, ShoppingBag, Utensils, AlertCircle, CheckCircle2, Clock, Loader2, Wallet, Info, Coins, Layers, Gift, Percent, Receipt, Wrench, Menu, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,6 +47,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
+import { NavDrawer } from "@/components/layout/NavDrawer";
 import { cn, formatPakistaniPhone, isValidPakistaniPhone } from "@/lib/utils";
 import { api, ApiError } from "@/services/api";
 import { generateInvoicePDF } from "@/lib/generate-invoice-pdf";
@@ -53,7 +56,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { Shift } from "@/contexts/DataContext";
 import { getRiderCollectAmount } from "@/utils/deliveryPayment";
 import { dealService, type DealRecord, type DealOptionItemRecord } from "@/services/deal.service";
-import { isDealLive, isDealAvailableForChannel, dealChannelPrice, dealChannelPercent, allocateDealDiscount, dealBogoSides, dealBogoSideMode, dealBogoOptionGroups, capFreeUnitPrice, type DealOptionItemForBogo } from "@/lib/deals";
+import { itemDealDiscount, itemDealLabel, isDealLive, isDealAvailableForChannel, dealChannelPrice, dealChannelPercent, allocateDealDiscount, dealBogoSides, dealBogoSideMode, dealBogoOptionGroups, capFreeUnitPrice, type DealOptionItemForBogo } from "@/lib/deals";
 import { OrderPlacedPrintModal, type PlacedOrderSlipData } from "@/components/pos/OrderPlacedPrintModal";
 import { WebsitePickupPaymentDialog, type PickupPaymentOrder } from "@/components/pos/WebsitePickupPaymentDialog";
 import { isCollectablePickup } from "@/lib/websitePickup";
@@ -139,7 +142,7 @@ function StatusFilterTile({ status, label, icon: Icon, count, active, onClick }:
       type="button"
       onClick={onClick}
       className={cn(
-        "p-3 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1.5 font-bold",
+        "p-2 sm:p-3 rounded-2xl border text-center transition-all cursor-pointer flex sm:flex-col items-center justify-between sm:justify-center gap-1.5 font-bold",
         active
           ? cn(tone.tile, "font-semibold ring-1 ring-current shadow-md scale-[1.02]")
           : cn("bg-muted/40 border-border/70 text-muted-foreground", STATUS_TILE_HOVER[status])
@@ -203,7 +206,7 @@ const CANCEL_RESPONSIBLE_ROLES = ['Cashier', 'Kitchen Staff', 'Kitchen Manager',
 
 const POS = () => {
   const { orders: localOrdersData, customers: customersList, foodMenuItems: localFoodMenuItems, foodCategories: localFoodCategories, modifiers: localModifiers, kitchens: localKitchens, ingredients, addItem, updateItem: updateDataItem, shifts, settings, riders: deliveryRiders, updateSettings } = useData();
-  const { user, hasPermission } = useAuth();
+  const { user, hasPermission, logout } = useAuth();
   const { markMine, isLikelyOwnEcho } = useSelfMutationGuard();
 
   // ── API data state (overrides localStorage) ──
@@ -357,7 +360,8 @@ const POS = () => {
       if (staffList.length > 0) {
         setSelectedStaff(prev => {
           const match = staffList.find(s => s.name === prev);
-          return match ? match.name : staffList[0].name;
+          // Not a waiter (an Admin, say): leave the box empty rather than pick the first person.
+          return match ? match.name : "";
         });
       }
     }).catch(() => {});
@@ -551,6 +555,7 @@ const POS = () => {
 
   // Discounts
   const [orderDiscount, setOrderDiscount] = useState(0);
+  const [redeemPoints, setRedeemPoints] = useState(0);
 
   // Order-level deal (Promo Code / Minimum Spend). createOrder resolves one of
   // these server-side on EVERY order, whether POS asks for it or not — so POS
@@ -601,6 +606,7 @@ const POS = () => {
   // Responsive: sidebar & cart panel visibility
   const [showLeftSidebar, setShowLeftSidebar] = useState(false);
   const [mobileView, setMobileView] = useState<"menu" | "cart">("menu");
+  const [navOpen, setNavOpen] = useState(false);
 
   // Order Status
   const [showOrderStatus, setShowOrderStatus] = useState(false);
@@ -997,7 +1003,7 @@ const POS = () => {
     const unitPrice = resolvePrice(variant || menuItem, orderType);
     const percent = dealChannelPercent(deal, orderType, deal.discountPercent ?? 0);
     const qty = Math.max(1, pickedDealQty);
-    const discount = Math.min(unitPrice * qty, unitPrice * qty * (percent / 100));
+    const discount = itemDealDiscount(deal, unitPrice, qty, percent);
 
     const lineId = `deal-${deal.id}-${Date.now()}`;
     const newItem: CartItem = {
@@ -1135,18 +1141,18 @@ const POS = () => {
         else prices.push(resolvePrice(m, orderType));
       });
       if (prices.length === 0) {
-        return { lines, priceLabel: `${percent}% OFF`, regularLabel: null, regularStrike: false, savingsPercent: percent };
+        return { lines, priceLabel: `${itemDealLabel(deal, percent)} OFF`, regularLabel: null, regularStrike: false, savingsPercent: percent };
       }
       const min = Math.min(...prices);
       const max = Math.max(...prices);
-      const afterMin = Math.round(min * (1 - percent / 100));
-      const afterMax = Math.round(max * (1 - percent / 100));
+      const afterMin = Math.round(min - itemDealDiscount(deal, min, 1, percent));
+      const afterMax = Math.round(max - itemDealDiscount(deal, max, 1, percent));
       return {
         lines,
         priceLabel: afterMin === afterMax ? `Rs. ${afterMin.toLocaleString()}` : `Rs. ${afterMin.toLocaleString()} – ${afterMax.toLocaleString()}`,
         regularLabel: min === max ? `Rs. ${min.toLocaleString()}` : `Rs. ${min.toLocaleString()} – ${max.toLocaleString()}`,
         regularStrike: false,
-        savingsPercent: percent,
+        savingsPercent: Math.round((itemDealDiscount(deal, max, 1, percent) / max) * 100),
       };
     }
     // buy_x_get_y — a Fixed side lists its exact required rows; a
@@ -2129,7 +2135,24 @@ const POS = () => {
 
   const itemsSubtotal = Math.round(cart.reduce((s, c) => s + (c.price * c.qty) - (c.discount || 0), 0));
   const dealDiscount = Math.round(dealPreview?.amount ?? 0);
-  const subtotal = Math.max(0, Math.round(itemsSubtotal - orderDiscount - dealDiscount));
+  // Loyalty points: one more discount on the food. Only on a NEW order for a known customer, with no line
+  // deal in the cart (one discount per order); the server re-checks every figure.
+  const cartHasLineDeal = cart.some((c) => !!c.dealId);
+  const { data: loyalty } = useQuery({
+    queryKey: ["loyalty-customer", selectedCustomer],
+    queryFn: () => loyaltyService.getCustomer(selectedCustomer),
+    enabled: !!selectedCustomer && !loadedOrderId && isOnline(),
+    staleTime: 0,
+    retry: false,
+  });
+  const pointsEligible = !!loyalty?.enabled && !loadedOrderId && !cartHasLineDeal && isOnline(); // points need the server, so never queued offline
+  const maxPoints = pointsEligible && loyalty
+    ? maxRedeemablePoints(loyalty.availablePoints, Math.max(0, itemsSubtotal - orderDiscount - dealDiscount), loyalty)
+    : 0;
+  const usedPoints = pointsEligible ? Math.min(redeemPoints, maxPoints) : 0;
+  const pointsDiscount = loyalty && usedPoints > 0 ? rupeesForPoints(usedPoints, loyalty.redeemRupeesPer100) : 0;
+  useEffect(() => { setRedeemPoints(0); }, [selectedCustomer, loadedOrderId]);
+  const subtotal = Math.max(0, Math.round(itemsSubtotal - orderDiscount - dealDiscount - pointsDiscount));
   const tax = Math.round(subtotal * taxRate);
   const total = Math.round(subtotal + tax);
   const netPayable = Math.max(0, Math.round(total - loadedAdvancePayment));
@@ -2202,12 +2225,15 @@ const POS = () => {
     let cancelled = false;
     const timer = setTimeout(() => {
       orderService
-        .validateCoupon({ subtotal: itemsSubtotal, orderType })
+        .validateCoupon({
+          subtotal: itemsSubtotal, orderType, customerId: selectedCustomer || undefined,
+          items: cart.map((c) => ({ menuItemId: c.menuItemId, amount: c.price * c.qty - (c.discount || 0) })),
+        })
         .then((res) => { if (!cancelled) setDealPreview(res); })
         .catch(() => { if (!cancelled) setDealPreview(null); });
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [itemsSubtotal, orderType, cart]);
+  }, [itemsSubtotal, orderType, cart, selectedCustomer]);
   const dealPreviewUnavailableOffline = !useIsOnline() && itemsSubtotal > 0 && !cart.some((c) => !!c.dealId);
 
   const entriesTotal = Math.round(paymentEntries.reduce((s, e) => s + e.amount, 0));
@@ -2299,8 +2325,8 @@ const POS = () => {
       setConfirmPrompt({
         title: `Stop editing ${orderNo}?`,
         description: hasUnsavedOrderChanges
-          ? "Your unsaved changes will be discarded. The order is NOT cancelled — it stays active in Order Monitor."
-          : "The order is NOT cancelled — it stays active in Order Monitor.",
+          ? "Your unsaved changes will be discarded. The order is NOT cancelled — it stays active in Live orders."
+          : "The order is NOT cancelled — it stays active in Live orders.",
         confirmLabel: "Stop Editing",
         onConfirm: cancelOrder,
       });
@@ -2502,7 +2528,7 @@ const POS = () => {
         subtotal: itemsSubtotal, discount: orderDiscount, tax, total,
         advancePayment: finalAdvancePayment || undefined,
         paymentMethod: payMethodStr,
-        staffName: selectedStaff,
+        staffName: selectedStaff || user?.name,
         tableNumber: orderType === "Dine In" ? tableNumber || null : null,
         deliveryAddress: orderType === "Delivery" ? deliveryAddress : undefined,
         isUrgent,
@@ -2511,6 +2537,8 @@ const POS = () => {
         // A booking paid off here: the server puts its tracked advance on this order, so Cash Hub
         // credits this cashier only with what they collect now.
         ...(loadedReservationId && !loadedOrderId ? { reservationId: loadedReservationId } : {}),
+        // Loyalty points spent: the server takes them off the balance and adds the rupees to the order discount.
+        ...(usedPoints > 0 && !loadedOrderId ? { redeemPoints: usedPoints } : {}),
       };
 
       if (loadedOrderId) {
@@ -2623,10 +2651,10 @@ const POS = () => {
       customerName: selectedCustomerData?.name || "Walk-in",
       customerPhone: (selectedCustomerData as any)?.phone || deliveryPhone || undefined,
       customerAddress: deliveryAddress || undefined,
-      staffName: selectedStaff,
+      staffName: selectedStaff || user?.name,
       items: slipItems,
       subtotal: itemsSubtotal,
-      discount: orderDiscount + dealDiscount,
+      discount: orderDiscount + dealDiscount + pointsDiscount,
       tax,
       total,
       advancePayment: finalAdvancePayment || undefined,
@@ -2658,6 +2686,7 @@ const POS = () => {
     if (!selectedCustomer) { toast.error("Select a customer for future sale"); return; }
     if (!futureScheduledDate) { toast.error("Select a scheduled date"); return; }
     if (!futureScheduledTime) { toast.error("Select a scheduled time"); return; }
+    if (usedPoints > 0) { toast.error("Remove the loyalty points to schedule a future sale"); return; }
 
     try {
       const created = await orderService.createOrder({
@@ -2677,7 +2706,7 @@ const POS = () => {
         tax,
         total,
         paymentMethod: futureAdvancePayment > 0 ? `Advance (${futureAdvanceMethod}): Rs.${futureAdvancePayment}` : "Pending",
-        staffName: selectedStaff,
+        staffName: selectedStaff || user?.name,
         tableNumber: orderType === "Dine In" ? tableNumber || null : null,
         deliveryAddress: orderType === "Delivery" ? deliveryAddress : undefined,
         isFutureSale: true,
@@ -2928,7 +2957,7 @@ const POS = () => {
               </div>
             </div>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg xl:hidden" onClick={() => setShowLeftSidebar(false)}>
+          <Button aria-label="Close" variant="ghost" size="icon" className="h-8 w-8 rounded-lg xl:hidden" onClick={() => setShowLeftSidebar(false)}>
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -3129,7 +3158,7 @@ const POS = () => {
                   ))}
                 </SelectContent>
               </Select>
-              <Button variant="outline" size="icon" className="h-8 w-8 shrink-0 rounded-lg" onClick={() => setShowCustomerAdd(true)}><Plus className="h-3 w-3" /></Button>
+              <Button aria-label="Add" variant="outline" size="icon" className="h-8 w-8 shrink-0 rounded-lg" onClick={() => setShowCustomerAdd(true)}><Plus className="h-3 w-3" /></Button>
               {selectedCustomer && (
                 <Button variant="outline" size="icon" className="h-8 w-8 shrink-0 rounded-lg" onClick={() => setShowCustomerHistory(true)}><History className="h-3 w-3" /></Button>
               )}
@@ -3154,9 +3183,6 @@ const POS = () => {
                 )}
                 {(selectedCustomerData as any).customerType === "vip" && (
                   <Badge variant="secondary" className="text-[9px] bg-warning/10 text-warning gap-0.5 shrink-0"><Crown className="h-2.5 w-2.5" />VIP</Badge>
-                )}
-                {(selectedCustomerData as any).outstandingDue > 0 && (
-                  <Badge variant="secondary" className="text-[9px] bg-destructive/10 text-destructive shrink-0">Due: {effectiveSettings.currency} {selectedCustomerData.outstandingDue.toLocaleString()}</Badge>
                 )}
               </div>
             )}
@@ -3536,6 +3562,32 @@ const POS = () => {
                 Promo/Min-Spend discount unavailable offline
               </div>
             )}
+            {pointsDiscount > 0 && (
+              <div className="flex justify-between text-xs text-success font-medium">
+                <span className="flex items-center gap-1 min-w-0"><Coins className="h-3 w-3 shrink-0" />{usedPoints.toLocaleString()} points</span>
+                <span className="font-mono shrink-0">-Rs. {pointsDiscount.toLocaleString()}</span>
+              </div>
+            )}
+            {loyalty?.enabled && selectedCustomer && !loadedOrderId && (
+              <div className="rounded-lg border border-border/70 bg-muted/20 px-2.5 py-2 text-xs space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">{loyalty.tier}</span>
+                  <span className="text-muted-foreground">{loyalty.availablePoints.toLocaleString()} points</span>
+                </div>
+                {cartHasLineDeal ? (
+                  <p className="text-muted-foreground">Points cannot be used on an order that has a deal.</p>
+                ) : maxPoints > 0 ? (
+                  <div className="flex items-center gap-1.5">
+                    <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label="Use 100 fewer points" disabled={usedPoints <= 0} onClick={() => setRedeemPoints(Math.max(0, usedPoints - 100))}><Minus className="h-3.5 w-3.5" /></Button>
+                    <span className="min-w-0 flex-1 text-center font-medium">{usedPoints > 0 ? `Using ${usedPoints.toLocaleString()} (-Rs. ${pointsDiscount.toLocaleString()})` : "Use points"}</span>
+                    <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label="Use 100 more points" disabled={usedPoints >= maxPoints} onClick={() => setRedeemPoints(Math.min(maxPoints, usedPoints + 100))}><Plus className="h-3.5 w-3.5" /></Button>
+                    <Button type="button" variant="outline" size="sm" className="h-8" disabled={usedPoints >= maxPoints} onClick={() => setRedeemPoints(maxPoints)}>Max</Button>
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground">{loyalty.nextTier ? `${loyalty.nextTier.pointsToGo.toLocaleString()} more points to ${loyalty.nextTier.name}. ` : ""}Points can be used from {loyalty.minRedeemPoints}.</p>
+                )}
+              </div>
+            )}
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>Tax</span>
               <span className="font-mono">Rs. {tax.toLocaleString()}</span>
@@ -3612,15 +3664,24 @@ const POS = () => {
           mobileView === "menu" ? "flex" : "hidden xl:flex"
         )}>
           {/* TOP TOOLBAR */}
-          <div className="h-12 border-b border-border/50 bg-muted/20 flex items-center px-3 gap-1.5 shrink-0 overflow-x-auto scrollbar-none">
+          <div className="h-12 border-b border-border/50 bg-muted/20 flex items-center px-2 sm:px-3 gap-1 sm:gap-1.5 shrink-0 overflow-x-auto scrollbar-none">
+
+            {/* App menu: other pages and Logout. Leaving POS drops an unsent cart, so that is settled first. */}
+            <Button
+              variant="ghost" size="icon" aria-label="Open menu" title="Menu"
+              className="h-8 w-8 shrink-0 rounded-lg text-muted-foreground hover:text-foreground motion-safe:transition-transform motion-safe:active:scale-95"
+              onClick={() => cart.length > 0 ? toast.warning("Place, draft or clear the current order first") : setNavOpen(true)}
+            >
+              <Menu className="h-4 w-4" />
+            </Button>
 
             {/* Mobile: sidebar + cart toggles (hidden on xl) */}
-            <div className="flex items-center gap-1.5 xl:hidden mr-1">
+            <div className="flex items-center gap-1 sm:gap-1.5 xl:hidden sm:mr-1">
               <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground relative" onClick={() => setShowLeftSidebar(!showLeftSidebar)}>
                 <ClipboardList className="h-4 w-4" />
                 {pickupCountBadge}
               </Button>
-              <Button variant="ghost" size="sm" className="h-8 text-xs rounded-lg px-2 relative text-muted-foreground hover:text-foreground gap-1.5" onClick={() => setMobileView("cart")}>
+              <Button variant="ghost" size="sm" className="h-8 text-xs rounded-lg px-2 relative text-muted-foreground hover:text-foreground gap-1.5" onClick={() => { toast.dismiss(); /* "added" messages would cover Place Order */ setMobileView("cart"); }}>
                 <ShoppingCart className="h-3.5 w-3.5" />
                 <span>Cart</span>
                 {cart.length > 0 && <Badge className="h-4 min-w-[16px] px-1 text-[9px] font-bold gradient-primary text-primary-foreground rounded-full">{cart.length}</Badge>}
@@ -3634,10 +3695,11 @@ const POS = () => {
               {/* 1 · Order Status */}
               <button
                 onClick={() => setShowOrderStatus(true)}
-                className="group inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/60 bg-card/80 hover:bg-card hover:border-primary/40 transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none"
+                aria-label="Order Status"
+                className="group inline-flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-lg border border-border/60 bg-card/80 hover:bg-card hover:border-primary/40 transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none"
               >
-                <ClipboardList className="h-3.5 w-3.5 text-primary shrink-0" />
-                <span>Order Status</span>
+                <Monitor className="h-3.5 w-3.5 text-primary shrink-0" />
+                <span className="hidden sm:inline">Order Status</span>
                 {activeOrdersCount > 0 && (
                   <span className="inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 rounded-full text-[10px] font-bold gradient-primary text-primary-foreground leading-none">
                     {activeOrdersCount}
@@ -3649,8 +3711,9 @@ const POS = () => {
               {(ingredientAlerts.length > 0 || lowStockFoodItems.length > 0) && (
                 <button
                   onClick={() => setShowLowStock(true)}
+                  aria-label="Stock Alerts"
                   className={cn(
-                    "group inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border bg-card/80 hover:bg-card transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none",
+                    "group inline-flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-lg border bg-card/80 hover:bg-card transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none",
                     (foodOutOfStockCount + ingOutOfStockCount) > 0
                       ? "border-destructive/40 hover:border-destructive/60"
                       : "border-border/60 hover:border-warning/40"
@@ -3670,7 +3733,8 @@ const POS = () => {
               {/* 3 · Reservations */}
               <button
                 onClick={() => setShowReservations(true)}
-                className="group inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/60 bg-card/80 hover:bg-card hover:border-info/40 transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none"
+                aria-label="Reservations"
+                className="group inline-flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-lg border border-border/60 bg-card/80 hover:bg-card hover:border-info/40 transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none"
               >
                 <CalendarClock className="h-3.5 w-3.5 text-info shrink-0" />
                 <span className="hidden sm:inline">Reservations</span>
@@ -3684,7 +3748,8 @@ const POS = () => {
               {/* 4 · Cash Register */}
               <button
                 onClick={() => activeShift ? setShowRegisterClose(true) : setShowRegisterOpen(true)}
-                className="group inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/60 bg-card/80 hover:bg-card hover:border-success/40 transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none"
+                aria-label={activeShift ? "Cash Register" : "Open Register"}
+                className="group inline-flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-lg border border-border/60 bg-card/80 hover:bg-card hover:border-success/40 transition-all text-xs font-medium text-foreground/80 hover:text-foreground shrink-0 select-none"
               >
                 <DollarSign className="h-3.5 w-3.5 text-success shrink-0" />
                 <span className="hidden md:inline">{activeShift ? "Cash Register" : "Open Register"}</span>
@@ -3698,7 +3763,7 @@ const POS = () => {
                   className="group inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-success/25 bg-success/10 hover:bg-success/15 hover:border-success/50 transition-all text-xs font-medium text-success shrink-0 select-none"
                 >
                   <Wallet className="h-3.5 w-3.5 shrink-0" />
-                  <span className="hidden lg:inline font-semibold">My Collection</span>
+                  <span className="hidden 2xl:inline font-semibold">My Collection</span>
                   <span className="font-bold tabular-nums">
                     {effectiveSettings.currency} {myActiveCash!.totalExpected.toLocaleString()}
                   </span>
@@ -4220,7 +4285,7 @@ const POS = () => {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{pickingDeal?.name}</DialogTitle>
-            <DialogDescription>Pick which item this {pickingDeal?.discountPercent}% discount applies to.</DialogDescription>
+            <DialogDescription>Pick which item this {pickingDeal ? itemDealLabel(pickingDeal, pickingDeal.discountPercent ?? 0) : ""} discount applies to.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
@@ -4377,9 +4442,9 @@ const POS = () => {
         <DialogContent className="max-w-[95vw] md:max-w-4xl lg:max-w-5xl p-4 sm:p-6 gap-0 overflow-hidden">
 
           {/* Modal Header with Icon Badge */}
-          <div className="flex items-center justify-between pb-3 border-b border-border/40">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-inner">
+          <div className="flex items-center justify-between gap-2 pr-7 pb-3 border-b border-border/40">
+            <div className="flex items-center gap-2.5 text-left">
+              <div className="h-9 w-9 shrink-0 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-inner">
                 <Receipt className="h-4 w-4" />
               </div>
               <div>
@@ -4387,7 +4452,7 @@ const POS = () => {
                 <DialogDescription className="text-[11px] text-muted-foreground">Select method &amp; confirm settlement</DialogDescription>
               </div>
             </div>
-            <Badge variant="outline" className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 border-primary/40 text-primary bg-primary/10 rounded-full">
+            <Badge variant="outline" className="shrink-0 whitespace-nowrap text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 border-primary/40 text-primary bg-primary/10 rounded-full">
               {orderType}{tableNumber ? ` · Table ${tableNumber}` : ""}
             </Badge>
           </div>
@@ -4493,6 +4558,12 @@ const POS = () => {
                       {dealPreview.dealName}
                     </span>
                     <span className="font-mono tabular-nums">-Rs. {dealDiscount.toLocaleString()}</span>
+                  </div>
+                )}
+                {pointsDiscount > 0 && (
+                  <div className="flex justify-between text-success font-medium text-[11px]">
+                    <span className="flex items-center gap-1"><Coins className="h-3 w-3" />{usedPoints.toLocaleString()} points</span>
+                    <span className="font-mono tabular-nums">-Rs. {pointsDiscount.toLocaleString()}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-muted-foreground text-[11px]">
@@ -4813,6 +4884,7 @@ const POS = () => {
               <div className="flex justify-between"><span>Subtotal</span><span>Rs. {itemsSubtotal.toLocaleString()}</span></div>
               {orderDiscount > 0 && <div className="flex justify-between"><span>Discount</span><span className="text-destructive">-Rs. {orderDiscount.toLocaleString()}</span></div>}
               {dealDiscount > 0 && dealPreview && <div className="flex justify-between"><span className="truncate pr-2">{dealPreview.code ? `${dealPreview.dealName} (${dealPreview.code})` : dealPreview.dealName}</span><span className="text-success shrink-0">-Rs. {dealDiscount.toLocaleString()}</span></div>}
+              {pointsDiscount > 0 && <div className="flex justify-between"><span>{usedPoints.toLocaleString()} points</span><span className="text-success shrink-0">-Rs. {pointsDiscount.toLocaleString()}</span></div>}
               <div className="flex justify-between"><span>Tax</span><span>Rs. {tax.toLocaleString()}</span></div>
               <Separator />
               <div className="flex justify-between font-bold text-sm"><span>Gross Total</span><span>Rs. {total.toLocaleString()}</span></div>
@@ -4844,7 +4916,7 @@ const POS = () => {
               // The PDF has one discount line, so the manual discount and the
               // order-level deal are summed into it — same as what the server
               // stores on order.discount.
-              subtotal: itemsSubtotal, discount: orderDiscount + dealDiscount, tax, total, advancePayment: loadedAdvancePayment || undefined,
+              subtotal: itemsSubtotal, discount: orderDiscount + dealDiscount + pointsDiscount, tax, total, advancePayment: loadedAdvancePayment || undefined,
             })}><Download className="h-4 w-4 mr-1" />PDF</Button>
             <Button className="gradient-primary text-primary-foreground" onClick={() => window.print()}><Printer className="h-4 w-4 mr-1" />Print</Button>
           </DialogFooter>
@@ -4942,19 +5014,19 @@ const POS = () => {
             <SheetTitle>Live Order Status Tracking</SheetTitle>
             <SheetDescription>Real-time order tracking and status management sheet</SheetDescription>
           </SheetHeader>
-          <div className="p-5 border-b bg-card space-y-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-xl flex items-center gap-2.5 text-foreground">
-                <ClipboardList className="h-6 w-6 text-primary" />
+          <div className="p-4 sm:p-5 border-b bg-card space-y-3 sm:space-y-4 shadow-2xs">
+            <div className="flex items-center justify-between gap-3 pr-8">
+              <h2 className="font-bold text-base sm:text-xl flex items-center gap-2.5 text-foreground">
+                <ClipboardList className="h-6 w-6 shrink-0 text-primary" />
                 Live Order Status Tracking
               </h2>
-              <Badge variant="outline" className="text-xs font-bold px-3 py-1 rounded-xl bg-primary/10 text-primary border-primary/30">
-                {activeOrdersCount} Active Orders
+              <Badge variant="outline" className="shrink-0 whitespace-nowrap text-xs font-bold px-3 py-1 rounded-xl bg-primary/10 text-primary border-primary/30">
+                {activeOrdersCount} Active
               </Badge>
             </div>
 
             {/* Clickable Status Filter Cards — Pending, Preparing, Ready, Completed */}
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <StatusFilterTile status="pending" label="Pending" icon={Clock} count={ordersByStatus.pending.length} active={orderStatusTab === "pending"} onClick={() => setOrderStatusTab("pending")} />
               <StatusFilterTile status="preparing" label="Preparing" icon={ChefHat} count={ordersByStatus.preparing.length} active={orderStatusTab === "preparing"} onClick={() => setOrderStatusTab("preparing")} />
               <StatusFilterTile status="ready" label="Ready" icon={CheckCircle2} count={ordersByStatus.ready.length} active={orderStatusTab === "ready"} onClick={() => setOrderStatusTab("ready")} />
@@ -4967,7 +5039,7 @@ const POS = () => {
                 type="button"
                 onClick={() => setOrderStatusTypeFilter("all")}
                 className={cn(
-                  "flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0",
+                  "flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0",
                   orderStatusTypeFilter === "all"
                     ? "bg-card text-foreground shadow-xs border border-border font-semibold scale-[1.01]"
                     : "text-muted-foreground hover:text-foreground hover:bg-card/40"
@@ -4991,7 +5063,7 @@ const POS = () => {
                     type="button"
                     onClick={() => setOrderStatusTypeFilter(type)}
                     className={cn(
-                      "flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0",
+                      "flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0",
                       orderStatusTypeFilter === type
                         ? "bg-card text-foreground shadow-xs border border-border font-semibold scale-[1.01]"
                         : "text-muted-foreground hover:text-foreground hover:bg-card/40"
@@ -5155,7 +5227,7 @@ const POS = () => {
                             <div className="space-y-2 pt-1">
                               {status === "ready" && order.type === "Take Away" && (
                                 <div className={cn("w-full flex items-center justify-center gap-1.5 text-xs font-bold py-2 rounded-xl", statusTone("ready").badge)}>
-                                  <CheckCircle2 className="h-4 w-4" /> Ready — Complete via Order Monitor
+                                  <CheckCircle2 className="h-4 w-4" /> Ready — Complete via Live orders
                                 </div>
                               )}
 
@@ -5404,15 +5476,14 @@ const POS = () => {
                       className="h-9 text-sm" min={0} max={total} />
                   </div>
                   <div>
-                    <select
-                      value={futureAdvanceMethod}
-                      onChange={e => setFutureAdvanceMethod(e.target.value)}
-                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {(effectiveSettings?.paymentMethods ?? ["Cash", "Credit Card", "Account", "JazzCash", "EasyPaisa"]).map(pm => (
-                        <option key={pm} value={pm}>{pm}</option>
-                      ))}
-                    </select>
+                    <Select value={futureAdvanceMethod} onValueChange={setFutureAdvanceMethod}>
+                      <SelectTrigger className="h-9 w-full text-sm"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {(effectiveSettings?.paymentMethods ?? ["Cash", "Credit Card", "Account", "JazzCash", "EasyPaisa"]).map(pm => (
+                          <SelectItem key={pm} value={pm}>{pm}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
                 {futureAdvancePayment > 0 && (
@@ -5632,12 +5703,12 @@ const POS = () => {
                     </div>
 
                     {/* Bottom Row: Available portions + Limiting ingredient */}
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/40 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/40 text-xs">
                       <div className="flex items-center gap-1.5">
                         <span className="text-muted-foreground text-[11px] font-medium">Available:</span>
                         <span
                           className={cn(
-                            "font-mono font-semibold px-2 py-0.5 rounded-lg text-xs",
+                            "font-mono font-semibold px-2 py-0.5 rounded-lg text-xs whitespace-nowrap",
                             item.status === 'out_of_stock'
                               ? "bg-destructive/15 text-destructive border border-destructive/20"
                               : "bg-warning/15 text-warning border border-warning/20"
@@ -5778,13 +5849,13 @@ const POS = () => {
       {/* Reservation List Sheet (3 Parts: Dine In, Take Away, Delivery) */}
       <Sheet open={showReservations} onOpenChange={setShowReservations}>
         <SheetContent side="right" className="w-full sm:max-w-none sm:w-[600px] md:w-[700px] lg:w-[800px] xl:w-[850px] p-0 flex flex-col">
-          <div className="p-5 border-b bg-card space-y-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-xl flex items-center gap-2.5 text-foreground">
-                <BookOpen className="h-6 w-6 text-primary" />
+          <div className="p-4 sm:p-5 border-b bg-card space-y-3 sm:space-y-4 shadow-2xs">
+            <div className="flex items-center justify-between gap-3 pr-8">
+              <h2 className="font-bold text-base sm:text-xl flex items-center gap-2.5 text-foreground">
+                <BookOpen className="h-6 w-6 shrink-0 text-primary" />
                 Reservations & Pre-Orders
               </h2>
-              <Badge variant="outline" className="text-xs font-bold px-3 py-1 rounded-xl bg-primary/10 text-primary border-primary/30">
+              <Badge variant="outline" className="shrink-0 whitespace-nowrap text-xs font-bold px-3 py-1 rounded-xl bg-primary/10 text-primary border-primary/30">
                 {todayReservations.length} Total
               </Badge>
             </div>
@@ -5801,7 +5872,7 @@ const POS = () => {
                     : "text-muted-foreground hover:text-foreground hover:bg-background/50"
                 )}
               >
-                <Utensils className="h-4 w-4 text-primary" /> Dine In ({todayReservations.filter(r => (!r.orderType || r.orderType === "Dine In") && r.bookingType !== "future_order").length})
+                <Utensils className="hidden sm:block h-4 w-4 text-primary" /> Dine In ({todayReservations.filter(r => (!r.orderType || r.orderType === "Dine In") && r.bookingType !== "future_order").length})
               </button>
               <button
                 type="button"
@@ -5813,7 +5884,7 @@ const POS = () => {
                     : "text-muted-foreground hover:text-foreground hover:bg-background/50"
                 )}
               >
-                <ShoppingBag className="h-4 w-4 text-info" /> Take Away ({todayReservations.filter(r => r.orderType === "Take Away").length})
+                <ShoppingBag className="hidden sm:block h-4 w-4 text-info" /> Take Away ({todayReservations.filter(r => r.orderType === "Take Away").length})
               </button>
               <button
                 type="button"
@@ -5825,7 +5896,7 @@ const POS = () => {
                     : "text-muted-foreground hover:text-foreground hover:bg-background/50"
                 )}
               >
-                <Truck className="h-4 w-4 text-warning" /> Delivery ({todayReservations.filter(r => r.orderType === "Delivery").length})
+                <Truck className="hidden sm:block h-4 w-4 text-warning" /> Delivery ({todayReservations.filter(r => r.orderType === "Delivery").length})
               </button>
             </div>
           </div>
@@ -6020,12 +6091,6 @@ const POS = () => {
                   <p className="text-[10px] text-muted-foreground">Avg Bill</p>
                 </Card>
               </div>
-              {customerHistory.outstandingDue > 0 && (
-                <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-2.5 flex justify-between items-center">
-                  <span className="text-sm font-medium text-destructive">Outstanding Due</span>
-                  <span className="font-bold text-destructive">{effectiveSettings.currency} {customerHistory.outstandingDue.toLocaleString()}</span>
-                </div>
-              )}
               {customerHistory.topItems.length > 0 && (
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Favorite Items</p>
@@ -6107,6 +6172,7 @@ const POS = () => {
               <div className="flex justify-between"><span>Subtotal</span><span>{effectiveSettings.currency} {itemsSubtotal.toLocaleString()}</span></div>
               {orderDiscount > 0 && <div className="flex justify-between"><span>Discount</span><span className="text-destructive">-{effectiveSettings.currency} {orderDiscount.toLocaleString()}</span></div>}
               {dealDiscount > 0 && dealPreview && <div className="flex justify-between"><span className="truncate pr-2">{dealPreview.code ? `${dealPreview.dealName} (${dealPreview.code})` : dealPreview.dealName}</span><span className="text-success shrink-0">-{effectiveSettings.currency} {dealDiscount.toLocaleString()}</span></div>}
+              {pointsDiscount > 0 && <div className="flex justify-between"><span>{usedPoints.toLocaleString()} points</span><span className="text-success shrink-0">-{effectiveSettings.currency} {pointsDiscount.toLocaleString()}</span></div>}
               <div className="flex justify-between"><span>Tax ({Math.round(taxRate * 100)}%)</span><span>{effectiveSettings.currency} {tax.toLocaleString()}</span></div>
               <Separator />
               <div className="flex justify-between font-bold text-sm"><span>Gross Estimated Total</span><span>{effectiveSettings.currency} {total.toLocaleString()}</span></div>
@@ -6127,9 +6193,11 @@ const POS = () => {
         </DialogContent>
       </Dialog>
 
+      {navOpen && <NavDrawer open onOpenChange={setNavOpen} />}
+
       {/* Register Open Dialog */}
       <Dialog open={showRegisterOpen && !activeShift} onOpenChange={setShowRegisterOpen}>
-        <DialogContent className="max-w-sm" onPointerDownOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
+        <DialogContent className="max-w-md" onPointerDownOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><Banknote className="h-5 w-5 text-primary" />Open Cash Register</DialogTitle>
           </DialogHeader>
@@ -6143,8 +6211,9 @@ const POS = () => {
               <Input type="number" value={openingCashInput} onChange={e => setOpeningCashInput(e.target.value)} placeholder="Enter opening cash amount" className="mt-1" min="0" />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" asChild><Link to="/">Cancel & Exit</Link></Button>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10 motion-safe:transition-transform motion-safe:active:scale-95" onClick={logout}><LogOut className="h-4 w-4 mr-2" />Logout</Button>
+            {hasPermission("dashboard") && <Button variant="outline" asChild><Link to="/">Cancel & Exit</Link></Button>}
             <Button className="gradient-primary text-primary-foreground" disabled={!openingCashInput} onClick={async () => {
               try {
                 const shift = await shiftService.openShift({ openingCash: Number(openingCashInput) });
@@ -6255,7 +6324,7 @@ const POS = () => {
         <DialogContent className="max-w-[95vw] sm:max-w-4xl lg:max-w-5xl xl:max-w-6xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 lg:p-8">
           <DialogHeader className="border-b border-border/60 pb-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <DialogTitle className="flex items-center gap-2.5 text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+              <DialogTitle className="flex items-center gap-2.5 pr-6 text-left text-base sm:text-2xl font-bold tracking-tight text-foreground">
                 <div className="h-10 w-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-sm">
                   <Banknote className="h-5 w-5" />
                 </div>
@@ -6500,24 +6569,24 @@ const POS = () => {
       {/* Kitchen Display & Notifications Sheet */}
       <Sheet open={showKitchenNotifications} onOpenChange={setShowKitchenNotifications}>
         <SheetContent side="right" className="w-full sm:max-w-none sm:w-[600px] md:w-[700px] lg:w-[800px] xl:w-[850px] p-0 flex flex-col">
-          <div className="p-5 border-b bg-card space-y-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-xl flex items-center gap-2.5 text-foreground">
-                <ChefHat className="h-6 w-6 text-primary" />
+          <div className="p-4 sm:p-5 border-b bg-card space-y-3 sm:space-y-4 shadow-2xs">
+            <div className="flex items-center justify-between gap-3 pr-8">
+              <h2 className="font-bold text-base sm:text-xl flex items-center gap-2.5 text-foreground">
+                <ChefHat className="h-6 w-6 shrink-0 text-primary" />
                 Kitchen Display & Status
               </h2>
-              <Badge variant="outline" className="text-xs font-bold px-3 py-1 rounded-xl bg-primary/10 text-primary border-primary/30">
-                {activeOrdersCount} Active Kitchen Orders
+              <Badge variant="outline" className="shrink-0 whitespace-nowrap text-xs font-bold px-3 py-1 rounded-xl bg-primary/10 text-primary border-primary/30">
+                {activeOrdersCount} Active
               </Badge>
             </div>
 
             {/* Clickable Status Filter Cards — All, Pending, Preparing, Ready */}
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button
                 type="button"
                 onClick={() => setPosKitchenTab("all")}
                 className={cn(
-                  "p-3 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1.5 font-bold",
+                  "p-2 sm:p-3 rounded-2xl border text-center transition-all cursor-pointer flex sm:flex-col items-center justify-between sm:justify-center gap-1.5 font-bold",
                   posKitchenTab === "all"
                     ? "bg-primary text-primary-foreground border-primary shadow-md font-semibold ring-2 ring-primary/40 scale-[1.02]"
                     : "bg-muted/40 border-border/70 text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -6781,7 +6850,7 @@ const POS = () => {
                   </div>
                   {paidOnline && (
                     <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs font-semibold text-foreground">
-                      Paid online ({effectiveSettings.currency} {order.total.toLocaleString()}). Refund it from the Safepay dashboard, then mark it under Refunds due in Order Monitor.
+                      Paid online ({effectiveSettings.currency} {order.total.toLocaleString()}). Refund it from the Safepay dashboard, then mark it under Refunds due in Live orders.
                     </p>
                   )}
                   <div className="grid grid-cols-2 gap-2 items-end">

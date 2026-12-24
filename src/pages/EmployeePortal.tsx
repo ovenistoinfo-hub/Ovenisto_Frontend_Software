@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Calendar, Clock, FileText, LogIn, LogOut, Plus, X, Timer, DollarSign, AlertTriangle, Wallet, Info
+  Calendar, Clock, FileText, LogIn, LogOut, Plus, X, Timer, DollarSign, AlertTriangle, Wallet, Info, WifiOff
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ import { useVisiblePolling } from "@/hooks/use-visible-polling";
 
 const LEAVE_TYPE_COLORS: Record<string, string> = {
   sick:      "bg-destructive/10 text-destructive",
-  casual:    "bg-info text-info",
+  casual:    "bg-info/10 text-info",
   annual:    "bg-success/10 text-success",
   emergency: "bg-warning/10 text-warning",
 };
@@ -45,12 +45,12 @@ const LEAVE_STATUS_COLORS: Record<string, string> = {
 const ATT_STATUS_COLORS: Record<string, string> = {
   present: "bg-success/10 text-success",
   late:    "bg-warning/10 text-warning",
-  halfday: "bg-primary text-primary",
+  halfday: "bg-primary/10 text-primary",
   absent:  "bg-destructive/10 text-destructive",
   off:     "bg-muted text-muted-foreground",
-  leave:   "bg-success text-success",
-  upcoming: "bg-info text-info",
-  "waiting for clock in": "bg-warning text-warning",
+  leave:   "bg-success/10 text-success",
+  upcoming: "bg-info/10 text-info",
+  "waiting for clock in": "bg-warning/10 text-warning",
 };
 
 type ShiftName = "morning" | "evening" | "night";
@@ -135,6 +135,9 @@ function ElapsedTimer({ clockIn }: { clockIn: string }) {
 
 export default function EmployeePortal() {
   const { user } = useAuth();
+  // Away from the branch Wi-Fi the server answers only for the schedule and leave, so the rest is neither shown nor asked for.
+  const away = !!user?.offNetwork;
+  const [tab, setTab] = useState("schedule");
   const { settings } = useData();
   const currency = settings?.currency || "Rs.";
   const configuredMethods = settings?.paymentMethods && settings.paymentMethods.length > 0 ? settings.paymentMethods : ["Cash", "Credit Card", "Account", "JazzCash", "EasyPaisa"];
@@ -157,9 +160,9 @@ export default function EmployeePortal() {
   // Leave date filter
   const leaveYearStart = `${new Date().getFullYear()}-01-01`;
   const [leaveFrom, setLeaveFrom] = useState(leaveYearStart);
-  // Whole year, so leave booked for a later date still shows.
   const leaveYearEnd = `${new Date().getFullYear()}-12-31`;
-  const [leaveTo, setLeaveTo]     = useState(leaveYearEnd);
+  // Through next year, so leave booked in December for January still shows.
+  const [leaveTo, setLeaveTo]     = useState(`${new Date().getFullYear() + 1}-12-31`);
 
   // Leave form
   const [showLeaveForm, setShowLeaveForm] = useState(false);
@@ -191,7 +194,7 @@ export default function EmployeePortal() {
       }
       return cashSettlementService.getStaffActiveBalance(user!.id);
     },
-    enabled: !!user?.id,
+    enabled: !!user?.id && !away,
   });
 
   // Settlement History for staff member
@@ -201,11 +204,11 @@ export default function EmployeePortal() {
       api.clearCache(`/cash-settlements/history`);
       return cashSettlementService.getHistory({ staffId: user!.id, limit: 100 });
     },
-    enabled: !!user?.id,
+    enabled: !!user?.id && !away,
   });
 
   const refetchMyActiveCash = () => {
-    if (user?.id) {
+    if (user?.id && !away) {
       api.clearCache(`/cash-settlements/staff/${user.id}/active`);
       api.clearCache(`/cash-settlements/history`);
       refetchActiveCash();
@@ -222,17 +225,17 @@ export default function EmployeePortal() {
   const { data: myPenalties = [] } = useQuery({
     queryKey: ["my-penalties"],
     queryFn: () => penaltyService.getMine(),
-    enabled: !!user?.id,
+    enabled: !!user?.id && !away,
   });
 
   // Schedule: last/current/next week always fetched in parallel; buttons switch which is shown
   const weekSections = [
     { key: "prev" as const,    label: "Last Week",    weekStart: prevWeekStart,
-      dot: "bg-primary", tabActive: "bg-primary border-primary", tabText: "text-primary" },
+      dot: "bg-primary", tabActive: "bg-primary border-primary", tabText: "text-primary-foreground" },
     { key: "current" as const, label: "Current Week", weekStart: currentWeekStart,
-      dot: "bg-success",  tabActive: "bg-success border-success",   tabText: "text-success" },
+      dot: "bg-success",  tabActive: "bg-success border-success",   tabText: "text-success-foreground" },
     { key: "next" as const,    label: "Next Week",    weekStart: nextWeekStart,
-      dot: "bg-info",   tabActive: "bg-info border-info",      tabText: "text-info" },
+      dot: "bg-info",   tabActive: "bg-info border-info",      tabText: "text-info-foreground" },
   ];
   const weekStarts = weekSections.map(s => s.weekStart);
   const scheduleQueries = useQueries({
@@ -252,6 +255,8 @@ export default function EmployeePortal() {
     () => (myRequests || []).filter(l => l.status === "approved"),
     [myRequests]
   );
+
+  const todayOnLeave = approvedLeaves.some(l => l.startDate <= today && l.endDate >= today);
 
   const shiftByDate: Record<string, string> = {};
   scheduleQueries.forEach((q, i) => {
@@ -274,6 +279,7 @@ export default function EmployeePortal() {
   const { data: todayStatus, refetch: refetchStatus } = useQuery({
     queryKey: ["my-attendance-status"],
     queryFn: () => attendanceService.getMyStatus(),
+    enabled: !away,
     refetchInterval: 60000,
   });
 
@@ -281,6 +287,7 @@ export default function EmployeePortal() {
   const { data: historyData } = useQuery({
     queryKey: ["my-attendance-history", attFrom, attTo],
     queryFn: () => attendanceService.getMyHistory({ startDate: attFrom, endDate: attTo }),
+    enabled: !away,
   });
 
   const { data: leaveBalance } = useQuery({
@@ -291,7 +298,7 @@ export default function EmployeePortal() {
   const { data: shiftsData } = useQuery({
     queryKey: ["my-shifts"],
     queryFn: () => shiftService.getShifts({ limit: 50 }),
-    enabled: user?.role === "Cashier",
+    enabled: user?.role === "Cashier" && !away,
   });
 
   const clockInMut = useMutation({
@@ -481,17 +488,27 @@ export default function EmployeePortal() {
     <div className="space-y-6">
       <PageHeader
         icon={<Timer className="h-5 w-5" />}
-        title="My Portal"
+        title="My shift"
         subtitle={`Welcome, ${user?.name || "Staff"}`}
       />
 
-      <Tabs defaultValue="schedule">
+      {away && (
+        <div role="status" className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-sm motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-500">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><WifiOff className="h-4 w-4" /></span>
+          <div>
+            <p className="text-sm font-semibold">You are away from the restaurant Wi-Fi</p>
+            <p className="text-sm text-muted-foreground">You can see your schedule and ask for leave here. Everything else opens once you join the restaurant Wi-Fi.</p>
+          </div>
+        </div>
+      )}
+
+      <Tabs value={away && tab !== "leaves" ? "schedule" : tab} onValueChange={setTab}>
         <TabsList className="flex-wrap h-auto gap-1">
           <TabsTrigger value="schedule"    className="gap-1.5"><Calendar className="h-3.5 w-3.5" />Schedule</TabsTrigger>
-          <TabsTrigger value="attendance"  className="gap-1.5"><Clock    className="h-3.5 w-3.5" />Attendance</TabsTrigger>
+          {!away && <TabsTrigger value="attendance"  className="gap-1.5"><Clock    className="h-3.5 w-3.5" />Attendance</TabsTrigger>}
           <TabsTrigger value="leaves"      className="gap-1.5"><FileText className="h-3.5 w-3.5" />Leaves</TabsTrigger>
-          <TabsTrigger value="cash-settlements" className="gap-1.5"><Wallet className="h-3.5 w-3.5" />My Cash & Settlements</TabsTrigger>
-          {user?.role === "Cashier" && (
+          {!away && <TabsTrigger value="cash-settlements" className="gap-1.5"><Wallet className="h-3.5 w-3.5" />My Cash & Settlements</TabsTrigger>}
+          {user?.role === "Cashier" && !away && (
             <TabsTrigger value="cash-shifts" className="gap-1.5"><Timer className="h-3.5 w-3.5" />Cash Shifts</TabsTrigger>
           )}
         </TabsList>
@@ -511,12 +528,12 @@ export default function EmployeePortal() {
                   )}
                 >
                   <div className="flex items-center gap-2">
-                    <span className={cn("h-2 w-2 rounded-full shrink-0", section.dot)} />
+                    <span className={cn("h-2 w-2 rounded-full shrink-0", active ? cn("bg-current", section.tabText) : section.dot)} />
                     <span className={cn("text-sm font-semibold", active ? section.tabText : "text-foreground")}>
                       {section.label}
                     </span>
                   </div>
-                  <p className={cn("text-[11px] mt-0.5 pl-3.5", active ? cn(section.tabText, "opacity-80") : "text-muted-foreground")}>
+                  <p className={cn("text-[11px] mt-0.5 pl-3.5", active ? section.tabText : "text-muted-foreground")}>
                     {formatWeekRange(section.weekStart)}
                   </p>
                 </button>
@@ -526,7 +543,7 @@ export default function EmployeePortal() {
 
           <Card className="shadow-sm">
             <CardContent className="p-0">
-              <Table>
+              <Table stack={false} className="max-sm:[&_td]:px-3 max-sm:[&_th]:px-3">
                 <TableHeader>
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
                     <TableHead>Date</TableHead>
@@ -584,9 +601,11 @@ export default function EmployeePortal() {
             <CardHeader className="pb-2"><CardTitle className="text-base">Today — {today}</CardTitle></CardHeader>
             <CardContent>
               {!todayStatus?.clockIn ? (
-                shiftByDate[today] === "off" ? (
+                ["off", "leave"].includes(shiftByDate[today]) || todayOnLeave || todayStatus?.status === "absent" ? (
                   <div className="text-center py-4">
-                    <p className="text-sm text-warning font-semibold mb-3">Today is your scheduled day off.</p>
+                    <p className="text-sm text-warning font-semibold mb-3">
+                      {todayOnLeave ? "You are on approved leave today." : todayStatus?.status === "absent" ? "You are marked absent today. Ask an Admin if this is wrong." : "Today is your scheduled day off."}
+                    </p>
                     <Button size="lg" className="gap-2 w-full max-w-xs border border-dashed border-muted text-muted-foreground bg-muted/20" disabled>
                       <LogIn className="h-5 w-5" />Check In Disabled
                     </Button>

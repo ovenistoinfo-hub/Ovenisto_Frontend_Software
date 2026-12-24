@@ -24,8 +24,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { useModuleEvents } from "@/hooks/use-module-events";
 
 const STATUS_STYLE: Record<string, string> = {
-  PENDING:    "bg-warning text-warning",
-  DISPATCHED: "bg-info text-info",
+  PENDING:    "bg-warning/10 text-warning",
+  DISPATCHED: "bg-info/10 text-info",
   RECEIVED:   "bg-success/10 text-success",
   CANCELLED:  "bg-muted text-muted-foreground",
 };
@@ -103,11 +103,11 @@ const Transfers = () => {
   const fetchChallans = useCallback(async () => {
     try {
       api.clearCache('/challans');
+      challanService.getStats().then(setStats).catch(console.error);
       const data = await challanService.getAll(
         filterStatus !== "ALL" ? { status: filterStatus } : {}
       );
       setChallans(data);
-      challanService.getStats().then(setStats).catch(console.error);
     } catch (err: unknown) {
       toast.error((err as Error).message || "Failed to load challans");
     } finally {
@@ -641,7 +641,7 @@ const Transfers = () => {
                 <TableCell className="text-sm">{new Date(c.createdAt).toLocaleDateString()}</TableCell>
                 <TableCell>
                   <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowDetail(c)}>
+                    <Button aria-label="View" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowDetail(c)}>
                       <Eye className="h-3 w-3" />
                     </Button>
                     {/* Dispatch — outgoing tab + role allowed + PENDING */}
@@ -688,16 +688,16 @@ const Transfers = () => {
 
       {/* KPI Cards */}
       {!isKitchenMgr && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <Card className="shadow-sm border-primary/20">
-            <CardContent className="p-5">
+            <CardContent className="p-4 sm:p-5">
               <div className="flex items-center gap-4">
-                <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 sm:flex">
                   <ArrowLeftRight className="h-5 w-5 text-primary" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">{isSuperAdmin ? "Total Transfers" : "Total Receives"}</p>
-                  <p className="text-2xl font-bold tracking-tight text-primary whitespace-nowrap">
+                  <p className="text-xl sm:text-2xl font-bold tracking-tight text-primary whitespace-nowrap">
                     {currency} {stats.total.toLocaleString()}
                   </p>
                 </div>
@@ -705,14 +705,14 @@ const Transfers = () => {
             </CardContent>
           </Card>
           <Card className="shadow-sm">
-            <CardContent className="p-5">
+            <CardContent className="p-4 sm:p-5">
               <div className="flex items-center gap-4">
-                <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 sm:flex">
                   <CalendarDays className="h-5 w-5 text-primary" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">{isSuperAdmin ? "Today's Transfers" : "Today's Receives"}</p>
-                  <p className="text-2xl font-bold tracking-tight text-primary whitespace-nowrap">
+                  <p className="text-xl sm:text-2xl font-bold tracking-tight text-primary whitespace-nowrap">
                     {currency} {stats.today.toLocaleString()}
                   </p>
                 </div>
@@ -720,14 +720,14 @@ const Transfers = () => {
             </CardContent>
           </Card>
           <Card className="shadow-sm">
-            <CardContent className="p-5">
+            <CardContent className="p-4 sm:p-5">
               <div className="flex items-center gap-4">
-                <div className="h-11 w-11 rounded-xl bg-warning/10 flex items-center justify-center shrink-0">
+                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning/10 sm:flex">
                   <TrendingUp className="h-5 w-5 text-warning" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">This Week</p>
-                  <p className="text-2xl font-bold tracking-tight text-warning">
+                  <p className="text-xl sm:text-2xl font-bold tracking-tight text-warning">
                     {currency} {stats.weekly.toLocaleString()}
                   </p>
                 </div>
@@ -735,14 +735,14 @@ const Transfers = () => {
             </CardContent>
           </Card>
           <Card className="shadow-sm">
-            <CardContent className="p-5">
+            <CardContent className="p-4 sm:p-5">
               <div className="flex items-center gap-4">
-                <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 sm:flex">
                   <BarChart3 className="h-5 w-5 text-primary" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">This Month</p>
-                  <p className="text-2xl font-bold tracking-tight text-primary whitespace-nowrap">
+                  <p className="text-xl sm:text-2xl font-bold tracking-tight text-primary whitespace-nowrap">
                     {currency} {stats.monthly.toLocaleString()}
                   </p>
                 </div>
@@ -879,7 +879,7 @@ const Transfers = () => {
                             </SelectContent>
                           </Select>
                         </div>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive shrink-0" onClick={() => removeItemRow(idx)}>
+                        <Button aria-label="Delete" variant="ghost" size="icon" className="h-8 w-8 text-destructive shrink-0" onClick={() => removeItemRow(idx)}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>
@@ -1113,7 +1113,7 @@ const Transfers = () => {
               <Card className="shadow-sm">
                 <CardHeader className="pb-2 flex flex-row items-center justify-between">
                   <CardTitle className="text-sm">Statement — {ledgerHistoryFor.name}</CardTitle>
-                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setLedgerHistoryFor(null)}><X className="h-4 w-4" /></Button>
+                  <Button aria-label="Close" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setLedgerHistoryFor(null)}><X className="h-4 w-4" /></Button>
                 </CardHeader>
                 <CardContent>
                   <div className="rounded-lg border overflow-auto max-h-96">
@@ -1165,11 +1165,11 @@ const Transfers = () => {
                   <span>Stock Demand: {showDetail.demand.demandNo}</span>
                   <Badge variant="secondary" className={
                     showDetail.demand.status === "APPROVED" || showDetail.demand.status === "FULFILLED"
-                      ? "bg-success text-success"
+                      ? "bg-success/10 text-success"
                       : showDetail.demand.status === "REJECTED"
-                      ? "bg-destructive text-destructive"
+                      ? "bg-destructive/10 text-destructive"
                       : showDetail.demand.status === "PENDING"
-                      ? "bg-warning text-warning"
+                      ? "bg-warning/10 text-warning"
                       : ""
                   }>
                     Demand: {showDetail.demand.status}
@@ -1916,7 +1916,7 @@ const Transfers = () => {
                   {receiveItems.map((ri, idx) => {
                     const netReceived = ri.receivedQty - ri.wasteQty;
                     return (
-                      <div key={ri.id} className="border rounded-lg p-3 space-y-2 border-l-2 border-l-green-400/60 bg-success/30">
+                      <div key={ri.id} className="border rounded-lg p-3 space-y-2 border-l-2 border-l-success/60 bg-success/30">
                         <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
                           <span className="font-medium text-sm truncate min-w-0">{ri.ingredientName}</span>
                           <Badge variant="secondary" className="text-xs shrink-0">

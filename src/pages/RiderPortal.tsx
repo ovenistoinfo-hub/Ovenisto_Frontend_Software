@@ -18,14 +18,15 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getDeliveryPaymentMode, getRiderCollectAmount } from "@/utils/deliveryPayment";
 import { orderDirectionsUrl, hasLivePoint } from "@/lib/maps";
+import { GiftNote } from "@/components/website/GiftNote";
 import { api } from "@/services/api";
 
 const STATUS_CONFIG: Record<string, { label: string; class: string; border: string }> = {
-  pending:    { label: "NEW ASSIGNMENT", class: "bg-warning/15 text-warning border-warning/30", border: "border-l-amber-500" },
-  accepted:   { label: "ACCEPTED",       class: "bg-info/15 text-info border-info/30", border: "border-l-blue-500" },
-  dispatched: { label: "ON THE WAY",     class: "bg-primary/15 text-primary border-primary/30", border: "border-l-orange-500 animate-pulse" },
-  delivered:  { label: "DELIVERED",      class: "bg-success/15 text-success border-success/30", border: "border-l-emerald-500" },
-  returned:   { label: "RETURNED",       class: "bg-destructive/15 text-destructive border-destructive/30", border: "border-l-rose-500" },
+  pending:    { label: "NEW ASSIGNMENT", class: "bg-warning/15 text-warning border-warning/30", border: "border-l-warning" },
+  accepted:   { label: "ACCEPTED",       class: "bg-info/15 text-info border-info/30", border: "border-l-info" },
+  dispatched: { label: "ON THE WAY",     class: "bg-primary/15 text-primary border-primary/30", border: "border-l-warning animate-pulse" },
+  delivered:  { label: "DELIVERED",      class: "bg-success/15 text-success border-success/30", border: "border-l-success" },
+  returned:   { label: "RETURNED",       class: "bg-destructive/15 text-destructive border-destructive/30", border: "border-l-destructive" },
 };
 
 const RiderPortal = () => {
@@ -389,6 +390,8 @@ const RiderPortal = () => {
                           <p className="text-base font-semibold text-foreground">{a.order?.customerName || "Walk-in Guest"}</p>
                         </div>
                       </div>
+
+                      <GiftNote name={a.order?.giftRecipientName} phone={a.order?.giftRecipientPhone} message={a.order?.giftMessage} />
 
                       {/* Address */}
                       <div className="space-y-1">
