@@ -129,17 +129,17 @@ export function BranchWifiTab() {
 
         <Section
           icon={ShieldCheck}
-          title="2. Staff sign-in"
+          title="2. Staff access"
           description="Applies to sign-in and to staff who are already signed in."
           className={cn(rise, "motion-safe:delay-100 transition-shadow hover:shadow-md")}
         >
           <ToggleRow
             id="bw-enabled"
             label="Only on the branch Wi-Fi"
-            hint={data.enabled ? "Staff outside the branch can't use Ovenisto." : "Off: staff can sign in from anywhere."}
+            hint={data.enabled ? "Outside the branch, staff can only see their schedule and ask for leave." : "Off: staff can use everything from anywhere."}
             checked={data.enabled}
             disabled={saving || (!data.enabled && !fresh)}
-            onChange={(v) => save(() => networkService.setEnabled(v, branch), v ? "Staff can now sign in only on the branch Wi-Fi" : "Staff can now sign in from anywhere")}
+            onChange={(v) => save(() => networkService.setEnabled(v, branch), v ? "Staff can now work only on the branch Wi-Fi" : "Staff can now work from anywhere")}
           />
           {!data.enabled && !fresh && (
             <p className="text-xs text-muted-foreground">
@@ -148,8 +148,8 @@ export function BranchWifiTab() {
           )}
           <ul className="space-y-2 text-sm text-muted-foreground">
             {[
-              "Super Admin, Admins and riders can always sign in.",
-              "Phones must use the restaurant Wi-Fi, not mobile data.",
+              "Super Admin, Admins and riders can always use everything.",
+              "To work, phones must use the restaurant Wi-Fi, not mobile data.",
               "If the branch computer breaks, an Admin can choose another one here or switch this off.",
             ].map((t) => (
               <li key={t} className="flex gap-2"><Wifi className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{t}</li>

@@ -6,7 +6,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { lazy, Suspense } from "react";
-import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { AuthProvider, useAuth, roleCan } from "@/contexts/AuthContext";
 import { OutletProvider } from "@/contexts/OutletContext";
 import { DataProvider } from "@/contexts/DataContext";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -102,11 +102,11 @@ const persister = createSyncStoragePersister({
 });
 
 function ProtectedRoute({ children, module }: { children: React.ReactNode; module?: string }) {
-  const { isAuthenticated, hasPermission, user } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (module && !hasPermission(module)) {
+  if (module && !(user && roleCan(user.role, module))) {
     // Redirect to the user's role-appropriate default page instead of "/"
-    const defaultRoute = homeRoute(user?.role);
+    const defaultRoute = homeRoute(user?.role, user?.offNetwork);
     return <Navigate to={defaultRoute} replace />;
   }
   return <>{children}</>;
@@ -117,7 +117,7 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/login" element={isAuthenticated ? <Navigate to={homeRoute(user?.role)} replace /> : <Login />} />
+      <Route path="/login" element={isAuthenticated ? <Navigate to={homeRoute(user?.role, user?.offNetwork)} replace /> : <Login />} />
       {/* Standalone routes (no AppLayout) */}
       <Route path="/" element={<ProtectedRoute module="dashboard"><Dashboard /></ProtectedRoute>} />
       <Route path="/dashboard" element={<Navigate to="/" replace />} />

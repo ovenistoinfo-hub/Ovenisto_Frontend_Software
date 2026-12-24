@@ -14,6 +14,8 @@ export interface AuthUser {
   avatar?: string | null;
   outletId?: string | null;
   outlet?: { id: string; name: string; code: string } | null;
+  /** Away from the branch Wi-Fi: the server answers only for the person's own schedule and leave. */
+  offNetwork?: boolean;
 }
 
 interface Session {

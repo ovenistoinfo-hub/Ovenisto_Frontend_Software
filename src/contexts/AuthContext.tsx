@@ -53,6 +53,8 @@ export interface User {
   phone?: string | null;
   branch?: string | null;
   outletId?: string | null;
+  /** Away from the branch Wi-Fi: only My shift (schedule and leave) works. Kept up to date by BranchNetworkGuard. */
+  offNetwork?: boolean;
 }
 
 interface AuthContextType {
@@ -66,6 +68,30 @@ interface AuthContextType {
   logout: () => void;
   hasPermission: (module: string) => boolean;
   updateUser: (updates: Partial<User>) => void;
+}
+
+/** What the role may open. ProtectedRoute asks this, not hasPermission: losing the Wi-Fi must not close POS and drop its cart. */
+export function roleCan(role: string, module: string): boolean {
+  // Super Admin exclusions — branch-level PANEL pages that don't apply to chain HQ
+  if (role === "Super Admin") {
+    const superAdminExcluded = [
+      "purchase-requests", // outlet-specific stock requests
+      "pos",               // branch POS terminal
+      "self-order",        // branch self-order kiosk
+      "kitchens",          // branch kitchen panel
+      "rider-portal",      // branch delivery riders
+      "waiter",            // branch floor / waiter panel
+      "customer-display",  // branch customer display screen
+      "cancellation-requests", // branch order cancellations
+      "website-orders",    // branch website orders inbox
+      "table-layout",      // branch floor table layout
+      "cash-hub",          // branch cash hub settlement panel
+      // "order-status" is intentionally NOT excluded — Super Admin can monitor chain-wide orders
+    ];
+    if (superAdminExcluded.includes(module)) return false;
+  }
+  const perms = rolePermissions[role] || [];
+  return perms.includes("*") || perms.includes(module);
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -111,6 +137,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           phone: data.phone,
           branch: data.branch,
           outletId: data.outletId,
+          offNetwork: data.offNetwork,
         };
         setUser(authUser);
         localStorage.setItem("ovenisto_user", JSON.stringify(authUser));
@@ -148,6 +175,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       phone: data.phone,
       branch: data.branch,
       outletId: data.outletId,
+      offNetwork: data.offNetwork,
     };
     setUser(authUser);
     localStorage.setItem("ovenisto_user", JSON.stringify(authUser));
@@ -176,32 +204,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     sessionStorage.removeItem("ovenisto_user");
   }, []);
 
-  const hasPermission = useCallback((module: string) => {
-    if (!user) return false;
-
-    // Super Admin exclusions — branch-level PANEL pages that don't apply to chain HQ
-    if (user.role === "Super Admin") {
-      const superAdminExcluded = [
-        "purchase-requests", // outlet-specific stock requests
-        "pos",               // branch POS terminal
-        "self-order",        // branch self-order kiosk
-        "kitchens",          // branch kitchen panel
-        "rider-portal",      // branch delivery riders
-        "waiter",            // branch floor / waiter panel
-        "customer-display",  // branch customer display screen
-        "cancellation-requests", // branch order cancellations
-        "website-orders",    // branch website orders inbox
-        "table-layout",      // branch floor table layout
-        "cash-hub",          // branch cash hub settlement panel
-        // "order-status" is intentionally NOT excluded — Super Admin can monitor chain-wide orders
-      ];
-      if (superAdminExcluded.includes(module)) return false;
-    }
-
-    const perms = rolePermissions[user.role] || [];
-    if (perms.includes("*")) return true;
-    return perms.includes(module);
-  }, [user]);
+  const hasPermission = useCallback((module: string) =>
+    !!user && roleCan(user.role, module) && (!user.offNetwork || module === "my-portal"), [user]);
 
   const updateUser = useCallback((updates: Partial<User>) => {
     setUser(prev => {

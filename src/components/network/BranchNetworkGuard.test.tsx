@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BranchNetworkGuard } from "./BranchNetworkGuard";
 import { api, getAccessToken, setTokens, clearTokens } from "@/services/api";
@@ -8,12 +8,22 @@ import { api, getAccessToken, setTokens, clearTokens } from "@/services/api";
 const getSocket = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/socket", () => ({ getSocket }));
 vi.mock("@/lib/offlineOrderSync", () => ({ flushQueue: vi.fn() }));
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u" }, logout: vi.fn() }) }));
+vi.mock("@/contexts/AuthContext", async (real) => {
+  const { useState, useCallback } = await import("react");
+  return {
+    ...(await real<typeof import("@/contexts/AuthContext")>()),
+    useAuth: () => {
+      const [user, setUser] = useState({ id: "u", role: "Cashier", offNetwork: false });
+      return { user, logout: vi.fn(), updateUser: useCallback((u: object) => setUser((p) => ({ ...p, ...u })), []) };
+    },
+  };
+});
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 const off = () => json(403, { success: false, error: "Connect to the restaurant Wi-Fi to use Ovenisto.", code: "OFF_BRANCH_NETWORK" });
+const Where = () => <p data-testid="at">{useLocation().pathname}</p>;
 const show = (path = "/pos") =>
-  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[path]}><BranchNetworkGuard /></MemoryRouter></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[path]}><BranchNetworkGuard /><Where /></MemoryRouter></QueryClientProvider>);
 const covered = () => screen.queryByRole("alertdialog");
 
 describe("branch Wi-Fi guard", () => {
@@ -33,6 +43,17 @@ describe("branch Wi-Fi guard", () => {
     fireEvent.click(screen.getByText("Try again"));
     await waitFor(() => expect(covered()).toBeNull());
     expect(getSocket).toHaveBeenCalled();
+  });
+
+  it("stays covered while the server says the person is away, and leads to the schedule and leave", async () => {
+    answer = (url) => (url.includes("/auth/me") ? json(200, { success: true, data: { offNetwork: true } }) : off());
+    show();
+    await act(async () => { await api.getFresh("/orders").catch(() => {}); });
+    await screen.findByText("Try again");
+    expect(covered()).toBeTruthy();
+    fireEvent.click(screen.getByText("My schedule and leave"));
+    await waitFor(() => expect(covered()).toBeNull());
+    expect(screen.getByTestId("at").textContent).toBe("/my-portal");
   });
 
   it("does not sign out when an expired token is renewed off the Wi-Fi", async () => {

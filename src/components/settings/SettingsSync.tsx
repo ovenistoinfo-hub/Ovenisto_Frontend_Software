@@ -12,7 +12,7 @@ export function SettingsSync() {
   const onPublicPage = useLocation().pathname.startsWith('/self-order');
 
   useEffect(() => {
-    if (!user || onPublicPage) return;
+    if (!user || user.offNetwork || onPublicPage) return;
 
     // Super Admin is decided by role: an account can carry an outletId and still be one.
     const isBranchUser = Boolean(user.outletId) && user.role !== 'Super Admin';
@@ -35,7 +35,7 @@ export function SettingsSync() {
         paymentMethods: data.paymentMethods,
       });
     }).catch(() => {});
-  }, [user?.id, user?.outletId, user?.role, onPublicPage, updateSettings]);
+  }, [user?.id, user?.outletId, user?.role, user?.offNetwork, onPublicPage, updateSettings]);
 
   return null;
 }

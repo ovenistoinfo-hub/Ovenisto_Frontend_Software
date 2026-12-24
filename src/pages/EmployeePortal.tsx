@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Calendar, Clock, FileText, LogIn, LogOut, Plus, X, Timer, DollarSign, AlertTriangle, Wallet, Info
+  Calendar, Clock, FileText, LogIn, LogOut, Plus, X, Timer, DollarSign, AlertTriangle, Wallet, Info, WifiOff
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -135,6 +135,9 @@ function ElapsedTimer({ clockIn }: { clockIn: string }) {
 
 export default function EmployeePortal() {
   const { user } = useAuth();
+  // Away from the branch Wi-Fi the server answers only for the schedule and leave, so the rest is neither shown nor asked for.
+  const away = !!user?.offNetwork;
+  const [tab, setTab] = useState("schedule");
   const { settings } = useData();
   const currency = settings?.currency || "Rs.";
   const configuredMethods = settings?.paymentMethods && settings.paymentMethods.length > 0 ? settings.paymentMethods : ["Cash", "Credit Card", "Account", "JazzCash", "EasyPaisa"];
@@ -157,9 +160,9 @@ export default function EmployeePortal() {
   // Leave date filter
   const leaveYearStart = `${new Date().getFullYear()}-01-01`;
   const [leaveFrom, setLeaveFrom] = useState(leaveYearStart);
-  // Whole year, so leave booked for a later date still shows.
   const leaveYearEnd = `${new Date().getFullYear()}-12-31`;
-  const [leaveTo, setLeaveTo]     = useState(leaveYearEnd);
+  // Through next year, so leave booked in December for January still shows.
+  const [leaveTo, setLeaveTo]     = useState(`${new Date().getFullYear() + 1}-12-31`);
 
   // Leave form
   const [showLeaveForm, setShowLeaveForm] = useState(false);
@@ -191,7 +194,7 @@ export default function EmployeePortal() {
       }
       return cashSettlementService.getStaffActiveBalance(user!.id);
     },
-    enabled: !!user?.id,
+    enabled: !!user?.id && !away,
   });
 
   // Settlement History for staff member
@@ -201,11 +204,11 @@ export default function EmployeePortal() {
       api.clearCache(`/cash-settlements/history`);
       return cashSettlementService.getHistory({ staffId: user!.id, limit: 100 });
     },
-    enabled: !!user?.id,
+    enabled: !!user?.id && !away,
   });
 
   const refetchMyActiveCash = () => {
-    if (user?.id) {
+    if (user?.id && !away) {
       api.clearCache(`/cash-settlements/staff/${user.id}/active`);
       api.clearCache(`/cash-settlements/history`);
       refetchActiveCash();
@@ -222,17 +225,17 @@ export default function EmployeePortal() {
   const { data: myPenalties = [] } = useQuery({
     queryKey: ["my-penalties"],
     queryFn: () => penaltyService.getMine(),
-    enabled: !!user?.id,
+    enabled: !!user?.id && !away,
   });
 
   // Schedule: last/current/next week always fetched in parallel; buttons switch which is shown
   const weekSections = [
     { key: "prev" as const,    label: "Last Week",    weekStart: prevWeekStart,
-      dot: "bg-primary", tabActive: "bg-primary border-primary", tabText: "text-primary" },
+      dot: "bg-primary", tabActive: "bg-primary border-primary", tabText: "text-primary-foreground" },
     { key: "current" as const, label: "Current Week", weekStart: currentWeekStart,
-      dot: "bg-success",  tabActive: "bg-success border-success",   tabText: "text-success" },
+      dot: "bg-success",  tabActive: "bg-success border-success",   tabText: "text-success-foreground" },
     { key: "next" as const,    label: "Next Week",    weekStart: nextWeekStart,
-      dot: "bg-info",   tabActive: "bg-info border-info",      tabText: "text-info" },
+      dot: "bg-info",   tabActive: "bg-info border-info",      tabText: "text-info-foreground" },
   ];
   const weekStarts = weekSections.map(s => s.weekStart);
   const scheduleQueries = useQueries({
@@ -274,6 +277,7 @@ export default function EmployeePortal() {
   const { data: todayStatus, refetch: refetchStatus } = useQuery({
     queryKey: ["my-attendance-status"],
     queryFn: () => attendanceService.getMyStatus(),
+    enabled: !away,
     refetchInterval: 60000,
   });
 
@@ -281,6 +285,7 @@ export default function EmployeePortal() {
   const { data: historyData } = useQuery({
     queryKey: ["my-attendance-history", attFrom, attTo],
     queryFn: () => attendanceService.getMyHistory({ startDate: attFrom, endDate: attTo }),
+    enabled: !away,
   });
 
   const { data: leaveBalance } = useQuery({
@@ -291,7 +296,7 @@ export default function EmployeePortal() {
   const { data: shiftsData } = useQuery({
     queryKey: ["my-shifts"],
     queryFn: () => shiftService.getShifts({ limit: 50 }),
-    enabled: user?.role === "Cashier",
+    enabled: user?.role === "Cashier" && !away,
   });
 
   const clockInMut = useMutation({
@@ -485,13 +490,23 @@ export default function EmployeePortal() {
         subtitle={`Welcome, ${user?.name || "Staff"}`}
       />
 
-      <Tabs defaultValue="schedule">
+      {away && (
+        <div role="status" className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-sm motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-500">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><WifiOff className="h-4 w-4" /></span>
+          <div>
+            <p className="text-sm font-semibold">You are away from the restaurant Wi-Fi</p>
+            <p className="text-sm text-muted-foreground">You can see your schedule and ask for leave here. Everything else opens once you join the restaurant Wi-Fi.</p>
+          </div>
+        </div>
+      )}
+
+      <Tabs value={away && tab !== "leaves" ? "schedule" : tab} onValueChange={setTab}>
         <TabsList className="flex-wrap h-auto gap-1">
           <TabsTrigger value="schedule"    className="gap-1.5"><Calendar className="h-3.5 w-3.5" />Schedule</TabsTrigger>
-          <TabsTrigger value="attendance"  className="gap-1.5"><Clock    className="h-3.5 w-3.5" />Attendance</TabsTrigger>
+          {!away && <TabsTrigger value="attendance"  className="gap-1.5"><Clock    className="h-3.5 w-3.5" />Attendance</TabsTrigger>}
           <TabsTrigger value="leaves"      className="gap-1.5"><FileText className="h-3.5 w-3.5" />Leaves</TabsTrigger>
-          <TabsTrigger value="cash-settlements" className="gap-1.5"><Wallet className="h-3.5 w-3.5" />My Cash & Settlements</TabsTrigger>
-          {user?.role === "Cashier" && (
+          {!away && <TabsTrigger value="cash-settlements" className="gap-1.5"><Wallet className="h-3.5 w-3.5" />My Cash & Settlements</TabsTrigger>}
+          {user?.role === "Cashier" && !away && (
             <TabsTrigger value="cash-shifts" className="gap-1.5"><Timer className="h-3.5 w-3.5" />Cash Shifts</TabsTrigger>
           )}
         </TabsList>
@@ -511,12 +526,12 @@ export default function EmployeePortal() {
                   )}
                 >
                   <div className="flex items-center gap-2">
-                    <span className={cn("h-2 w-2 rounded-full shrink-0", section.dot)} />
+                    <span className={cn("h-2 w-2 rounded-full shrink-0", active ? cn("bg-current", section.tabText) : section.dot)} />
                     <span className={cn("text-sm font-semibold", active ? section.tabText : "text-foreground")}>
                       {section.label}
                     </span>
                   </div>
-                  <p className={cn("text-[11px] mt-0.5 pl-3.5", active ? cn(section.tabText, "opacity-80") : "text-muted-foreground")}>
+                  <p className={cn("text-[11px] mt-0.5 pl-3.5", active ? section.tabText : "text-muted-foreground")}>
                     {formatWeekRange(section.weekStart)}
                   </p>
                 </button>
