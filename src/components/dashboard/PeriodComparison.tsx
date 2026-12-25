@@ -85,7 +85,7 @@ export function PeriodComparison({ outletId, currency }: { outletId: string; cur
   const now = data?.now;
   const before = data?.before;
   const cards = now && before ? [
-    { label: "Sales", now: now.revenue, before: before.revenue, better: "higher" as Better },
+    { label: "Sales without GST", now: now.revenue, before: before.revenue, better: "higher" as Better },
     { label: "Net profit", now: now.netProfit, before: before.netProfit, better: "higher" as Better },
     { label: "Expenses", now: now.expenses, before: before.expenses, better: "lower" as Better },
     { label: "Food loss", now: now.foodLoss, before: before.foodLoss, better: "lower" as Better },
@@ -95,6 +95,8 @@ export function PeriodComparison({ outletId, currency }: { outletId: string; cur
     { label: "Average order", now: now.orders ? now.revenue / now.orders : 0, before: before.orders ? before.revenue / before.orders : 0, better: "higher" as Better, show: money },
     { label: "Food cost", now: now.cogs, before: before.cogs, better: null as Better, show: money },
     { label: "Gross profit", now: now.grossProfit, before: before.grossProfit, better: "higher" as Better, show: money },
+    { label: "Salaries paid", now: now.salaries, before: before.salaries, better: "lower" as Better, show: money },
+    { label: "Missing stock and short cash", now: now.stockMissing + now.cashShort, before: before.stockMissing + before.cashShort, better: "lower" as Better, show: money },
   ] : [];
 
   return (

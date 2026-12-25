@@ -1364,3 +1364,7 @@ Staff app: Settings → Website → "Website content" (Admin edits; Super Admin 
 - **Any password change ends every older session** (`passwordChangedAt` against the token's `iat`, checked in `authenticate`, `optionalAuth`, `socketAuth` and refresh). Profile's change returns new tokens for this device.
 - At least 8 characters: backend `auth.password.ts`, staff mirror `lib/password.ts`.
 - **Email goes through `utils/mail.ts`:** Resend's HTTPS API with `RESEND_API_KEY` + `MAIL_FROM`. Railway blocks SMTP below the Pro plan. Without them a hosted server answers 503. The website's reset uses it too.
+
+## Net profit and break-even (2026-12-25)
+Sales − GST − food cost − food loss − missing stock − cash short − expenses − salaries (Payroll, on the day paid). Rules: backend `reports/profit.rules.ts`. Break-even = the last 30 days, `?breakEven=1`.
+`Expense.date` and `Purchase.date` are dates without a time: never filter them with the PKT-shifted `parseDateRange`. Cash short comes from Cash Hub settlements only, not the register closing.

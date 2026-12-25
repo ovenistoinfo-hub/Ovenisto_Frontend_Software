@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
 import { AlertsBell } from "@/components/alerts/AlertsBell";
+import { BreakEvenCard } from "@/components/dashboard/BreakEvenCard";
 import { PeriodComparison } from "@/components/dashboard/PeriodComparison";
 import { useData } from "@/contexts/DataContext";
 import { useTheme } from "@/hooks/use-theme";
@@ -555,7 +556,7 @@ const Dashboard = () => {
 
   const { data: npData, isLoading: npLoading } = useQuery({
     queryKey: ["net-profit", outletId, npFromStr, npToStr],
-    queryFn: () => reportService.getNetProfit({ outletId, from: npFromStr, to: npToStr }),
+    queryFn: () => reportService.getNetProfit({ outletId, from: npFromStr, to: npToStr, breakEven: true }),
     enabled: salesByChannelVisible && activeSection === "net-profit",
   });
 
@@ -897,18 +898,23 @@ const Dashboard = () => {
     if (reason) params.set("reason", reason);
     navigate(`/stock/adjustments?${params.toString()}`);
   };
-  // Same 6-line P&L as the text waterfall above, charted. COGS/Food Loss/Expenses are always
+  // A count or a hand-over can also come out over: that adds to the profit.
+  const takeOff = (n: number) => `${n < 0 ? "+" : "−"} ${money(n)}`;
+  const salaryExpense = np?.expenseByCategory.find((e) => e.name === "Salary")?.value ?? 0;
+  // The same P&L as the lines below, charted. COGS/Food Loss/Expenses/Salaries are always
   // >= 0 (magnitudes, never negative) and plotted as plain bars like every other chart on this
   // dashboard -- an earlier signed-bar version (dipping below zero) fought Recharts' negative-bar
   // label placement and looked squashed. Only Gross Profit/Net Profit can legitimately go
   // negative (a loss period); colored by sign, same treatment as "Profit by Channel" above. No
   // drill-down on the bars themselves; the waterfall rows already cover it.
   const npChartData = np ? [
-    { name: "Revenue", value: np.revenue, isCost: false },
+    { name: "Net Sales", value: np.revenue, isCost: false },
     { name: "COGS", value: np.cogs, isCost: true },
     { name: "Gross Profit", value: np.grossProfit, isCost: false },
     { name: "Food Loss", value: np.foodLoss, isCost: true },
+    { name: "Shortages", value: Math.max(0, np.stockMissing + np.cashShort), isCost: true },
     { name: "Expenses", value: np.expenses, isCost: true },
+    { name: "Salaries", value: np.salaries, isCost: true },
     { name: "Net Profit", value: np.netProfit, isCost: false },
   ] : [];
 
@@ -3133,8 +3139,9 @@ const Dashboard = () => {
                   {/* Headline tiles */}
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     <div className="rounded-lg bg-background/70 border border-border/50 p-3.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Revenue</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Net Sales</p>
                       <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{money(np.revenue)}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">without GST</p>
                     </div>
                     <div className="rounded-lg bg-background/70 border border-border/50 p-3.5">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Gross Profit</p>
@@ -3160,6 +3167,19 @@ const Dashboard = () => {
                     </div>
                   </div>
 
+                  {np.breakEven && <BreakEvenCard data={np.breakEven} money={money} />}
+
+                  {np.noRecipe.length > 0 && (
+                    <p className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-2.5 text-xs text-foreground">
+                      No recipe for {np.noRecipe.slice(0, 4).join(", ")}{np.noRecipe.length > 4 ? ` and ${np.noRecipe.length - 4} more` : ""}, so their food cost counts as 0 and the profit looks too high. Add the recipe on the item's page.
+                    </p>
+                  )}
+                  {np.salaries > 0 && salaryExpense > 0 && (
+                    <p className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-2.5 text-xs text-foreground">
+                      {money(np.salaries)} was paid on the Payroll page and {money(salaryExpense)} is under Expenses, Salary. If that is the same pay, delete it from Expenses, or it is taken off twice.
+                    </p>
+                  )}
+
                   {/* P&L waterfall — Revenue/Food Loss/Expenses rows drill into Sales/Waste/
                       Expenses pages, pre-filtered to this section's exact date window. */}
                   <div className="rounded-xl border border-border/50 bg-card/40 divide-y divide-border/40 text-sm">
@@ -3169,10 +3189,18 @@ const Dashboard = () => {
                       title="View Details on Sales & Orders"
                     >
                       <span className="text-foreground inline-flex items-center gap-1">
-                        Revenue
+                        Sales <span className="text-[11px] text-muted-foreground">(GST included)</span>
                         <ChevronRight className="h-3 w-3 text-muted-foreground transition-transform group-hover/row:translate-x-0.5" />
                       </span>
-                      <span className="font-medium tabular-nums">{money(np.revenue)}</span>
+                      <span className="font-medium tabular-nums">{money(np.grossSales)}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+                      <span className="text-muted-foreground">− GST <span className="text-[11px]">(goes to the government)</span></span>
+                      <span className="tabular-nums text-muted-foreground whitespace-nowrap">{takeOff(np.tax)}</span>
+                    </div>
+                    <div className="flex items-center justify-between px-4 py-2.5 bg-muted/30">
+                      <span className="font-semibold text-foreground">= Net Sales</span>
+                      <span className="font-semibold tabular-nums">{money(np.revenue)}</span>
                     </div>
                     <div className="flex items-center justify-between px-4 py-2.5">
                       <span className="text-muted-foreground">− COGS <span className="text-[11px]">(ingredient cost of food sold)</span></span>
@@ -3189,11 +3217,19 @@ const Dashboard = () => {
                       onClick={() => goToWaste()}
                       title="View Details on Stock Adjustments — Waste"
                     >
-                      <span className="text-muted-foreground inline-flex items-center gap-1">
+                      <span className="text-muted-foreground">
                         − Food Loss <span className="text-[11px]">(expired / damaged / wasted stock)</span>
-                        <ChevronRight className="h-3 w-3 text-muted-foreground transition-transform group-hover/row:translate-x-0.5" />
+                        <ChevronRight className="ml-1 inline h-3 w-3 text-muted-foreground transition-transform group-hover/row:translate-x-0.5" />
                       </span>
-                      <span className="tabular-nums text-muted-foreground">− {money(np.foodLoss)}</span>
+                      <span className="tabular-nums text-muted-foreground whitespace-nowrap">− {money(np.foodLoss)}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+                      <span className="text-muted-foreground">− Missing Stock <span className="text-[11px]">(found in stock counts)</span></span>
+                      <span className="tabular-nums text-muted-foreground whitespace-nowrap">{takeOff(np.stockMissing)}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+                      <span className="text-muted-foreground">− Cash Short <span className="text-[11px]">(not handed over in Cash Hub)</span></span>
+                      <span className="tabular-nums text-muted-foreground whitespace-nowrap">{takeOff(np.cashShort)}</span>
                     </div>
                     <div
                       className="flex items-center justify-between px-4 py-2.5 cursor-pointer hover:bg-muted/30 transition-colors group/row"
@@ -3201,10 +3237,14 @@ const Dashboard = () => {
                       title="View Details on Expenses"
                     >
                       <span className="text-muted-foreground inline-flex items-center gap-1">
-                        − Expenses <span className="text-[11px]">(rent / salary / utilities)</span>
+                        − Expenses <span className="text-[11px]">(rent / bills / other)</span>
                         <ChevronRight className="h-3 w-3 text-muted-foreground transition-transform group-hover/row:translate-x-0.5" />
                       </span>
                       <span className="tabular-nums text-muted-foreground">− {money(np.expenses)}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+                      <span className="text-muted-foreground">− Salaries <span className="text-[11px]">(paid on the Payroll page)</span></span>
+                      <span className="tabular-nums text-muted-foreground whitespace-nowrap">{takeOff(np.salaries)}</span>
                     </div>
                     <div className={cn(
                       "flex items-center justify-between px-4 py-3",
@@ -3217,7 +3257,7 @@ const Dashboard = () => {
                     </div>
                   </div>
 
-                  {/* Net Profit Breakdown chart — same 6-line P&L as the waterfall above,
+                  {/* Net Profit Breakdown chart — the same P&L as the waterfall above,
                       charted. COGS/Food Loss/Expenses are plotted as their magnitude (never
                       negative), same as every other bar chart on this dashboard — a plain,
                       always-clear-of-the-axis "top" label, no custom positioning needed. */}
@@ -3229,9 +3269,9 @@ const Dashboard = () => {
                         <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-destructive/50" />Cost</span>
                       </div>
                     </div>
-                    <div className="h-64">
+                    <div className="overflow-x-auto"><div className="h-64 min-w-[640px]">
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={npChartData} barCategoryGap="24%" margin={{ top: 20 }}>
+                        <BarChart data={npChartData} barCategoryGap="24%" margin={{ top: 36 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                           <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={{ stroke: "hsl(var(--border))" }} tickLine={false} interval={0} />
                           <YAxis tick={{ fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${currency}${(v / 1000).toFixed(0)}k`} />
@@ -3256,7 +3296,7 @@ const Dashboard = () => {
                           </Bar>
                         </BarChart>
                       </ResponsiveContainer>
-                    </div>
+                    </div></div>
                   </div>
 
                   {/* Breakdowns — each row drills into its category/reason specifically. */}
