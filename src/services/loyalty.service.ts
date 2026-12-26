@@ -6,6 +6,21 @@ export interface LoyaltyTier {
   dealId?: string | null;
 }
 
+/** A dish given free for points. */
+export interface LoyaltyReward {
+  id?: string;
+  menuItemId: string;
+  variantId: string | null;
+  points: number;
+}
+
+/** A reward as the till shows it: only dishes that can be sold now. */
+export interface RewardView extends LoyaltyReward {
+  id: string;
+  name: string;
+  image: string | null;
+}
+
 export interface LoyaltyConfig {
   enabled: boolean;
   pointsPerAmount: number;
@@ -14,6 +29,7 @@ export interface LoyaltyConfig {
   minRedeemPoints: number;
   maxRedeemPercent: number;
   tiers: LoyaltyTier[];
+  rewards: LoyaltyReward[];
 }
 
 export interface CustomerLoyalty {
@@ -26,6 +42,7 @@ export interface CustomerLoyalty {
   redeemRupeesPer100: number;
   minRedeemPoints: number;
   maxRedeemPercent: number;
+  rewards: RewardView[];
 }
 
 export const DEFAULT_TIER_NAMES = ['Bronze', 'Silver', 'Gold', 'Platinum'];

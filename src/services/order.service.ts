@@ -146,6 +146,8 @@ export interface CreateOrderInput {
   customerId?: string;
   /** Loyalty points to spend on this order (whole hundreds); the server checks and prices them. */
   redeemPoints?: number;
+  /** A free item for points (one of the branch's rewards). The server adds the Rs. 0 line itself. */
+  rewardId?: string;
   type: string;
   subtotal: number;
   discount: number;
