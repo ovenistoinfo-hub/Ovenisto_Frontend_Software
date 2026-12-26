@@ -45,6 +45,7 @@ const breadcrumbConfig: Record<string, { label: string; parent?: { label: string
   "/stock/stock-take": { label: "Stock Take", parent: { label: "Stock", url: "/stock" } },
   "/sales": { label: "Sales" },
   "/customers": { label: "Customers" },
+  "/business-overview": { label: "Business overview" },
   "/crm": { label: "CRM" },
   "/feedback": { label: "Feedback" },
   "/rider-portal": { label: "Rider portal" },

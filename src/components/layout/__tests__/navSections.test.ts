@@ -8,6 +8,7 @@ import { homeRoute } from "@/lib/homeRoute";
 const EXPECTED = [
   "/|dashboard",
   "/attendance|attendance",
+  "/business-overview|reports",
   "/cancellation-requests|cancellation-requests",
   "/cash-hub|cash-hub",
   "/crm|crm",
@@ -83,7 +84,7 @@ describe("side menu", () => {
     const pages = (role: string) => visibleNavSections(role, (m) => rolePermissions[role].includes(m)).flatMap((s) => s.items.map((i) => i.title));
     expect(pages("Cashier")).toEqual(["My shift", "POS", "Reservations", "Sales", "Customers"]);
     expect(pages("Delivery Manager")).toEqual(["My shift", "Live orders", "Delivery orders", "Cash & shift closing", "Sales"]);
-    expect(pages("Accountant")).toEqual(["Dashboard", "My shift", "Sales", "Expenses", "Purchases", "Suppliers", "Transfers"]);
+    expect(pages("Accountant")).toEqual(["Dashboard", "Business overview", "My shift", "Sales", "Expenses", "Purchases", "Suppliers", "Transfers"]);
     expect(pages("Floor Manager")).not.toContain("Dashboard");
     expect(pages("Store Manager")).not.toContain("Staff records");
     expect(pages("Manager")).toEqual(expect.arrayContaining(["Dashboard", "Delivery orders", "Deals & combos", "Staff records"]));

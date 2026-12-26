@@ -47,6 +47,7 @@ const StockAdjustments = lazy(() => import("./pages/stock/StockAdjustments"));
 const Sales = lazy(() => import("./pages/Sales"));
 const Customers = lazy(() => import("./pages/Customers"));
 const CRM = lazy(() => import("./pages/CRM"));
+const BusinessOverview = lazy(() => import("./pages/BusinessOverview"));
 const Feedback = lazy(() => import("./pages/Feedback"));
 const CustomerDetail = lazy(() => import("./pages/CustomerDetail"));
 const Purchases = lazy(() => import("./pages/Purchases"));
@@ -152,6 +153,7 @@ function AppRoutes() {
       <Route path="/sales" element={<ProtectedRoute module="sales"><AppLayout><Sales /></AppLayout></ProtectedRoute>} />
       <Route path="/customers" element={<ProtectedRoute module="customers"><AppLayout><Customers /></AppLayout></ProtectedRoute>} />
       <Route path="/crm" element={<ProtectedRoute module="crm"><AppLayout><CRM /></AppLayout></ProtectedRoute>} />
+      <Route path="/business-overview" element={<ProtectedRoute module="reports"><AppLayout><BusinessOverview /></AppLayout></ProtectedRoute>} />
       <Route path="/feedback" element={<ProtectedRoute module="crm"><AppLayout><Feedback /></AppLayout></ProtectedRoute>} />
       <Route path="/customers/:id" element={<ProtectedRoute module="customers"><AppLayout><CustomerDetail /></AppLayout></ProtectedRoute>} />
       <Route path="/delivery" element={<ProtectedRoute module="delivery"><AppLayout><Delivery /></AppLayout></ProtectedRoute>} />

@@ -470,6 +470,26 @@ export interface TopItemsReport {
   totalItems: number;
 }
 
+export interface OverviewRow { key: string; name: string; qty: number; sale: number; sharePct: number; /** null: unknown, no recipe. */ profitPct: number | null }
+/** `workhorse`: sells a lot, earns little. `puzzle`: the other way round. */
+export type MenuGroup = "star" | "workhorse" | "puzzle" | "weak";
+type OverviewFigures = Pick<NetProfitReport, "orders" | "revenue" | "cogs" | "grossProfit" | "foodLoss" | "stockMissing" | "cashShort" | "expenses" | "salaries" | "netProfit" | "grossMarginPct" | "netMarginPct">;
+
+/** Business overview: all sales figures without GST. */
+export interface OverviewReport {
+  now: OverviewFigures;
+  before: OverviewFigures;
+  /** From the first to the last hour with a sale; the day starts at 6 AM. */
+  hours: { hour: number; orders: number; sale: number }[];
+  channels: OverviewRow[];
+  categories: OverviewRow[];
+  items: OverviewRow[];
+  menu: { name: string; qty: number; plateProfit: number; group: MenuGroup }[];
+  noRecipe: string[];
+  stock: { value: number; low: number; out: number };
+  waste: { name: string; value: number }[];
+}
+
 export interface BreakEven {
   from: string;
   to: string;
@@ -868,6 +888,11 @@ export const reportService = {
     if (params.fromTime) q.set('fromTime', params.fromTime);
     if (params.toTime) q.set('toTime', params.toTime);
     const res = await api.get<{ success: boolean; data: TopItemsReport }>(`/reports/top-items?${q.toString()}`);
+    return res.data;
+  },
+  async getOverview(now: { from: string; to: string }, before: { from: string; to: string }): Promise<OverviewReport> {
+    const q = new URLSearchParams({ from: now.from, to: now.to, beforeFrom: before.from, beforeTo: before.to });
+    const res = await api.get<{ success: boolean; data: OverviewReport }>(`/reports/overview?${q.toString()}`);
     return res.data;
   },
   async getNetProfit(params: { outletId?: string; from: string; to: string; breakEven?: boolean }): Promise<NetProfitReport> {
