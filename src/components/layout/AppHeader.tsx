@@ -46,6 +46,7 @@ const breadcrumbConfig: Record<string, { label: string; parent?: { label: string
   "/sales": { label: "Sales" },
   "/customers": { label: "Customers" },
   "/crm": { label: "CRM" },
+  "/feedback": { label: "Feedback" },
   "/rider-portal": { label: "Rider portal" },
   "/delivery": { label: "Delivery orders" },
   "/reservations": { label: "Reservations" },

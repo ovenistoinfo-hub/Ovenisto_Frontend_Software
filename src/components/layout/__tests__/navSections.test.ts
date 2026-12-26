@@ -19,6 +19,7 @@ const EXPECTED = [
   "/employees|employees",
   "/event-inquiries|reservations",
   "/expenses|expenses",
+  "/feedback|crm",
   "/items/food-menu|items",
   "/items/food-menu/add|items",
   "/items/ingredient-categories|items",
