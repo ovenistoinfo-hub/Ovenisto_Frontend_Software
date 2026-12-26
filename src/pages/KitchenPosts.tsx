@@ -39,7 +39,7 @@ async function uploadPhoto(file: File): Promise<string> {
   return data.data.url;
 }
 
-/** "Inside our kitchen" posts the website shows: text, photos and a YouTube / Instagram link. */
+/** Blog posts the website shows: text, photos and a YouTube / Instagram link. */
 export default function KitchenPosts() {
   // Super Admin has no branch settings, so their way back is the content editor.
   const backTo = useAuth().user?.role === "Super Admin" ? "/settings/website/content" : "/settings/website";
@@ -57,7 +57,7 @@ export default function KitchenPosts() {
       api.clearCache("/site-content");
       setPosts(await kitchenPostService.list());
     } catch (err) {
-      toast.error(errMsg(err, "Couldn't load kitchen posts"));
+      toast.error(errMsg(err, "Couldn't load the blog posts"));
     } finally {
       setLoading(false);
     }
@@ -212,8 +212,8 @@ export default function KitchenPosts() {
         <Card className="shadow-sm">
           <CardContent className="flex flex-col items-center gap-2 py-14 text-center">
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary"><Camera className="h-6 w-6" /></span>
-            <p className="font-semibold">No kitchen posts yet</p>
-            <p className="text-sm text-muted-foreground">Add the first one; it shows on the website's “Inside our kitchen” page.</p>
+            <p className="font-semibold">No blog posts yet</p>
+            <p className="text-sm text-muted-foreground">Add the first one; it shows on the website’s Blog page.</p>
           </CardContent>
         </Card>
       ) : (

@@ -86,7 +86,7 @@ const SettingsPage = () => {
         <PageHeader
           icon={<SettingsIcon className="h-5 w-5" />}
           title="Settings"
-          subtitle={pathSlug === "website/posts" ? "Website, then Kitchen posts." : INTRO[tab]}
+          subtitle={pathSlug === "website/posts" ? "Website, then Blog posts." : INTRO[tab]}
           actions={
           <TabsList className="h-auto flex-wrap justify-start">
             {user?.role !== "Super Admin" && <TabsTrigger value="general">General</TabsTrigger>}
