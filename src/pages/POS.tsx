@@ -4371,7 +4371,7 @@ const POS = () => {
                 <SelectContent>
                   <SelectItem value="walk-in">Walk-in</SelectItem>
                   <SelectItem value="regular">Regular</SelectItem>
-                  <SelectItem value="corporate">Corporate</SelectItem>
+                  {["Super Admin", "Admin", "Manager"].includes(user?.role ?? "") && <SelectItem value="corporate">Corporate</SelectItem>}
                   <SelectItem value="vip">VIP</SelectItem>
                 </SelectContent>
               </Select>
