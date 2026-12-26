@@ -1653,6 +1653,7 @@ const Dashboard = () => {
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground whitespace-nowrap">
                   Sales by Outlet
                 </h2>
+                <span className="whitespace-nowrap text-[11px] text-muted-foreground">without GST</span>
               </div>
 
               <div className="flex items-center gap-2 shrink-0" />
@@ -1857,6 +1858,7 @@ const Dashboard = () => {
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground whitespace-nowrap">
                   Sales By Channel
                 </h2>
+                <span className="whitespace-nowrap text-[11px] text-muted-foreground">without GST</span>
               </div>
 
               <div className="flex items-center gap-2 shrink-0" />
@@ -2219,6 +2221,7 @@ const Dashboard = () => {
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground whitespace-nowrap">
                   Sales by Category
                 </h2>
+                <span className="whitespace-nowrap text-[11px] text-muted-foreground">without GST</span>
               </div>
 
               <div className="flex items-center gap-2 shrink-0" />
@@ -2538,9 +2541,10 @@ const Dashboard = () => {
                 <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0 shadow-sm">
                   <CreditCard className="h-4 w-4" />
                 </div>
-                <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground whitespace-nowrap">
+                <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
                   Sales by Payment Method
                 </h2>
+                <span className="whitespace-nowrap text-[11px] text-muted-foreground">GST included</span>
               </div>
 
               <div className="flex items-center gap-2 shrink-0" />
@@ -2856,6 +2860,7 @@ const Dashboard = () => {
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground whitespace-nowrap">
                   Top &amp; Bottom Items
                 </h2>
+                <span className="whitespace-nowrap text-[11px] text-muted-foreground">without GST</span>
               </div>
 
               <div className="flex items-center gap-2 shrink-0" />
@@ -4604,6 +4609,7 @@ const Dashboard = () => {
                   <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
                     Deals Performance
                   </h2>
+                  <span className="whitespace-nowrap text-[11px] text-muted-foreground">without GST</span>
                   
                 </div>
               </div>
@@ -4784,6 +4790,7 @@ const Dashboard = () => {
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground whitespace-nowrap">
                   Sales by Staff
                 </h2>
+                <span className="whitespace-nowrap text-[11px] text-muted-foreground">without GST</span>
               </div>
 
               <div className="flex items-center gap-2 shrink-0" />
@@ -5525,6 +5532,7 @@ const Dashboard = () => {
                   <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
                     Order Timing & Patterns
                   </h2>
+                  <span className="whitespace-nowrap text-[11px] text-muted-foreground">GST included</span>
                   
                 </div>
               </div>
