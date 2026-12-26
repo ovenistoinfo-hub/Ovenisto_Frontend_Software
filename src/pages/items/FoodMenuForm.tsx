@@ -600,6 +600,10 @@ const FoodMenuForm = () => {
     }));
   };
 
+  // An add-on has no place for its unit, so it is saved in the one the ingredient is stocked in.
+  const addOnQty = (r: ModifierRow, key: string) =>
+    Number(convertToBaseUnit(r.quantities[key] || 1, r.usageUnitId, r.unitId, conversionMap).toFixed(4));
+
   const updateModifierPrice = (idx: number, key: string, price: number) => {
     setModifierRows(p => p.map((r, i) =>
       i !== idx ? r : { ...r, sellingPrices: { ...r.sellingPrices, [key]: price } }
@@ -678,7 +682,7 @@ const FoodMenuForm = () => {
               return {
                 id: r.modifierId,
                 variantIds: [],
-                qty: r.quantities["base"] || 1,
+                qty: addOnQty(r, "base"),
                 sellingPrice: r.sellingPrices["base"] || 0,
                 variantConfig: [],
               };
@@ -686,7 +690,7 @@ const FoodMenuForm = () => {
               // variant pricing: build variantConfig with real saved IDs (will be patched post-save for new items)
               const variantConfig = variants.map((v, idx) => ({
                 variantId: savedVariantIds[idx] || `new-${idx}`,
-                qty: r.quantities[idx.toString()] || 1,
+                qty: addOnQty(r, idx.toString()),
                 sellingPrice: r.sellingPrices[idx.toString()] || 0,
               }));
               return {
@@ -722,7 +726,7 @@ const FoodMenuForm = () => {
               const realId = nameToRealId[v.name] || savedVariantIds[idx] || '';
               return {
                 variantId: realId,
-                qty: r.quantities[idx.toString()] || 1,
+                qty: addOnQty(r, idx.toString()),
                 sellingPrice: r.sellingPrices[idx.toString()] || 0,
               };
             }).filter(vc => vc.variantId);

@@ -1368,3 +1368,10 @@ Staff app: Settings → Website → "Website content" (Admin edits; Super Admin 
 ## Net profit and break-even (2026-12-25)
 Sales − GST − food cost − food loss − missing stock − cash short − expenses − salaries (Payroll, on the day paid). Rules: backend `reports/profit.rules.ts`. Break-even = the last 30 days, `?breakEven=1`.
 `Expense.date` and `Purchase.date` are dates without a time: never filter them with the PKT-shifted `parseDateRange`. Cash short comes from Cash Hub settlements only, not the register closing.
+
+## Recipe and add-on units (2026-12-26)
+- `FoodRecipe.qtyPerUnit` is stored in the **ingredient's own unit** (the one it is priced and stocked in). `PUT /menu/items/:id/recipe` converts from `usageUnitId`, and only `GET /menu/items/:id`
+  and `/recipe` turn it back for the form. Stock, POS, website and reports read the stored figure: never convert it again. Rules: backend `menu/recipe.units.ts`. A unit that doesn't convert is refused (400).
+- `MenuItemModifier.qty` / `variantConfig[].qty` is what one portion of an add-on takes, also in the ingredient's unit; the form converts before saving. An order's `modifierIds[].qty` counts portions.
+  Left at the default 1, one portion takes a whole KG.
+- Self-order (QR) orders don't store `modifierIds`, so their add-ons take no stock yet.
