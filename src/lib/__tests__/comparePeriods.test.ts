@@ -11,6 +11,10 @@ describe("comparisonRanges", () => {
     expect(comparisonRanges("month-so-far", new Date(2027, 2, 31)).previous).toEqual({ from: "2027-02-01", to: "2027-02-28" });
     expect(comparisonRanges("month-so-far", new Date(2027, 0, 5)).previous).toEqual({ from: "2026-12-01", to: "2026-12-05" });
   });
+  it("sets a day against the same weekday, and 7 days against the 7 before", () => {
+    expect(comparisonRanges("today", new Date(2027, 0, 3))).toEqual({ current: { from: "2027-01-03", to: "2027-01-03" }, previous: { from: "2026-12-27", to: "2026-12-27" } });
+    expect(comparisonRanges("last-7-days", new Date(2027, 0, 3))).toEqual({ current: { from: "2026-12-28", to: "2027-01-03" }, previous: { from: "2026-12-21", to: "2026-12-27" } });
+  });
   it("compares whole months, also from the 31st", () => {
     expect(comparisonRanges("last-full-month", new Date(2027, 2, 31))).toEqual({
       current: { from: "2027-02-01", to: "2027-02-28" }, previous: { from: "2027-01-01", to: "2027-01-31" },

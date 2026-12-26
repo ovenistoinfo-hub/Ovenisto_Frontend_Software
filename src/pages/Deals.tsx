@@ -252,6 +252,7 @@ const Deals = () => {
     try {
       const updated = await dealService.toggleDeal(deal.id);
       queryClient.invalidateQueries({ queryKey: ["deals"] });
+      queryClient.invalidateQueries({ queryKey: ["deal"] });
       toast.success(
         `Deal "${deal.name}" is now ${updated.isActive ? "Active" : "Inactive"}`
       );
@@ -266,6 +267,7 @@ const Deals = () => {
     try {
       const message = await dealService.deleteDeal(id);
       queryClient.invalidateQueries({ queryKey: ["deals"] });
+      queryClient.invalidateQueries({ queryKey: ["deal"] });
       toast.success(message || `Deal "${name}" deleted`);
     } catch (err: any) {
       toast.error(err.message || "Failed to delete deal");

@@ -1,7 +1,5 @@
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import { DealChip } from "@/components/deals/DealChip";
 import { Store, Building2 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { OutletRecord } from "@/services/outlet.service";
 
 interface DealOutletPickerProps {
@@ -33,46 +31,17 @@ export function DealOutletPicker({ outlets, isSuperAdmin, ownOutletId, value, on
     );
   }
 
-  const isAllBranches = value.length === 0;
-
   return (
-    <div className="space-y-3">
-      <button
-        type="button"
-        onClick={() => onChange([])}
-        className={cn(
-          "flex w-full items-center gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors",
-          isAllBranches ? "border-primary bg-primary/[0.06] text-foreground" : "border-border/70 text-muted-foreground hover:bg-muted/25"
-        )}
-      >
-        <Building2 className="h-4 w-4" />
-        <span className="font-medium">All branches</span>
-        <span className="text-xs">(chain-wide)</span>
-      </button>
-
-      {outlets.length > 0 && (
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-          {outlets.map((outlet) => {
-            const checked = value.includes(outlet.id);
-            return (
-              <Label
-                key={outlet.id}
-                className="flex cursor-pointer items-center gap-2 rounded-md border border-border/70 px-3 py-2 text-sm font-normal"
-              >
-                <Checkbox
-                  checked={checked}
-                  onCheckedChange={(next) => {
-                    if (next) onChange([...value, outlet.id]);
-                    else onChange(value.filter((id) => id !== outlet.id));
-                  }}
-                />
-                <Store className="h-3.5 w-3.5 text-muted-foreground" />
-                {outlet.name}
-              </Label>
-            );
-          })}
-        </div>
-      )}
+    <div className="flex flex-wrap gap-2">
+      <DealChip icon={Building2} on={value.length === 0} onClick={() => onChange([])}>All branches</DealChip>
+      {outlets.map((outlet) => {
+        const on = value.includes(outlet.id);
+        return (
+          <DealChip key={outlet.id} icon={Store} on={on} onClick={() => onChange(on ? value.filter((id) => id !== outlet.id) : [...value, outlet.id])}>
+            {outlet.name}
+          </DealChip>
+        );
+      })}
     </div>
   );
 }

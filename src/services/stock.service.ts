@@ -18,28 +18,23 @@ export interface StockAdjustmentRecord {
   date: string;
 }
 
-export interface StockTakeItemRecord {
-  id: string;
-  stockTakeId: string;
-  ingredientId: string;
-  ingredient: { id: string; name: string; unit: { name: string } | null };
-  systemQty: number | null;
-  countedQty: number | null;
-  variance: number | null;
-  varianceValue: number | null;
-}
-
-export interface StockTakeRecord {
+/** A finished physical count of one warehouse. Variance below 0 = missing. */
+export interface StockCountRecord {
   id: string;
   reference: string | null;
-  date: string;
-  status: string;
   countedBy: string | null;
-  totalVarianceValue: number;
   notes: string | null;
-  completedAt: string | null;
-  createdAt: string;
-  items: StockTakeItemRecord[];
+  warehouse: { id: string; name: string; type: string } | null;
+  completedAt: string;
+  totalVarianceValue: number;
+  items: {
+    id: string;
+    ingredient: { id: string; name: string; unit: { name: string; symbol?: string | null } | null };
+    systemQty: number;
+    countedQty: number;
+    variance: number;
+    varianceValue: number;
+  }[];
 }
 
 export interface ProductionRecord {
@@ -140,23 +135,13 @@ export const stockService = {
   },
 
   // ── Stock Takes ──
-  async getStockTakes(): Promise<StockTakeRecord[]> {
-    const res = await api.get<{ success: boolean; data: StockTakeRecord[] }>('/stock/takes');
+  async getStockCounts(): Promise<StockCountRecord[]> {
+    const res = await api.get<{ success: boolean; data: StockCountRecord[] }>('/stock/takes');
     return res.data;
   },
 
-  async getStockTake(id: string): Promise<StockTakeRecord> {
-    const res = await api.get<{ success: boolean; data: StockTakeRecord }>(`/stock/takes/${id}`);
-    return res.data;
-  },
-
-  async startStockTake(notes?: string): Promise<StockTakeRecord> {
-    const res = await api.post<{ success: boolean; data: StockTakeRecord }>('/stock/takes', { notes });
-    return res.data;
-  },
-
-  async completeStockTake(id: string, items: { ingredientId: string; countedQty: number }[]): Promise<StockTakeRecord> {
-    const res = await api.post<{ success: boolean; data: StockTakeRecord }>(`/stock/takes/${id}/complete`, { items });
+  async saveStockCount(data: { warehouseId: string; notes?: string; items: { ingredientId: string; countedQty: number }[] }): Promise<StockCountRecord> {
+    const res = await api.post<{ success: boolean; data: StockCountRecord }>('/stock/takes', data);
     return res.data;
   },
 

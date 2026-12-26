@@ -10,6 +10,7 @@ import { orderService, type OrderRecord } from "@/services/order.service";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -33,14 +34,15 @@ const statusColor: Record<string, string> = {
 const CustomerDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { settings } = useData();
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
   const canUseCrm = hasPermission("crm");
+  const canSetCorporate = ["Super Admin", "Admin", "Manager"].includes(user?.role ?? "");
   const [followUpFor, setFollowUpFor] = useState<{ id: string; name: string } | null>(null);
   const queryClient = useQueryClient();
   const currency = settings.currency || "Rs.";
 
   const [showEdit, setShowEdit] = useState(false);
-  const [editForm, setEditForm] = useState({ name: "", phone: "", email: "", address: "" });
+  const [editForm, setEditForm] = useState({ name: "", phone: "", email: "", address: "", corporate: false });
   const [saving, setSaving] = useState(false);
 
   const { data: customer, isLoading, isError } = useQuery({
@@ -90,7 +92,7 @@ const CustomerDetail = () => {
 
   const openEdit = () => {
     if (!customer) return;
-    setEditForm({ name: customer.name, phone: customer.phone ?? "", email: customer.email ?? "", address: customer.address ?? "" });
+    setEditForm({ name: customer.name, phone: customer.phone ?? "", email: customer.email ?? "", address: customer.address ?? "", corporate: customer.customerType === "corporate" });
     setShowEdit(true);
   };
 
@@ -105,7 +107,9 @@ const CustomerDetail = () => {
     }
     setSaving(true);
     try {
-      await customerService.updateCustomer(id!, editForm);
+      const { corporate, ...details } = editForm;
+      const changed = corporate !== (customer?.customerType === "corporate");
+      await customerService.updateCustomer(id!, { ...details, ...(changed ? { customerType: corporate ? "corporate" : "regular" } : {}) });
       queryClient.invalidateQueries({ queryKey: ["customer", id] });
       queryClient.invalidateQueries({ queryKey: ["customers"] });
       setShowEdit(false);
@@ -161,7 +165,7 @@ const CustomerDetail = () => {
           icon={<User className="h-5 w-5" />}
           title={customer.name}
           subtitle="Customer profile and history"
-          actions={<><SegmentBadge segment={customer.segment} className="text-xs px-2.5 py-0.5" /><TierChip loyalty={customer.loyalty} />{canUseCrm && <Button variant="outline" size="sm" onClick={() => setFollowUpFor({ id: customer.id, name: customer.name })}><Plus className="h-3 w-3 mr-1" />Add follow-up</Button>}<Button variant="outline" size="sm" onClick={openEdit}><Pencil className="h-3 w-3 mr-1" />Edit</Button></>}
+          actions={<><SegmentBadge segment={customer.segment} className="text-xs px-2.5 py-0.5" />{customer.customerType === "corporate" && <Badge className="bg-info/10 text-info">Corporate</Badge>}<TierChip loyalty={customer.loyalty} />{canUseCrm && <Button variant="outline" size="sm" onClick={() => setFollowUpFor({ id: customer.id, name: customer.name })}><Plus className="h-3 w-3 mr-1" />Add follow-up</Button>}<Button variant="outline" size="sm" onClick={openEdit}><Pencil className="h-3 w-3 mr-1" />Edit</Button></>}
         />
       </div>
 
@@ -264,6 +268,12 @@ const CustomerDetail = () => {
             <div className="space-y-1.5"><Label>Phone (11 Digits)</Label><Input placeholder="0300-1234567" value={editForm.phone} maxLength={12} onChange={(e) => setEditForm(p => ({ ...p, phone: formatPakistaniPhone(e.target.value) }))} /></div>
             <div className="space-y-1.5"><Label>Email</Label><Input placeholder="Email" value={editForm.email} onChange={(e) => setEditForm(p => ({ ...p, email: e.target.value }))} /></div>
             <div className="space-y-1.5"><Label>Address</Label><Input placeholder="Address" value={editForm.address} onChange={(e) => setEditForm(p => ({ ...p, address: e.target.value }))} /></div>
+            {canSetCorporate && (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3 transition-colors hover:bg-muted/30">
+                <Label htmlFor="customer-corporate"><span className="block">Corporate customer</span><span className="text-xs font-normal text-muted-foreground">Can use deals made for the Corporate group</span></Label>
+                <Switch id="customer-corporate" checked={editForm.corporate} onCheckedChange={(corporate) => setEditForm(p => ({ ...p, corporate }))} />
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowEdit(false)}>Cancel</Button>

@@ -31,7 +31,7 @@ const HOME_SECTIONS: { key: string; label: string; title?: string; subtitle?: st
   { key: "soon", label: "Coming soon", title: "What should we cook next?", subtitle: "Vote for the dishes you want on the menu, or suggest your own." },
   { key: "events", label: "Events and catering", title: "We cover these events" },
   { key: "how", label: "How it works", title: "Hot food in three steps" },
-  { key: "kitchen", label: "Inside our kitchen", title: "Behind the oven", subtitle: "Photos, videos and stories from the people who make your food." },
+  { key: "kitchen", label: "Blog", title: "Behind the oven", subtitle: "Photos, videos and stories from the people who make your food." },
   { key: "visit", label: "Visit us" },
 ];
 
@@ -41,7 +41,7 @@ const BANNER_PAGES: { key: string; label: string; title: string; subtitle: strin
   { key: "about", label: "About", title: "About Ovenisto", subtitle: "Pizzas, burgers and more, from our oven to your table." },
   { key: "contact", label: "Contact", title: "Contact Us", subtitle: "Questions, feedback or a big order?" },
   { key: "events", label: "Events", title: "Events & Catering", subtitle: "Birthdays, weddings, office lunches or a family dinner." },
-  { key: "kitchen", label: "Kitchen", title: "Inside our Kitchen", subtitle: "How our food gets made." },
+  { key: "kitchen", label: "Blog", title: "Our Blog", subtitle: "Stories, tips and what is cooking at Ovenisto." },
 ];
 
 const BUILT_IN = {

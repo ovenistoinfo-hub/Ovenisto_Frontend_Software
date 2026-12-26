@@ -17,6 +17,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/ui/page-header";
 import { toast } from "sonner";
+import { PASSWORD_MIN } from "@/lib/password";
 import { userService, type UserRecord, type UnlinkedEmployee } from "@/services/user.service";
 import { outletService, type OutletRecord } from "@/services/outlet.service";
 import { useAuth } from "@/contexts/AuthContext";
@@ -297,11 +298,12 @@ const Users = () => {
       if (editingId) {
         const updates: any = { name: form.name, email: form.email, phone: form.phone || null, role: form.role };
         if (form.outletId) updates.outletId = form.outletId;
+        if (form.password && form.password.length < PASSWORD_MIN) { toast.error(`The password needs at least ${PASSWORD_MIN} characters`); setSaving(false); return; }
         if (form.password) updates.password = form.password;
         const saved = await userService.updateUser(editingId, updates);
         toast.success(savedMessage(saved.pendingApproval, "User updated successfully"));
       } else {
-        if (!form.password) { toast.error("Password is required for new users"); setSaving(false); return; }
+        if (form.password.length < PASSWORD_MIN) { toast.error(`Give a temporary password of at least ${PASSWORD_MIN} characters`); setSaving(false); return; }
         const created = await userService.createUser({
           name: form.name,
           email: form.email,
@@ -783,15 +785,20 @@ const Users = () => {
                     <div className="space-y-1">
                       <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                         <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                        {editingId ? "New Password (Optional)" : "Account Password"}
+                        {editingId ? "New temporary password (optional)" : "Temporary password"}
                       </label>
                       <Input
                         placeholder={editingId ? "Leave blank to preserve current" : "••••••••"}
                         type="password"
                         value={form.password}
                         onChange={(e) => setForm(p => ({ ...p, password: e.target.value }))}
+                        maxLength={72}
+                        autoComplete="new-password"
                         className="h-9 text-xs font-mono"
                       />
+                      <p className="text-[11px] text-muted-foreground">
+                        {form.role === "Customer Screen" ? `At least ${PASSWORD_MIN} characters.` : `At least ${PASSWORD_MIN} characters. They choose their own at the next sign-in.`}
+                      </p>
                     </div>
                   </div>
                 </div>

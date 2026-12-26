@@ -11,6 +11,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Search, Eye, Plus, Users, Trash2, Loader2, Info, Download } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SEGMENT_META, SEGMENT_ORDER, SegmentBadge, type Segment } from "@/components/crm/SegmentBadge";
@@ -308,7 +309,7 @@ const Customers = () => {
                         <TableRow key={c.id} className="hover:bg-muted/30 transition-colors">
                           <TableCell>{(page - 1) * PAGE_SIZE + i + 1}</TableCell>
                           <TableCell className="font-medium">{c.name}</TableCell>
-                          <TableCell><div className="flex flex-wrap items-center gap-1"><SegmentBadge segment={c.segment} /><TierChip loyalty={c.loyalty} showPoints={false} /></div></TableCell>
+                          <TableCell><div className="flex flex-wrap items-center gap-1"><SegmentBadge segment={c.segment} />{c.customerType === "corporate" && <Badge className="bg-info/10 text-info">Corporate</Badge>}<TierChip loyalty={c.loyalty} showPoints={false} /></div></TableCell>
                           <TableCell>{formatPakistaniPhone(c.phone)}</TableCell>
                           <TableCell className="text-muted-foreground">{c.email}</TableCell>
                           <TableCell>{totalOrdersCount}</TableCell>

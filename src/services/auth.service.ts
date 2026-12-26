@@ -34,6 +34,18 @@ export interface TwoFactorChallenge {
   otpauthUrl?: string;
 }
 
+/** The password was right but temporary: the person chooses their own first. */
+export interface PasswordStep { passwordStep: true; challenge: string }
+
+export type SignInResult = AuthUser | TwoFactorChallenge | PasswordStep;
+
+/** Keeps the tokens when the sign-in is complete; otherwise hands back the next step. */
+function signedIn(data: Session | TwoFactorChallenge | PasswordStep): SignInResult {
+  if (!('accessToken' in data)) return data;
+  setTokens(data.accessToken, data.refreshToken);
+  return data.user;
+}
+
 interface MeResponse {
   success: boolean;
   data: AuthUser & {
@@ -53,11 +65,22 @@ export const authService = {
   /**
    * Login with email and password
    */
-  async login(email: string, password: string): Promise<AuthUser | TwoFactorChallenge> {
-    const { data } = await api.post<ApiSuccessResponse<Session | TwoFactorChallenge>>('/auth/login', { email, password });
-    if ('twoFactor' in data) return data;
-    setTokens(data.accessToken, data.refreshToken);
-    return data.user;
+  async login(email: string, password: string): Promise<SignInResult> {
+    return signedIn((await api.post<ApiSuccessResponse<Session | TwoFactorChallenge | PasswordStep>>('/auth/login', { email, password, setPassword: true })).data);
+  },
+
+  /** The first sign-in with a temporary password. The path keeps /auth/login, see verifyLogin. */
+  async setFirstPassword(challenge: string, password: string): Promise<SignInResult> {
+    return signedIn((await api.post<ApiSuccessResponse<Session | TwoFactorChallenge>>('/auth/login/password', { challenge, password })).data);
+  },
+
+  /** Emails a code; returns what resetForgotten needs. The same answer whether or not the email has an account. */
+  async forgotPassword(email: string): Promise<string> {
+    return (await api.post<ApiSuccessResponse<{ challenge: string }>>('/auth/forgot', { email })).data.challenge;
+  },
+
+  async resetForgotten(challenge: string, code: string, password: string): Promise<void> {
+    await api.post('/auth/forgot/reset', { challenge, code, password });
   },
 
   /** The authenticator or backup code. The path keeps /auth/login so api.ts doesn't treat a wrong code as an expired session. */
@@ -104,7 +127,9 @@ export const authService = {
    * Change own password
    */
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-    await api.put('/auth/change-password', { currentPassword, newPassword });
+    // Every other device is signed out; this one goes on with the new tokens.
+    const { data } = await api.put<ApiSuccessResponse<{ accessToken: string; refreshToken: string }>>('/auth/change-password', { currentPassword, newPassword });
+    setTokens(data.accessToken, data.refreshToken);
   },
 
   /**

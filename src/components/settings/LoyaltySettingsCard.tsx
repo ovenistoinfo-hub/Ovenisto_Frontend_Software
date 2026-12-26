@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Section, Field, ToggleRow } from "@/components/settings/SettingsParts";
+import { RewardRows, type RewardRow } from "@/components/settings/RewardRows";
 import { dealService } from "@/services/deal.service";
 import { loyaltyService, type LoyaltyConfig } from "@/services/loyalty.service";
 import { useData } from "@/contexts/DataContext";
@@ -12,7 +13,7 @@ import { useData } from "@/contexts/DataContext";
 interface TierRow { name: string; minPoints: string; dealId: string | null }
 interface Draft {
   enabled: boolean; pointsPerAmount: string; amountPerPoint: string;
-  redeemRupeesPer100: string; minRedeemPoints: string; maxRedeemPercent: string; tiers: TierRow[];
+  redeemRupeesPer100: string; minRedeemPoints: string; maxRedeemPercent: string; tiers: TierRow[]; rewards: RewardRow[];
 }
 
 const toDraft = (c: LoyaltyConfig): Draft => ({
@@ -23,6 +24,7 @@ const toDraft = (c: LoyaltyConfig): Draft => ({
   minRedeemPoints: String(c.minRedeemPoints),
   maxRedeemPercent: String(c.maxRedeemPercent),
   tiers: c.tiers.map((t) => ({ name: t.name, minPoints: String(t.minPoints), dealId: t.dealId ?? null })),
+  rewards: (c.rewards ?? []).map((r) => ({ id: r.id, menuItemId: r.menuItemId, variantId: r.variantId, points: String(r.points) })),
 });
 
 const whole = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s) : NaN);
@@ -68,9 +70,11 @@ export function LoyaltySettingsCard() {
     if (nums.maxRedeemPercent > 100) { toast.error("Most of a bill can be 100% at most", { position: "top-center" }); return; }
     const tiers = draft.tiers.map((t) => ({ name: t.name.trim(), minPoints: whole(t.minPoints), dealId: t.dealId }));
     if (tiers.some((t) => !t.name || !Number.isInteger(t.minPoints))) { toast.error("Every tier needs a name and a points number", { position: "top-center" }); return; }
+    const rewards = draft.rewards.map((r) => ({ id: r.id, menuItemId: r.menuItemId, variantId: r.variantId, points: whole(r.points) }));
+    if (rewards.some((r) => !r.menuItemId || !(r.points >= 1))) { toast.error("Every free item needs a dish and its points", { position: "top-center" }); return; }
     setSaving(true);
     try {
-      const out = await loyaltyService.updateSettings({ enabled: draft.enabled, ...nums, tiers });
+      const out = await loyaltyService.updateSettings({ enabled: draft.enabled, ...nums, tiers, rewards });
       const d = toDraft(out);
       setDraft(d); setSaved(JSON.stringify(d));
       queryClient.invalidateQueries({ queryKey: ["loyalty-settings"] });
@@ -123,7 +127,7 @@ export function LoyaltySettingsCard() {
                 <Input aria-label="Points from" className="w-28" inputMode="numeric" value={t.minPoints} onChange={(e) => setTier(i, { minPoints: e.target.value })} />
                 <span className="text-xs text-muted-foreground">points</span>
                 <span className="order-last w-full text-xs text-muted-foreground sm:order-none sm:w-auto sm:min-w-0 sm:flex-1 sm:truncate">
-                  {linked.length ? `Deals: ${linked.join(", ")}` : "No deal yet. Pick this tier in a deal's \"Who can use it\"."}
+                  {linked.length ? `Deals: ${linked.join(", ")}` : "No deal yet. Pick this tier in a deal's \"Loyalty tiers\"."}
                 </span>
                 <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${t.name || "tier"}`} disabled={draft.tiers.length <= 1} onClick={() => set("tiers", draft.tiers.filter((_, j) => j !== i))}>
                   <Trash2 className="h-4 w-4" />
@@ -136,6 +140,13 @@ export function LoyaltySettingsCard() {
           <Plus className="mr-1 h-4 w-4" /> Add tier
         </Button>
       </div>
+
+      <RewardRows
+        rows={draft.rewards}
+        onChange={(rewards) => set("rewards", rewards)}
+        rupeesPerPoint={whole(draft.amountPerPoint) > 0 && whole(draft.pointsPerAmount) > 0 ? whole(draft.amountPerPoint) / whole(draft.pointsPerAmount) : null}
+        currency={currency}
+      />
 
       <div className="flex justify-end gap-2">
         <Button variant="outline" disabled={!dirty || saving} onClick={() => setDraft(JSON.parse(saved))}>Discard</Button>

@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from "react"
 import type { OrderItem, Order, OrderType, CustomerType, OrderModificationLog } from "@/data/mock-data";
 import { orderService, type OrderRecord, type OrderCouponPreview } from "@/services/order.service";
 import { isOnline, useIsOnline } from "@/lib/connectivity";
-import { loyaltyService } from "@/services/loyalty.service";
+import { loyaltyService, type RewardView } from "@/services/loyalty.service";
 import { maxRedeemablePoints, rupeesForPoints } from "@/lib/loyalty";
 import { cancellationRequestService, type CancellationRequestRecord } from "@/services/cancellationRequest.service";
 import { menuService, type RecipeIngredient } from "@/services/menu.service";
@@ -86,6 +86,9 @@ interface CartItem extends OrderItem {
   dealGroupId?: string | null;
   /** Buy X Get Y only — which side of the offer this line is. */
   dealRole?: "buy" | "get" | null;
+  /** A free item bought with points: shown at Rs. 0. Only its id is sent; the server adds the line. */
+  rewardId?: string;
+  rewardPoints?: number;
 }
 
 /** Resolve modifier selling price for a menu item (supports variantConfig, sellingPrice, and base price fallback) */
@@ -2145,13 +2148,32 @@ const POS = () => {
     staleTime: 0,
     retry: false,
   });
-  const pointsEligible = !!loyalty?.enabled && !loadedOrderId && !cartHasLineDeal && isOnline(); // points need the server, so never queued offline
+  const rewardLine = cart.find((c) => c.rewardId);
+  const hasOtherDiscount = cartHasLineDeal || orderDiscount > 0 || cart.some((c) => c.discount > 0);
+  const pointsEligible = !!loyalty?.enabled && !loadedOrderId && !cartHasLineDeal && !rewardLine && isOnline(); // points need the server, so never queued offline
   const maxPoints = pointsEligible && loyalty
     ? maxRedeemablePoints(loyalty.availablePoints, Math.max(0, itemsSubtotal - orderDiscount - dealDiscount), loyalty)
     : 0;
   const usedPoints = pointsEligible ? Math.min(redeemPoints, maxPoints) : 0;
   const pointsDiscount = loyalty && usedPoints > 0 ? rupeesForPoints(usedPoints, loyalty.redeemRupeesPer100) : 0;
   useEffect(() => { setRedeemPoints(0); }, [selectedCustomer, loadedOrderId]);
+  // A reward belongs to the customer it was added for, and is the order's only discount.
+  const rewardFor = useRef("");
+  useEffect(() => {
+    if (!rewardLine) return;
+    const reason = loadedOrderId || rewardFor.current !== selectedCustomer ? "the customer changed" : hasOtherDiscount ? "only one discount fits an order" : null;
+    if (!reason) return;
+    setCart((prev) => prev.filter((c) => !c.rewardId));
+    toast.info(`Free reward removed: ${reason}`);
+  }, [rewardLine, selectedCustomer, loadedOrderId, hasOtherDiscount]);
+  const addReward = (r: RewardView) => {
+    rewardFor.current = selectedCustomer;
+    setRedeemPoints(0);
+    setCart((prev) => [...prev.filter((c) => !c.rewardId), {
+      id: `reward-${Date.now()}`, name: `${r.name} (Free reward)`, price: 0, qty: 1, discount: 0, modifiers: [],
+      menuItemId: r.menuItemId, variantId: r.variantId, rewardId: r.id, rewardPoints: r.points,
+    }]);
+  };
   const subtotal = Math.max(0, Math.round(itemsSubtotal - orderDiscount - dealDiscount - pointsDiscount));
   const tax = Math.round(subtotal * taxRate);
   const total = Math.round(subtotal + tax);
@@ -2215,7 +2237,8 @@ const POS = () => {
   // rule), so previewing one here would show staff a total that's lower than
   // what actually gets charged at checkout.
   useEffect(() => {
-    const hasLineDeal = cart.some((c) => !!c.dealId);
+    // A free reward is the order's one discount too, so the server adds no Minimum Spend deal beside it.
+    const hasLineDeal = cart.some((c) => !!c.dealId || !!c.rewardId);
     // Also skipped while offline — this is a real round trip (the discount rule lives
     // server-side, not something cached client-side like a line-item deal's price), so it would
     // just fail-and-swallow to null anyway. Skipping outright avoids a doomed request every 400ms
@@ -2517,7 +2540,7 @@ const POS = () => {
         customerName: selectedCustomerData?.name || "Walk-in",
         phone: (selectedCustomerData as any)?.phone || deliveryPhone || undefined,
         type: orderType,
-        items: cart.map((c) => ({
+        items: cart.filter((c) => !c.rewardId).map((c) => ({
           menuItemId: (c as any).menuItemId || null,
           variantId: (c as any).variantId || null,
           name: c.name, price: c.price, qty: c.qty, discount: c.discount,
@@ -2539,6 +2562,7 @@ const POS = () => {
         ...(loadedReservationId && !loadedOrderId ? { reservationId: loadedReservationId } : {}),
         // Loyalty points spent: the server takes them off the balance and adds the rupees to the order discount.
         ...(usedPoints > 0 && !loadedOrderId ? { redeemPoints: usedPoints } : {}),
+        ...(rewardLine && !loadedOrderId ? { rewardId: rewardLine.rewardId } : {}),
       };
 
       if (loadedOrderId) {
@@ -2687,6 +2711,7 @@ const POS = () => {
     if (!futureScheduledDate) { toast.error("Select a scheduled date"); return; }
     if (!futureScheduledTime) { toast.error("Select a scheduled time"); return; }
     if (usedPoints > 0) { toast.error("Remove the loyalty points to schedule a future sale"); return; }
+    if (rewardLine) { toast.error("Remove the free reward to schedule a future sale"); return; }
 
     try {
       const created = await orderService.createOrder({
@@ -3472,8 +3497,8 @@ const POS = () => {
                         </div>
                       </div>
 
-                      {/* Bottom Controls Bar: Qty Stepper, Unit Price, Notes & Discount */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border/40 text-xs">
+                      {/* Bottom Controls Bar: Qty Stepper, Unit Price, Notes & Discount. A free reward is always one, at Rs. 0. */}
+                      {!item.rewardId && <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border/40 text-xs">
                         {/* Quantity Stepper */}
                         <div className="flex items-center gap-1 bg-muted/40 p-0.5 rounded-lg border border-border/50 shrink-0">
                           <Button
@@ -3525,7 +3550,7 @@ const POS = () => {
                             placeholder="0"
                           />
                         </div>
-                      </div>
+                      </div>}
                     </div>
                   );
                 })}
@@ -3576,6 +3601,8 @@ const POS = () => {
                 </div>
                 {cartHasLineDeal ? (
                   <p className="text-muted-foreground">Points cannot be used on an order that has a deal.</p>
+                ) : rewardLine ? (
+                  <p className="font-medium text-success">Free reward added for {rewardLine.rewardPoints?.toLocaleString()} points. No other discount applies.</p>
                 ) : maxPoints > 0 ? (
                   <div className="flex items-center gap-1.5">
                     <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label="Use 100 fewer points" disabled={usedPoints <= 0} onClick={() => setRedeemPoints(Math.max(0, usedPoints - 100))}><Minus className="h-3.5 w-3.5" /></Button>
@@ -3585,6 +3612,15 @@ const POS = () => {
                   </div>
                 ) : (
                   <p className="text-muted-foreground">{loyalty.nextTier ? `${loyalty.nextTier.pointsToGo.toLocaleString()} more points to ${loyalty.nextTier.name}. ` : ""}Points can be used from {loyalty.minRedeemPoints}.</p>
+                )}
+                {!rewardLine && !hasOtherDiscount && itemsSubtotal > 0 && isOnline() && (loyalty.rewards ?? []).some((r) => r.points <= loyalty.availablePoints) && (
+                  <div className="flex flex-wrap gap-1.5 border-t border-border/60 pt-1.5">
+                    {loyalty.rewards.filter((r) => r.points <= loyalty.availablePoints).map((r) => (
+                      <Button key={r.id} type="button" variant="outline" size="sm" className="h-8 max-w-full gap-1 text-xs transition-transform duration-150 motion-safe:active:scale-95 motion-safe:animate-in motion-safe:fade-in" onClick={() => addReward(r)}>
+                        <Gift className="h-3.5 w-3.5 shrink-0 text-primary" /><span className="truncate">Free {r.name}</span><span className="shrink-0 text-muted-foreground">{r.points.toLocaleString()}</span>
+                      </Button>
+                    ))}
+                  </div>
                 )}
               </div>
             )}
@@ -4371,7 +4407,7 @@ const POS = () => {
                 <SelectContent>
                   <SelectItem value="walk-in">Walk-in</SelectItem>
                   <SelectItem value="regular">Regular</SelectItem>
-                  <SelectItem value="corporate">Corporate</SelectItem>
+                  {["Super Admin", "Admin", "Manager"].includes(user?.role ?? "") && <SelectItem value="corporate">Corporate</SelectItem>}
                   <SelectItem value="vip">VIP</SelectItem>
                 </SelectContent>
               </Select>

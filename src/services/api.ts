@@ -232,7 +232,7 @@ const MUTATION_DEPENDENCIES: Record<string, string[]> = {
   '/purchase-requests': ['/warehouses', '/inventory'],
   // '/payments' too: declining a paid-online order creates a refund due, and Order Monitor reads
   // that list (GET /payments/refunds-due) through the 30s GET cache below.
-  '/orders': ['/warehouses', '/inventory', '/payments', '/crm'],
+  '/orders': ['/warehouses', '/inventory', '/payments', '/crm', '/loyalty'], // an order spends and earns points
   // The CRM groups follow the customer list and the branch's group rules (Settings → CRM).
   '/customers': ['/crm'],
   // Tags and offers consent are saved through /crm but read back through /customers (the profile and the list).

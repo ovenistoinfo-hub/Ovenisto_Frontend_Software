@@ -17,8 +17,8 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@
 import {
   Tag, Plus, Trash2, ArrowLeft, Loader2, Upload, Sparkles, Package, Check, Layers,
   Calendar, CheckCircle2, Percent, Gift, ShoppingBag,
-  Calculator, AlertTriangle, UtensilsCrossed, Truck, Ticket, PiggyBank, MapPin,
-  Utensils, ShoppingBasket, Bike, ListPlus, Users,
+  Calculator, AlertTriangle, UtensilsCrossed, Truck, Ticket, PiggyBank,
+  Utensils, ShoppingBasket, Bike, ListPlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,6 @@ import { DatePicker, formatDateLabel } from "@/components/ui/date-picker";
 import { TimePicker, formatTimeLabel } from "@/components/ui/time-picker";
 import { useAuth } from "@/contexts/AuthContext";
 import { DealOutletPicker } from "@/components/deals/DealOutletPicker";
-import { DealTierPicker } from "@/components/deals/DealTierPicker";
 import { DealLimitsCard } from "@/components/deals/DealLimitsCard";
 import { EMPTY_LIMITS, limitsFromDeal, limitsPayload, type DealLimits } from "@/lib/dealLimits";
 import { itemDealDiscount } from "@/lib/deals";
@@ -156,10 +155,14 @@ const DealForm = () => {
     queryKey: ["menu-categories"],
     queryFn: () => menuService.getCategories(),
   });
-  const { data: existingDeal, isLoading: loadingDeal } = useQuery({
-    queryKey: ["deal", id],
+  // Always from the server: a cached copy would put old values in the form, and saving would write them back.
+  const { data: existingDeal, isFetching: loadingDeal } = useQuery({
+    queryKey: ["deal-edit", id],
     queryFn: () => dealService.getDeal(id as string),
     enabled: isEdit,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnReconnect: false,
   });
 
   const { user } = useAuth();
@@ -1365,7 +1368,7 @@ const DealForm = () => {
   // validity is 5 there. Promo Code / Minimum Spend have no cost/selling
   // ladder (they aren't tied to specific items), so neither ever has a 4 —
   // its schedule card is 4, not a 5 with a gap where 4 should be.
-  const validitySectionNumber = dealType === "promo_code" || dealType === "min_spend" ? 4 : 5;
+  const validitySectionNumber = ["promo_code", "min_spend", "buy_x_get_y"].includes(dealType) ? 4 : 5;
 
   // Percentage Scope Helpers
   const addScopeItemRow = () =>
@@ -1644,6 +1647,7 @@ const DealForm = () => {
         toast.success(`Deal "${name}" created successfully!`);
       }
       queryClient.invalidateQueries({ queryKey: ["deals"] });
+      queryClient.invalidateQueries({ queryKey: ["deal"] });
       // The form now matches what is stored, so leaving must not warn.
       savedFingerprint.current = formFingerprint;
       navigate("/deals");
@@ -1663,9 +1667,9 @@ const DealForm = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* TOP PAGE HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/80 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/80 pb-3">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -1705,7 +1709,7 @@ const DealForm = () => {
 
       {/* SECTION 1: General Information */}
       <Card className="shadow-xs border-border/80 overflow-hidden">
-            <CardHeader className="pb-3 border-b bg-muted/20">
+            <CardHeader className="border-b bg-muted/20 px-4 py-2.5">
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="text-sm font-semibold text-foreground">
@@ -1718,7 +1722,7 @@ const DealForm = () => {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="p-5">
+            <CardContent className="p-4">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
 
                 {/* Left: Title + Description — fills remaining space */}
@@ -1744,13 +1748,13 @@ const DealForm = () => {
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       className="text-xs resize-none flex-1"
-                      style={{ flex: 1, minHeight: "90px" }}
+                      style={{ flex: 1, minHeight: "64px" }}
                     />
                   </div>
                 </div>
 
                 {/* Right: Promotional Image — fixed 200px wide square box */}
-                <div className="flex w-full shrink-0 flex-col gap-1.5 sm:w-[200px]">
+                <div className="flex w-full shrink-0 flex-col gap-1.5 sm:w-[180px]">
                   <Label className="text-xs font-semibold text-foreground/80">
                     Cover Image
                   </Label>
@@ -1768,7 +1772,7 @@ const DealForm = () => {
                       onClick={() => !uploading && fileInputRef.current?.click()}
                       style={{
                         flex: 1,
-                        minHeight: "165px",
+                        minHeight: "120px",
                         display: "flex",
                         flexDirection: "column",
                         alignItems: "center",
@@ -1805,7 +1809,7 @@ const DealForm = () => {
                     <div
                       style={{
                         flex: 1,
-                        minHeight: "165px",
+                        minHeight: "120px",
                         display: "flex",
                         flexDirection: "column",
                         gap: "8px",
@@ -1857,12 +1861,12 @@ const DealForm = () => {
 
           {/* SECTION 2: Choose Deal Format */}
           <Card className="shadow-xs border-border/80 overflow-hidden">
-            <CardHeader className="pb-3 border-b bg-muted/20">
+            <CardHeader className="border-b bg-muted/20 px-4 py-2.5">
               <CardTitle className="text-sm font-semibold text-foreground">
                 2. Choose Deal Format
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-5">
+            <CardContent className="p-4">
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
                 {(
                   [
@@ -1943,7 +1947,7 @@ const DealForm = () => {
           {/* SECTION 3: Included Bundle Items (Fixed Bundle only) — shown BEFORE pricing */}
           {dealType === "combo" && (
             <Card className="shadow-xs border-border/80 overflow-hidden">
-              <CardHeader className="pb-3 border-b bg-muted/20">
+              <CardHeader className="border-b bg-muted/20 px-4 py-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -1991,7 +1995,7 @@ const DealForm = () => {
                   />
                 )}
                 {comboRows.length === 0 ? (
-                  <div className="text-center py-12 space-y-3 border-2 border-dashed border-border/60 rounded-xl bg-muted/10">
+                  <div className="text-center py-5 space-y-2 border-2 border-dashed border-border/60 rounded-xl bg-muted/10">
                     <div className="w-12 h-12 rounded-full bg-muted/60 flex items-center justify-center mx-auto">
                       <Package className="h-5 w-5 text-muted-foreground" />
                     </div>
@@ -2155,7 +2159,7 @@ const DealForm = () => {
           {/* SECTION 3: Choice Steps & Groups (Customizable option_combo only) */}
           {dealType === "option_combo" && (
             <Card className="shadow-xs border-border/80 overflow-hidden">
-              <CardHeader className="pb-3 border-b bg-muted/20">
+              <CardHeader className="border-b bg-muted/20 px-4 py-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -2180,7 +2184,7 @@ const DealForm = () => {
 
               <CardContent className="p-4">
                 {optionGroups.length === 0 ? (
-                  <div className="text-center py-12 space-y-3 border-2 border-dashed border-border/60 rounded-xl bg-muted/10">
+                  <div className="text-center py-5 space-y-2 border-2 border-dashed border-border/60 rounded-xl bg-muted/10">
                     <div className="w-12 h-12 rounded-full bg-muted/60 flex items-center justify-center mx-auto">
                       <Layers className="h-5 w-5 text-muted-foreground" />
                     </div>
@@ -2435,7 +2439,7 @@ const DealForm = () => {
           {/* SECTION 4: Pricing & Channels (combo / option_combo) */}
           {(dealType === "combo" || dealType === "option_combo") && (
             <Card className="shadow-xs border-border/80 overflow-hidden">
-              <CardHeader className="pb-3 border-b bg-muted/20">
+              <CardHeader className="border-b bg-muted/20 px-4 py-2.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                   <div>
                     <CardTitle className="text-sm font-semibold text-foreground">
@@ -2451,7 +2455,7 @@ const DealForm = () => {
                 </div>
               </CardHeader>
 
-              <CardContent className="p-5 space-y-6">
+              <CardContent className="p-4 space-y-4">
 
                 {/* ── ROW 1 · AT MENU PRICE (baseline, informational) ── */}
                 {dealType === "combo" && (
@@ -2968,12 +2972,12 @@ const DealForm = () => {
           {/* SECTION 3B: Discount Scope (Percentage Mode) */}
           {dealType === "percentage" && (
             <Card className="shadow-xs border-border/80 overflow-hidden">
-              <CardHeader className="pb-3 border-b bg-muted/20">
+              <CardHeader className="border-b bg-muted/20 px-4 py-2.5">
                 <CardTitle className="text-sm font-semibold text-foreground">
                   3. Applicable Scope
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-5 space-y-6">
+              <CardContent className="p-4 space-y-4">
                 <div className="space-y-5">
                   <div className="flex items-center justify-between gap-3">
                     <Label className="text-xs font-bold text-foreground">
@@ -3213,13 +3217,13 @@ const DealForm = () => {
           {/* SECTION 4: Pricing & Cost Breakdown (Percentage Mode) */}
           {dealType === "percentage" && (
             <Card className="shadow-xs border-border/80 overflow-hidden">
-              <CardHeader className="pb-3 border-b bg-muted/20">
+              <CardHeader className="border-b bg-muted/20 px-4 py-2.5">
                 <CardTitle className="text-sm font-semibold text-foreground">
                   4. Pricing & Cost Breakdown
                 </CardTitle>
               </CardHeader>
 
-              <CardContent className="p-5 space-y-5">
+              <CardContent className="p-4 space-y-4">
                 {discountImpact.itemCount === 0 ? (
                   <div className="text-center py-10 space-y-2 border-2 border-dashed border-border/60 rounded-xl bg-muted/10">
                     <div className="w-12 h-12 rounded-full bg-muted/60 flex items-center justify-center mx-auto">
@@ -3524,7 +3528,7 @@ const DealForm = () => {
           {/* SECTION 3C: Buy X Get Y Configuration */}
           {dealType === "buy_x_get_y" && (
             <Card className="shadow-xs border-border/80 overflow-hidden">
-              <CardHeader className="pb-3 border-b bg-muted/20">
+              <CardHeader className="border-b bg-muted/20 px-4 py-2.5">
                 <CardTitle className="text-sm font-semibold text-foreground">
                   3. Buy X Get Y Configuration
                 </CardTitle>
@@ -3957,13 +3961,13 @@ const DealForm = () => {
               ladder. */}
           {(dealType === "promo_code" || dealType === "min_spend") && (
             <Card className="shadow-xs border-border/80 overflow-hidden">
-              <CardHeader className="pb-3 border-b bg-muted/20">
-                <CardTitle className="text-sm font-semibold uppercase tracking-wider text-foreground flex items-center gap-2">
+              <CardHeader className="border-b bg-muted/20 px-4 py-2.5">
+                <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
                   <Ticket className="h-4 w-4 text-muted-foreground" />
                   3. {dealType === "promo_code" ? "Promo Code" : "Minimum Spend"} Configuration
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-5 space-y-5">
+              <CardContent className="grid items-start gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
                 {dealType === "promo_code" ? (
                   <div className="space-y-1.5">
                     <Label htmlFor="promo-code" className="text-xs font-semibold text-foreground">
@@ -4010,7 +4014,7 @@ const DealForm = () => {
                       className="h-9 text-sm max-w-xs"
                     />
                     <p className="text-[11px] text-muted-foreground">
-                      The code only works when the order's items total at least this much, before any discount. Empty means any order.
+                      Items total before any discount. Empty = any order.
                     </p>
                   </div>
                 )}
@@ -4067,7 +4071,7 @@ const DealForm = () => {
                 </div>
 
                 {/* Live preview */}
-                <div className="rounded-lg border border-primary bg-primary/[0.06] p-3">
+                <div className="rounded-lg border border-primary bg-primary/[0.06] p-3 sm:col-span-full">
                   <p className="text-xs font-semibold text-foreground">
                     {(() => {
                       const valueLabel =
@@ -4084,16 +4088,23 @@ const DealForm = () => {
             </Card>
           )}
 
-          {/* Outlet Availability — where this deal is offered. Super Admin picks
-              any/all branches; every other role is locked to their own. */}
-          <Card className="shadow-xs border-border/80 overflow-hidden">
-            <CardHeader className="pb-3 border-b bg-muted/20">
-              <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-muted-foreground" />
-                Outlet Availability
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-5">
+          {/* Where the deal is offered, who may use it and how often. */}
+          <DealLimitsCard
+            sectionNumber={validitySectionNumber}
+            type={dealType}
+            value={limits}
+            onChange={(patch) => setLimits((l) => ({ ...l, ...patch }))}
+            minOrder={minSpend}
+            onMinOrder={setMinSpend}
+            channels={[
+              { label: "Dine In", icon: Utensils, on: availableDineIn, set: setAvailableDineIn },
+              { label: "Take Away", icon: ShoppingBasket, on: availableTakeaway, set: setAvailableTakeaway },
+              { label: "Delivery", icon: Bike, on: availableDelivery, set: setAvailableDelivery },
+            ]}
+            tiers={tiers}
+            onTiers={setTiers}
+            canLoadBranchTiers={!isSuperAdmin}
+            branches={
               <DealOutletPicker
                 outlets={outlets}
                 isSuperAdmin={isSuperAdmin}
@@ -4101,68 +4112,25 @@ const DealForm = () => {
                 value={outletIds}
                 onChange={setOutletIds}
               />
-            </CardContent>
-          </Card>
-
-          {/* Who can use it — everyone, or only members of chosen loyalty tiers. */}
-          <Card className="shadow-xs border-border/80 overflow-hidden">
-            <CardHeader className="pb-3 border-b bg-muted/20">
-              <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <Users className="h-4 w-4 text-muted-foreground" />
-                Who can use it
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-5">
-              <DealTierPicker value={tiers} onChange={setTiers} canLoadBranchTiers={!isSuperAdmin} />
-            </CardContent>
-          </Card>
-
-          <DealLimitsCard
-            type={dealType}
-            value={limits}
-            onChange={(patch) => setLimits((l) => ({ ...l, ...patch }))}
-            minOrder={minSpend}
-            onMinOrder={setMinSpend}
+            }
           />
 
-          {/* SECTION 4: Availability & Rules */}
+          {/* When it runs */}
           <Card className="shadow-xs border-border/80 overflow-hidden">
-            <CardHeader className="pb-3 border-b bg-muted/20">
+            <CardHeader className="border-b bg-muted/20 px-4 py-2.5">
               <CardTitle className="text-sm font-semibold text-foreground">
-                {validitySectionNumber}. Availability & Rules
+                {validitySectionNumber + 1}. When it runs
               </CardTitle>
             </CardHeader>
 
-            <CardContent className="p-5 space-y-5">
+            <CardContent className="p-4 space-y-4">
 
-              {/* ── CHANNELS ── */}
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-foreground">Channels</p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {[
-                    { label: "Dine In", Icon: Utensils, checked: availableDineIn, set: setAvailableDineIn },
-                    { label: "Take Away", Icon: ShoppingBasket, set: setAvailableTakeaway, checked: availableTakeaway },
-                    { label: "Delivery", Icon: Bike, set: setAvailableDelivery, checked: availableDelivery },
-                  ].map((ch) => (
-                    <div
-                      key={ch.label}
-                      className="flex items-center gap-3 rounded-xl border border-border/70 bg-card px-3.5 py-3"
-                    >
-                      <Switch id={`channel-${ch.label}`} checked={ch.checked} onCheckedChange={ch.set} />
-                      <Label htmlFor={`channel-${ch.label}`} className="flex items-center gap-2 cursor-pointer select-none">
-                        <ch.Icon className="h-4 w-4 text-muted-foreground shrink-0" />
-                        <span className="text-xs font-semibold text-foreground">{ch.label}</span>
-                      </Label>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
+              <div className="grid gap-4 lg:grid-cols-2">
               {/* ── DATE RANGE ── */}
               <div className="space-y-2">
                 <p className="text-xs font-semibold text-foreground">Date Range</p>
-                <div className="rounded-xl border border-border/70 bg-card p-4 shadow-xs">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+                <div className="rounded-xl border border-border/70 bg-card p-3 shadow-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium text-muted-foreground">Valid From</Label>
                       <DatePicker
@@ -4184,7 +4152,7 @@ const DealForm = () => {
                       />
                     </div>
 
-                    <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-muted/20 px-3.5 py-2.5 h-10">
+                    <div className="flex items-center gap-3 sm:col-span-2">
                       <Switch id="never-expires-switch" checked={alwaysActive} onCheckedChange={setAlwaysActive} />
                       <Label htmlFor="never-expires-switch" className="cursor-pointer select-none">
                         <p className="text-xs font-semibold text-foreground leading-tight">Never Expires</p>
@@ -4195,6 +4163,7 @@ const DealForm = () => {
                 </div>
               </div>
 
+              <div className="space-y-4">
               {/* ── DAYS OF THE WEEK ── */}
               <div className="space-y-2">
                 <div className="flex items-center gap-2.5">
@@ -4209,7 +4178,7 @@ const DealForm = () => {
                   </span>
                 </div>
 
-                <div className="rounded-xl border border-border/70 bg-card p-4 space-y-3 shadow-xs">
+                <div className="rounded-xl border border-border/70 bg-card p-3 space-y-2 shadow-xs">
                   <div className="flex flex-wrap gap-1.5">
                     {DAY_SHORT.map((label, day) => {
                       const selected = activeDays.includes(day);
@@ -4226,7 +4195,7 @@ const DealForm = () => {
                           }
                           aria-pressed={selected}
                           className={cn(
-                            "h-9 min-w-[56px] px-3 rounded-lg text-xs font-semibold border transition-all",
+                            "h-9 min-w-[44px] px-2 rounded-lg text-xs font-semibold border transition-all",
                             selected
                               ? "bg-primary text-primary-foreground border-primary shadow-xs"
                               : "bg-muted/30 border-border text-muted-foreground hover:border-primary/40 hover:bg-muted/60"
@@ -4267,7 +4236,7 @@ const DealForm = () => {
               {/* ── TIME SLOT ── */}
               <div className="space-y-2">
                 <p className="text-xs font-semibold text-foreground">Time Slot</p>
-                <div className="rounded-xl border border-border/70 bg-card p-4 space-y-3 shadow-xs">
+                <div className="rounded-xl border border-border/70 bg-card p-3 space-y-2 shadow-xs">
                   <div className="flex items-center gap-3">
                     <Switch
                       id="happy-hour-switch"
@@ -4304,6 +4273,9 @@ const DealForm = () => {
                     </div>
                   )}
                 </div>
+              </div>
+
+              </div>
               </div>
 
               {/* Orderable summary pill */}

@@ -470,12 +470,52 @@ export interface TopItemsReport {
   totalItems: number;
 }
 
+export interface OverviewRow { key: string; name: string; qty: number; sale: number; sharePct: number; /** null: unknown, no recipe. */ profitPct: number | null }
+/** `workhorse`: sells a lot, earns little. `puzzle`: the other way round. */
+export type MenuGroup = "star" | "workhorse" | "puzzle" | "weak";
+type OverviewFigures = Pick<NetProfitReport, "orders" | "revenue" | "cogs" | "grossProfit" | "foodLoss" | "stockMissing" | "cashShort" | "expenses" | "salaries" | "netProfit" | "grossMarginPct" | "netMarginPct">;
+
+/** Business overview: all sales figures without GST. */
+export interface OverviewReport {
+  now: OverviewFigures;
+  before: OverviewFigures;
+  /** From the first to the last hour with a sale; the day starts at 6 AM. */
+  hours: { hour: number; orders: number; sale: number }[];
+  channels: OverviewRow[];
+  categories: OverviewRow[];
+  items: OverviewRow[];
+  menu: { name: string; qty: number; plateProfit: number; group: MenuGroup }[];
+  noRecipe: string[];
+  stock: { value: number; low: number; out: number };
+  waste: { name: string; value: number }[];
+}
+
+export interface BreakEven {
+  from: string;
+  to: string;
+  days: number;
+  /** Why there is no answer; null when there is one. */
+  reason: "no-sales" | "no-costs" | "sold-at-a-loss" | null;
+  /** Expenses + salaries. */
+  fixedCosts: number;
+  /** Left of every 100 sold after food, waste and shortages. */
+  keptPct: number;
+  salesPerDay: number;
+  ordersPerDay: number;
+  neededSalesPerDay: number | null;
+  neededOrdersPerDay: number | null;
+}
+
 export interface NetProfitReport {
   from: string;
   to: string;
   /** Completed + cashApproved orders behind the revenue. */
   orders: number;
-  /** Σ Order.total (completed + cashApproved). */
+  /** Σ Order.total (completed + cashApproved), GST included: what the Sales page shows. */
+  grossSales: number;
+  /** GST inside grossSales. */
+  tax: number;
+  /** grossSales − tax. */
   revenue: number;
   /** Recipe-ingredient cost of everything sold. */
   cogs: number;
@@ -485,7 +525,13 @@ export interface NetProfitReport {
   foodLoss: number;
   /** Σ Expense.amount — rent / salary / utilities (Expenses page). */
   expenses: number;
-  /** revenue − cogs − foodLoss − expenses. The true bottom line. */
+  /** Stock counts: worth of what was missing. Negative when more was found. */
+  stockMissing: number;
+  /** Cash Hub: cash not handed over. Negative when more came in. */
+  cashShort: number;
+  /** Paid on the Payroll page, on the day it was paid. */
+  salaries: number;
+  /** revenue − every cost above. The true bottom line. */
   netProfit: number;
   /** Σ Purchase.total for received purchases in range. CONTEXT ONLY — not subtracted; buying
    *  stock is inventory, it becomes a cost as it's sold (cogs) or wasted (foodLoss). */
@@ -496,6 +542,10 @@ export interface NetProfitReport {
   expenseByCategory: { name: string; value: number }[];
   /** Sorted by value desc, positive only. */
   wasteByReason: { name: string; value: number }[];
+  /** Sold dishes without a recipe: their food cost counts as 0. */
+  noRecipe: string[];
+  /** Only when asked for with `breakEven`. */
+  breakEven: BreakEven | null;
 }
 
 export interface DealInsights {
@@ -840,10 +890,16 @@ export const reportService = {
     const res = await api.get<{ success: boolean; data: TopItemsReport }>(`/reports/top-items?${q.toString()}`);
     return res.data;
   },
-  async getNetProfit(params: { outletId?: string; from: string; to: string }): Promise<NetProfitReport> {
+  async getOverview(now: { from: string; to: string }, before: { from: string; to: string }): Promise<OverviewReport> {
+    const q = new URLSearchParams({ from: now.from, to: now.to, beforeFrom: before.from, beforeTo: before.to });
+    const res = await api.get<{ success: boolean; data: OverviewReport }>(`/reports/overview?${q.toString()}`);
+    return res.data;
+  },
+  async getNetProfit(params: { outletId?: string; from: string; to: string; breakEven?: boolean }): Promise<NetProfitReport> {
     const q = new URLSearchParams({ from: params.from, to: params.to });
     if (params.outletId && params.outletId !== 'all') q.set('outletId', params.outletId);
     else q.set('outletId', 'all');
+    if (params.breakEven) q.set('breakEven', '1');
     const res = await api.get<{ success: boolean; data: NetProfitReport }>(`/reports/net-profit?${q.toString()}`);
     return res.data;
   },

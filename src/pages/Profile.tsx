@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { AuthenticatorCard } from "@/components/auth/AuthenticatorCard";
 import { useAuth } from "@/contexts/AuthContext";
 import { authService } from "@/services/auth.service";
+import { passwordProblem } from "@/lib/password";
 import { toast } from "sonner";
 
 const activityLog = [
@@ -52,12 +53,12 @@ const Profile = () => {
 
   const handleUpdatePassword = async () => {
     if (!currentPw) { toast.error("Current password is required"); return; }
-    if (newPw.length < 6) { toast.error("Password must be at least 6 characters"); return; }
-    if (newPw !== confirmPw) { toast.error("Passwords don't match"); return; }
+    const problem = passwordProblem(newPw, confirmPw);
+    if (problem) { toast.error(problem); return; }
     setSavingPw(true);
     try {
       await authService.changePassword(currentPw, newPw);
-      toast.success("Password changed successfully");
+      toast.success("Password changed. Your other devices are signed out.");
       setCurrentPw(""); setNewPw(""); setConfirmPw("");
     } catch (err: any) {
       toast.error(err.message || "Failed to change password");

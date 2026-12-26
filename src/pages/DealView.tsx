@@ -269,7 +269,7 @@ export default function DealView() {
 
         <div className="space-y-5">
           <Card className="shadow-xs border-border/80 overflow-hidden">
-            <CardHeader className="pb-3 border-b bg-muted/20"><CardTitle className="text-sm font-semibold text-foreground">How it has sold</CardTitle></CardHeader>
+            <CardHeader className="pb-3 border-b bg-muted/20"><CardTitle className="text-sm font-semibold text-foreground">How it has sold <span className="text-xs font-normal text-muted-foreground">without GST</span></CardTitle></CardHeader>
             <CardContent className="p-5">
               {!canReport ? <p className="text-sm text-muted-foreground">Sales figures need the Reports permission.</p> : (
                 <>
@@ -285,7 +285,7 @@ export default function DealView() {
           </Card>
           {canReport && (
             <Card className="shadow-xs border-border/80 overflow-hidden">
-              <CardHeader className="pb-3 border-b bg-muted/20"><CardTitle className="text-sm font-semibold text-foreground">Performance overview (per order)</CardTitle></CardHeader>
+              <CardHeader className="pb-3 border-b bg-muted/20"><CardTitle className="text-sm font-semibold text-foreground">Performance overview (per order) <span className="text-xs font-normal text-muted-foreground">without GST</span></CardTitle></CardHeader>
               <CardContent className="p-5">
                 <Line label="Share of all orders" value={ins ? `${ins.sharePct}%` : "..."} />
                 <Line label="Average order with this deal" value={ins?.dealAverage != null ? money(ins.dealAverage) : "No orders yet"} />

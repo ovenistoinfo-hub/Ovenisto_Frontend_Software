@@ -1,6 +1,6 @@
 import type { DealInput, DealRecord, DealTypeValue } from "@/services/deal.service";
 
-export const CUSTOMER_GROUPS = [["new", "New"], ["regular", "Regular"], ["vip", "VIP"], ["atRisk", "At risk"], ["lost", "Lost"]] as const;
+export const CUSTOMER_GROUPS = [["new", "New"], ["regular", "Regular"], ["vip", "VIP"], ["atRisk", "At risk"], ["lost", "Lost"], ["corporate", "Corporate"], ["member", "Loyalty members"]] as const;
 export const groupLabel = (key: string) => CUSTOMER_GROUPS.find(([k]) => k === key)?.[1] ?? key;
 
 /** The limit fields as the form holds them: strings, because empty must stay empty. */
