@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   Home, BarChart3, ShoppingCart, ChefHat, UtensilsCrossed, Store, Settings, Globe, Pizza, Factory, Package,
   DollarSign, ShoppingBag, CreditCard, ArrowLeftRight, Users, Clock, Bike, CalendarCheck, HeartHandshake,
-  LayoutGrid, Wifi, ClipboardList, UserCircle, IdCard, Coins, Ban, Tag, PartyPopper, Trash2, MessageSquareHeart, Gauge, type LucideIcon,
+  LayoutGrid, Wifi, ClipboardCheck, ClipboardList, UserCircle, IdCard, Coins, Ban, Tag, PartyPopper, Trash2, MessageSquareHeart, Gauge, type LucideIcon,
 } from "lucide-react";
 
 export interface NavChild { title: string; url: string; module?: string }
@@ -71,6 +71,7 @@ export const navSections: NavSection[] = [
     { title: "Suppliers", url: "/suppliers", icon: Store, module: "suppliers" },
     { title: "Transfers", url: "/transfers", icon: ArrowLeftRight, module: "transfers" },
     { title: "Demand lists", url: "/demands", icon: ClipboardList, module: "demands" },
+    { title: "Stock count", url: "/stock/count", icon: ClipboardCheck, module: "stock" },
     { title: "Wastage & damage", url: "/stock/adjustments", icon: Trash2, module: "stock" },
   ]},
   { label: "Customers & marketing", items: [

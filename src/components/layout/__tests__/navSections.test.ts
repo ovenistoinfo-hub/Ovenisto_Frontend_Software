@@ -48,7 +48,7 @@ const EXPECTED = [
   "/settings/website|settings|noSA",
   "/settings/wifi|branch-network",
   "/settings|settings|noSA",
-  "/stock/adjustments|stock",
+  "/stock/count|stock", "/stock/adjustments|stock",
   "/suppliers|suppliers",
   "/table-layout|table-layout",
   "/transfers|transfers",

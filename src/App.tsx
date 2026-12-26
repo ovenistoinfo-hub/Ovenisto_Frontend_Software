@@ -44,6 +44,7 @@ const Warehouses = lazy(() => import("./pages/Warehouses"));
 const KitchenStock = lazy(() => import("./pages/KitchenStock"));
 const Production = lazy(() => import("./pages/Production"));
 const StockAdjustments = lazy(() => import("./pages/stock/StockAdjustments"));
+const StockCount = lazy(() => import("./pages/stock/StockCount"));
 const Sales = lazy(() => import("./pages/Sales"));
 const Customers = lazy(() => import("./pages/Customers"));
 const CRM = lazy(() => import("./pages/CRM"));
@@ -150,6 +151,7 @@ function AppRoutes() {
       <Route path="/items/food-menu/edit/:id" element={<ProtectedRoute module="items"><AppLayout><FoodMenuForm /></AppLayout></ProtectedRoute>} />
       <Route path="/production" element={<ProtectedRoute module="production"><AppLayout><Production /></AppLayout></ProtectedRoute>} />
       <Route path="/stock/adjustments" element={<ProtectedRoute module="stock"><AppLayout><StockAdjustments /></AppLayout></ProtectedRoute>} />
+      <Route path="/stock/count" element={<ProtectedRoute module="stock"><AppLayout><StockCount /></AppLayout></ProtectedRoute>} />
       <Route path="/sales" element={<ProtectedRoute module="sales"><AppLayout><Sales /></AppLayout></ProtectedRoute>} />
       <Route path="/customers" element={<ProtectedRoute module="customers"><AppLayout><Customers /></AppLayout></ProtectedRoute>} />
       <Route path="/crm" element={<ProtectedRoute module="crm"><AppLayout><CRM /></AppLayout></ProtectedRoute>} />

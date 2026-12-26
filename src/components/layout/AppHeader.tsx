@@ -41,6 +41,7 @@ const breadcrumbConfig: Record<string, { label: string; parent?: { label: string
   "/production": { label: "Production" },
   "/stock": { label: "Overview", parent: { label: "Stock", url: "/stock" } },
   "/stock/low-stock": { label: "Low Stock Alerts", parent: { label: "Stock", url: "/stock" } },
+  "/stock/count": { label: "Stock count", parent: { label: "Stock", url: "/stock" } },
   "/stock/adjustments": { label: "Wastage & damage", parent: { label: "Stock", url: "/stock" } },
   "/stock/stock-take": { label: "Stock Take", parent: { label: "Stock", url: "/stock" } },
   "/sales": { label: "Sales" },
