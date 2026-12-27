@@ -510,6 +510,13 @@ const SelfOrder = () => {
   // discounts the total once they've added enough to qualify. A manually
   // entered Promo Code takes priority and pauses this check.
   useEffect(() => {
+    // A deal added after a promo code replaces it: the server refuses an order that has both.
+    if (cartHasLineDeal && manualCouponApplied) {
+      setAppliedCoupon(null);
+      setManualCouponApplied(false);
+      toast.info("Promo code removed: one offer per order");
+      return;
+    }
     if (manualCouponApplied || !table) return;
     if (cartTotal <= 0 || cartHasLineDeal) {
       setAppliedCoupon(null);

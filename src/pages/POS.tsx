@@ -46,7 +46,7 @@ import { Progress } from "@/components/ui/progress";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
 import { toast } from "sonner";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { NavDrawer } from "@/components/layout/NavDrawer";
 import { cn, formatPakistaniPhone, isValidPakistaniPhone } from "@/lib/utils";
 import { api, ApiError } from "@/services/api";
@@ -210,6 +210,7 @@ const CANCEL_RESPONSIBLE_ROLES = ['Cashier', 'Kitchen Staff', 'Kitchen Manager',
 const POS = () => {
   const { orders: localOrdersData, customers: customersList, foodMenuItems: localFoodMenuItems, foodCategories: localFoodCategories, modifiers: localModifiers, kitchens: localKitchens, ingredients, addItem, updateItem: updateDataItem, shifts, settings, riders: deliveryRiders, updateSettings } = useData();
   const { user, hasPermission, logout } = useAuth();
+  const navigate = useNavigate();
   const { markMine, isLikelyOwnEcho } = useSelfMutationGuard();
 
   // ── API data state (overrides localStorage) ──
@@ -654,6 +655,8 @@ const POS = () => {
   const [shiftLoading, setShiftLoading] = useState(true);
   const [showRegisterOpen, setShowRegisterOpen] = useState(true);
   const [showRegisterClose, setShowRegisterClose] = useState(false);
+  // Out of POS. A Cashier has no dashboard: "/" sent them straight back here, so they leave to Sales.
+  const exitPath = hasPermission("dashboard") ? "/" : "/sales";
   const [openingCashInput, setOpeningCashInput] = useState("");
   const [closingCashInput, setClosingCashInput] = useState("");
   const [closingNotes, setClosingNotes] = useState("");
@@ -2969,7 +2972,8 @@ const POS = () => {
         {/* Brand & Back Navigation Header */}
         <div className="h-12 lg:h-13 bg-card px-2.5 sm:px-3 border-b border-border/60 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-1.5 shrink-0">
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10 shrink-0" onClick={() => setShowRegisterClose(true)}>
+            {/* With no register open there is nothing to close: the arrow just leaves. */}
+            <Button aria-label="Exit POS" variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10 shrink-0" onClick={() => activeShift ? setShowRegisterClose(true) : navigate(exitPath)}>
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div className="flex items-center gap-1.5">
@@ -6249,7 +6253,7 @@ const POS = () => {
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10 motion-safe:transition-transform motion-safe:active:scale-95" onClick={logout}><LogOut className="h-4 w-4 mr-2" />Logout</Button>
-            {hasPermission("dashboard") && <Button variant="outline" asChild><Link to="/">Cancel & Exit</Link></Button>}
+            <Button variant="outline" asChild><Link to={exitPath}>Cancel & Exit</Link></Button>
             <Button className="gradient-primary text-primary-foreground" disabled={!openingCashInput} onClick={async () => {
               try {
                 const shift = await shiftService.openShift({ openingCash: Number(openingCashInput) });
@@ -6590,7 +6594,7 @@ const POS = () => {
                     notes:            closingNotes,
                   });
                   toast.success("Cash register closed successfully");
-                  window.location.href = "/";
+                  window.location.href = exitPath;
                 } catch (err: any) {
                   toast.error(err?.message || "Failed to close register");
                 }
