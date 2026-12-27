@@ -96,6 +96,7 @@ export function PeriodComparison({ outletId, currency }: { outletId: string; cur
     { label: "Food cost", now: now.cogs, before: before.cogs, better: null as Better, show: money },
     { label: "Gross profit", now: now.grossProfit, before: before.grossProfit, better: "higher" as Better, show: money },
     { label: "Salaries paid", now: now.salaries, before: before.salaries, better: "lower" as Better, show: money },
+    { label: "Customer claims", now: now.claims, before: before.claims, better: "lower" as Better, show: money },
     { label: "Missing stock and short cash", now: now.stockMissing + now.cashShort, before: before.stockMissing + before.cashShort, better: "lower" as Better, show: money },
   ] : [];
 

@@ -7,7 +7,7 @@ import type { BreakEven } from "@/services/report.service";
 const NO_ANSWER: Record<NonNullable<BreakEven["reason"]>, string> = {
   "no-sales": "No completed sales in these days yet, so there is nothing to work it out from.",
   "no-costs": "No expenses or salaries are recorded in these days. Add rent, bills and salaries to see it.",
-  "sold-at-a-loss": "Food, waste and shortages cost more than the sales bring in, so selling more can't cover the rest. Check prices and recipes first.",
+  "sold-at-a-loss": "Food, losses, packaging and delivery cost more than the sales bring in, so selling more can't cover the rest. Check prices and recipes first.",
 };
 
 /** How much the branch must sell a day before it earns anything. Always the last 30 days, whatever dates are picked above. */
@@ -63,7 +63,7 @@ export function BreakEvenCard({ data, money }: { data: BreakEven; money: (n: num
               : `${money(needed - data.salesPerDay)} more a day needed to break even`}
           </p>
           <p className="text-xs text-muted-foreground">
-            Rent, bills and salaries came to {money(data.fixedCosts)}. Out of every {money(100)} sold, {money(data.keptPct)} is left after food, waste and shortages. Sales here are without GST.
+            Rent, bills and salaries came to {money(data.fixedCosts)}. Out of every {money(100)} sold, {money(data.keptPct)} is left after food, losses, packaging and delivery. Sales here are without GST.
           </p>
         </>
       )}

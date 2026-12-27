@@ -21,7 +21,20 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/ui/page-header";
 import { TablePagination } from "@/components/TablePagination";
 
-const categories = ["Utilities", "Rent", "Salary", "Maintenance", "Marketing", "Misc"];
+// Keep in step with EXPENSE_CATEGORIES in the backend's profit.rules.ts.
+const categories = [
+  "Utilities", "Rent", "Salary", "Bonus", "Maintenance", "Marketing", "Campaigns",
+  "Packaging", "Delivery", "License & fees", "Taxes", "Customer claims", "Misc",
+];
+
+/** Shown under the category: these are easy to count twice. */
+const CATEGORY_HINTS: Record<string, string> = {
+  Salary: "Only pay that is not on the Payroll page.",
+  Bonus: "Only bonuses that are not on the Payroll page.",
+  Packaging: "Only packaging that is not kept in stock or in a recipe.",
+  Taxes: "Not GST. That is already taken off the sales.",
+  "Customer claims": "Money given back to a customer. Skip it if it came from the till and the cash was already counted short, or if the order was cancelled.",
+};
 
 /** "YYYY-MM-DD" from local Y/M/D parts — same reasoning as Sales.tsx's toYmd. */
 function toYmd(d: Date): string {
@@ -166,6 +179,9 @@ const Expenses = () => {
                   <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
                   <SelectContent>{categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                 </Select>
+                {CATEGORY_HINTS[form.category] && (
+                  <p key={form.category} className="text-xs text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-300">{CATEGORY_HINTS[form.category]}</p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label>Description</Label>

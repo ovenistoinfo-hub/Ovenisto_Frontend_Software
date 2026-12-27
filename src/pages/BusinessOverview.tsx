@@ -136,7 +136,7 @@ function Hours({ rows, money }: { rows: OverviewReport["hours"]; money: (n: numb
 function CostSplit({ n, grown }: { n: OverviewReport["now"]; grown: boolean }) {
   const rows = [
     { name: "Food", v: n.cogs }, { name: "Salaries", v: n.salaries }, { name: "Expenses", v: n.expenses },
-    { name: "Waste and shortages", v: n.foodLoss + n.stockMissing + n.cashShort }, { name: n.netProfit < 0 ? "Loss" : "Profit left", v: n.netProfit, result: true },
+    { name: "Losses", v: n.losses }, { name: n.netProfit < 0 ? "Loss" : "Profit left", v: n.netProfit, result: true },
   ].map((r) => ({ ...r, pct: share(r.v, n.revenue) ?? 0 }));
   const most = Math.max(1, ...rows.map((r) => Math.abs(r.pct)));
   return (

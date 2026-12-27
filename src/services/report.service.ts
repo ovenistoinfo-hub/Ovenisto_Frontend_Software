@@ -473,7 +473,7 @@ export interface TopItemsReport {
 export interface OverviewRow { key: string; name: string; qty: number; sale: number; sharePct: number; /** null: unknown, no recipe. */ profitPct: number | null }
 /** `workhorse`: sells a lot, earns little. `puzzle`: the other way round. */
 export type MenuGroup = "star" | "workhorse" | "puzzle" | "weak";
-type OverviewFigures = Pick<NetProfitReport, "orders" | "revenue" | "cogs" | "grossProfit" | "foodLoss" | "stockMissing" | "cashShort" | "expenses" | "salaries" | "netProfit" | "grossMarginPct" | "netMarginPct">;
+type OverviewFigures = Pick<NetProfitReport, "orders" | "revenue" | "cogs" | "grossProfit" | "foodLoss" | "stockMissing" | "cashShort" | "claims" | "losses" | "expenses" | "salaries" | "netProfit" | "grossMarginPct" | "netMarginPct">;
 
 /** Business overview: all sales figures without GST. */
 export interface OverviewReport {
@@ -496,9 +496,9 @@ export interface BreakEven {
   days: number;
   /** Why there is no answer; null when there is one. */
   reason: "no-sales" | "no-costs" | "sold-at-a-loss" | null;
-  /** Expenses + salaries. */
+  /** Expenses (without packaging, delivery and customer claims) + salaries. */
   fixedCosts: number;
-  /** Left of every 100 sold after food, waste and shortages. */
+  /** Left of every 100 sold after food, losses, packaging and delivery. */
   keptPct: number;
   salesPerDay: number;
   ordersPerDay: number;
@@ -523,12 +523,18 @@ export interface NetProfitReport {
   grossProfit: number;
   /** Σ WasteRecord.cost — expired / damaged / wasted stock (Stock Adjustments–Waste page). */
   foodLoss: number;
-  /** Σ Expense.amount — rent / salary / utilities (Expenses page). */
+  /** Σ Expense.amount without customer claims, which are in `losses` (Expenses page). */
   expenses: number;
   /** Stock counts: worth of what was missing. Negative when more was found. */
   stockMissing: number;
   /** Cash Hub: cash not handed over. Negative when more came in. */
   cashShort: number;
+  /** Expenses recorded as "Customer claims". */
+  claims: number;
+  /** foodLoss + stockMissing + cashShort + claims. */
+  losses: number;
+  /** CONTEXT ONLY: sales are already recorded after the discount. */
+  discounts: number;
   /** Paid on the Payroll page, on the day it was paid. */
   salaries: number;
   /** revenue − every cost above. The true bottom line. */

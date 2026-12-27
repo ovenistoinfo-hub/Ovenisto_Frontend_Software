@@ -901,7 +901,7 @@ const Dashboard = () => {
   // A count or a hand-over can also come out over: that adds to the profit.
   const takeOff = (n: number) => `${n < 0 ? "+" : "−"} ${money(n)}`;
   const salaryExpense = np?.expenseByCategory.find((e) => e.name === "Salary")?.value ?? 0;
-  // The same P&L as the lines below, charted. COGS/Food Loss/Expenses/Salaries are always
+  // The same P&L as the lines below, charted. COGS/Losses/Expenses/Salaries are always
   // >= 0 (magnitudes, never negative) and plotted as plain bars like every other chart on this
   // dashboard -- an earlier signed-bar version (dipping below zero) fought Recharts' negative-bar
   // label placement and looked squashed. Only Gross Profit/Net Profit can legitimately go
@@ -911,8 +911,7 @@ const Dashboard = () => {
     { name: "Net Sales", value: np.revenue, isCost: false },
     { name: "COGS", value: np.cogs, isCost: true },
     { name: "Gross Profit", value: np.grossProfit, isCost: false },
-    { name: "Food Loss", value: np.foodLoss, isCost: true },
-    { name: "Shortages", value: Math.max(0, np.stockMissing + np.cashShort), isCost: true },
+    { name: "Losses", value: Math.max(0, np.losses), isCost: true },
     { name: "Expenses", value: np.expenses, isCost: true },
     { name: "Salaries", value: np.salaries, isCost: true },
     { name: "Net Profit", value: np.netProfit, isCost: false },
@@ -3217,35 +3216,42 @@ const Dashboard = () => {
                         {np.grossProfit < 0 ? "− " : ""}{money(np.grossProfit)} <span className="text-[11px] font-normal text-muted-foreground">({np.grossMarginPct}%)</span>
                       </span>
                     </div>
-                    <div
-                      className="flex items-center justify-between px-4 py-2.5 cursor-pointer hover:bg-muted/30 transition-colors group/row"
-                      onClick={() => goToWaste()}
-                      title="View Details on Stock Adjustments — Waste"
-                    >
-                      <span className="text-muted-foreground">
-                        − Food Loss <span className="text-[11px]">(expired / damaged / wasted stock)</span>
-                        <ChevronRight className="ml-1 inline h-3 w-3 text-muted-foreground transition-transform group-hover/row:translate-x-0.5" />
-                      </span>
-                      <span className="tabular-nums text-muted-foreground whitespace-nowrap">− {money(np.foodLoss)}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-                      <span className="text-muted-foreground">− Missing Stock <span className="text-[11px]">(found in stock counts)</span></span>
-                      <span className="tabular-nums text-muted-foreground whitespace-nowrap">{takeOff(np.stockMissing)}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-                      <span className="text-muted-foreground">− Cash Short <span className="text-[11px]">(not handed over in Cash Hub)</span></span>
-                      <span className="tabular-nums text-muted-foreground whitespace-nowrap">{takeOff(np.cashShort)}</span>
+                    <div className="py-1.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-500">
+                      <div className="flex items-center justify-between gap-3 px-4 py-1.5">
+                        <span className="text-muted-foreground">− Losses</span>
+                        <span className="tabular-nums text-muted-foreground whitespace-nowrap">{takeOff(np.losses)}</span>
+                      </div>
+                      {[
+                        { label: "Food loss", hint: "expired, damaged, wasted", value: np.foodLoss, open: () => goToWaste() },
+                        { label: "Missing stock", hint: "found in stock counts", value: np.stockMissing },
+                        { label: "Cash short", hint: "not handed over in Cash Hub", value: np.cashShort },
+                        { label: "Customer claims", hint: "from Expenses", value: np.claims, open: () => goToExpenses("Customer claims") },
+                      ].map(({ label, hint, value, open }) => {
+                        const line = (
+                          <>
+                            <span className="text-muted-foreground">
+                              {label} <span className="text-[11px]">({hint})</span>
+                              {open && <ChevronRight className="ml-1 inline h-3 w-3 motion-safe:transition-transform group-hover/row:translate-x-0.5" aria-hidden />}
+                            </span>
+                            <span className="tabular-nums text-muted-foreground whitespace-nowrap">{value < 0 ? "+ " : ""}{money(value)}</span>
+                          </>
+                        );
+                        const row = "flex w-full items-center justify-between gap-3 py-1.5 pl-8 pr-4 text-left text-xs";
+                        return open
+                          ? <button key={label} type="button" onClick={open} className={cn(row, "group/row hover:bg-muted/30 transition-colors motion-safe:active:scale-[0.99]")}>{line}</button>
+                          : <div key={label} className={row}>{line}</div>;
+                      })}
                     </div>
                     <div
                       className="flex items-center justify-between px-4 py-2.5 cursor-pointer hover:bg-muted/30 transition-colors group/row"
                       onClick={() => goToExpenses()}
                       title="View Details on Expenses"
                     >
-                      <span className="text-muted-foreground inline-flex items-center gap-1">
-                        − Expenses <span className="text-[11px]">(rent / bills / other)</span>
-                        <ChevronRight className="h-3 w-3 text-muted-foreground transition-transform group-hover/row:translate-x-0.5" />
+                      <span className="text-muted-foreground">
+                        − Expenses <span className="text-[11px]">({np.claims > 0 ? "without customer claims" : "rent / bills / other"})</span>
+                        <ChevronRight className="ml-1 inline h-3 w-3 text-muted-foreground transition-transform group-hover/row:translate-x-0.5" />
                       </span>
-                      <span className="tabular-nums text-muted-foreground">− {money(np.expenses)}</span>
+                      <span className="tabular-nums text-muted-foreground whitespace-nowrap">− {money(np.expenses)}</span>
                     </div>
                     <div className="flex items-center justify-between gap-3 px-4 py-2.5">
                       <span className="text-muted-foreground">− Salaries <span className="text-[11px]">(paid on the Payroll page)</span></span>
@@ -3261,6 +3267,12 @@ const Dashboard = () => {
                       </span>
                     </div>
                   </div>
+
+                  {np.discounts > 0 && (
+                    <p className="text-xs text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500">
+                      Discounts given: <span className="font-medium tabular-nums text-foreground">{money(np.discounts)}</span>. Sales above are already after them, so they are not taken off again.
+                    </p>
+                  )}
 
                   {/* Net Profit Breakdown chart — the same P&L as the waterfall above,
                       charted. COGS/Food Loss/Expenses are plotted as their magnitude (never
