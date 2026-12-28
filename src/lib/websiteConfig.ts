@@ -4,6 +4,8 @@ export interface WebsiteConfig {
   freeDeliveryAbove: number | null;
   minOrder: number;
   prepTimeMinutes: number;
+  /** Rider's way to the customer; the website adds it to the prep time of a delivery. */
+  travelTimeMinutes: number;
   reservationsEnabled: boolean;
   location: { lat: number; lng: number } | null;
   /** Opening hours, 24h "HH:mm" PKT. A `close` at or before `open` means it closes after midnight. */
@@ -136,6 +138,7 @@ export function parseWebsiteConfig(raw: unknown): WebsiteConfig {
     freeDeliveryAbove: null,
     minOrder: 0,
     prepTimeMinutes: 30,
+    travelTimeMinutes: 20,
     reservationsEnabled: false,
     location: null,
     hours: null,
@@ -176,7 +179,7 @@ export function parseWebsiteConfig(raw: unknown): WebsiteConfig {
 
   const firstOrderDiscount = parseFirstOrderDiscount(obj.firstOrderDiscount);
 
-  return { enabled, deliveryFee, freeDeliveryAbove, minOrder, prepTimeMinutes, reservationsEnabled, location, hours, mealHours, onlinePayment, firstOrderDiscount };
+  return { enabled, deliveryFee, freeDeliveryAbove, minOrder, prepTimeMinutes, travelTimeMinutes: parseNumber(obj.travelTimeMinutes, defaults.travelTimeMinutes), reservationsEnabled, location, hours, mealHours, onlinePayment, firstOrderDiscount };
 }
 
 export function buildWebsiteConfig(raw: unknown, form: WebsiteConfig): Record<string, unknown> {
@@ -201,6 +204,7 @@ export function buildWebsiteConfig(raw: unknown, form: WebsiteConfig): Record<st
   base.freeDeliveryAbove = form.freeDeliveryAbove;
   base.minOrder = form.minOrder;
   base.prepTimeMinutes = form.prepTimeMinutes;
+  base.travelTimeMinutes = form.travelTimeMinutes;
   if (form.location) {
     base.location = form.location;
   } else {

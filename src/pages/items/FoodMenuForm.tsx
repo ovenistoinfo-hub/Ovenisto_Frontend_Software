@@ -888,7 +888,7 @@ const FoodMenuForm = () => {
               </div>
               <ToggleRow id="is-new" label={'Show in "New on the menu"'} hint={'Listed on the website\'s home page with a "New" tag.'} checked={isNew} onChange={setIsNew} />
               <div className="rounded-lg border border-border/60 bg-muted/20 px-3 py-2.5 space-y-2">
-                <Label htmlFor="advance-hours" className="text-sm font-medium">Book ahead for reservations</Label>
+                <Label htmlFor="advance-hours" className="text-sm font-medium">Order ahead on the website</Label>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {/* Quick picks; any 1–720 can still be typed */}
                   {([["None", ""], ["6h", "6"], ["12h", "12"], ["24h", "24"], ["48h", "48"]] as const).map(([label, value]) => (
@@ -905,8 +905,8 @@ const FoodMenuForm = () => {
                 </div>
                 <p className="text-[11px] text-muted-foreground">
                   {Number(advanceHours) >= 1
-                    ? `A website reservation with this dish must be made at least ${Math.min(720, Math.floor(Number(advanceHours)))} hours ahead. Normal orders are not affected.`
-                    : "For slow-cooked dishes such as a whole roast. The website lists them under Advance-Order Dishes."}
+                    ? `Website customers must order this dish at least ${Math.min(720, Math.floor(Number(advanceHours)))} hours ahead. POS orders are not affected.`
+                    : "For slow-cooked dishes such as a whole roast. The website lists them under Slow-cooked specials."}
                 </p>
               </div>
             </div>

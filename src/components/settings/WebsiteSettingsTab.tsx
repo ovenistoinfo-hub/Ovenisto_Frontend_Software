@@ -24,6 +24,7 @@ interface Draft {
   freeDelivery: string;
   minOrder: string;
   prepTime: string;
+  travelTime: string;
   firstPct: string;
   lat: string;
   lng: string;
@@ -35,6 +36,7 @@ const draftFrom = (c: WebsiteConfig): Draft => ({
   freeDelivery: c.freeDeliveryAbove !== null ? String(c.freeDeliveryAbove) : "",
   minOrder: String(c.minOrder),
   prepTime: String(c.prepTimeMinutes),
+  travelTime: String(c.travelTimeMinutes),
   firstPct: c.firstOrderDiscount.percent ? String(c.firstOrderDiscount.percent) : "",
   lat: c.location ? String(c.location.lat) : "",
   lng: c.location ? String(c.location.lng) : "",
@@ -107,6 +109,8 @@ export function WebsiteSettingsTab() {
       deliveryFee: dFee,
       minOrder: mOrder,
       prepTimeMinutes: pTime,
+      // Never above 180: the field stops it while typing.
+      travelTimeMinutes: Number(draft.travelTime) || 0,
       freeDeliveryAbove: fdAbove,
       location: finalLocation,
       firstOrderDiscount: { enabled: form.firstOrderDiscount.enabled, percent: isNaN(firstPct) ? 0 : firstPct },
@@ -244,6 +248,9 @@ export function WebsiteSettingsTab() {
               </Field>
               <Field id="ws-prep" label="Prep time (minutes)" hint="1 to 180.">
                 <Input id="ws-prep" type="number" min="1" max="180" disabled={isDisabled} value={draft.prepTime} onChange={(e) => set("prepTime", e.target.value)} />
+              </Field>
+              <Field id="ws-travel" label="Delivery travel time (minutes)" hint="Added to the prep time: customers see “about X min”.">
+                <Input id="ws-travel" inputMode="numeric" disabled={isDisabled} value={draft.travelTime} onChange={(e) => { const v = e.target.value; if (/^\d{0,3}$/.test(v) && Number(v) <= 180) set("travelTime", v); }} />
               </Field>
             </div>
             <p className="flex items-center gap-1.5 rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
