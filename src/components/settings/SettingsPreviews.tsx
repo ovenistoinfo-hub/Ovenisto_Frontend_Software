@@ -61,7 +61,7 @@ export function WebsitePreview(p: {
           <div className={cn("rounded-lg px-2 py-2.5 text-center font-semibold", ok ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
             {!p.open ? "Ordering closed" : !c.meetsMinOrder ? `Minimum order ${rs(p.minOrder)}` : p.cardPayment ? "Pay by card or cash" : "Place order, pay cash"}
           </div>
-          <p className="text-center text-muted-foreground">Ready in about {p.prepMinutes} minutes</p>
+          <p className="text-center text-muted-foreground">At the door in about {p.prepMinutes} minutes</p>
         </div>
       </div>
     </PreviewCard>

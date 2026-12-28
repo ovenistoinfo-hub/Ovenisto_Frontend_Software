@@ -224,7 +224,7 @@ export function WebsiteSettingsTab() {
             fee={Number(draft.deliveryFee) || 0}
             freeAbove={draft.freeDelivery.trim() === "" ? null : Number(draft.freeDelivery) || 0}
             minOrder={Number(draft.minOrder) || 0}
-            prepMinutes={Number(draft.prepTime) || 0}
+            prepMinutes={(Number(draft.prepTime) || 0) + (Number(draft.travelTime) || 0)}
             firstPct={offerOn ? examplePct : 0}
           />
         }
