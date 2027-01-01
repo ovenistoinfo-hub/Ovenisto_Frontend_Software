@@ -229,8 +229,8 @@ const Users = () => {
     if (emp) {
       const fullName = [emp.firstName, emp.lastName].filter(Boolean).join(" ");
       const empDesig = emp.designation.toLowerCase();
-      const matchingRole = availableRoles.find(r =>
-        r.toLowerCase() === empDesig ||
+      // The exact name first: "Kitchen Manager" also contains "Manager", and would get that bigger role.
+      const matchingRole = availableRoles.find(r => r.toLowerCase() === empDesig) ?? availableRoles.find(r =>
         empDesig.includes(r.toLowerCase()) ||
         r.toLowerCase().includes(empDesig)
       );
@@ -671,10 +671,13 @@ const Users = () => {
 
                 {unlinkedEmployees.length === 0 ? (
                   <div className="p-3.5 rounded-lg bg-card border border-border/80 text-xs text-muted-foreground flex items-center justify-between">
-                    <span>No unlinked employees found waiting for a login.</span>
-                    <Link to="/employees" className="text-primary font-bold hover:underline flex items-center gap-1">
-                      Onboard Employee →
-                    </Link>
+                    {/* A Super Admin has no "Add Employee" on Staff records: that page is the branch Admin's. */}
+                    <span>{isSuperAdmin ? "Nobody is waiting for a login. The branch Admin first adds the person in Staff records, then they show here." : "No unlinked employees found waiting for a login."}</span>
+                    {!isSuperAdmin && (
+                      <Link to="/employees" className="text-primary font-bold hover:underline flex items-center gap-1">
+                        Onboard Employee →
+                      </Link>
+                    )}
                   </div>
                 ) : (
                   <Select value={selectedEmployeeId} onValueChange={handleEmployeeSelect}>

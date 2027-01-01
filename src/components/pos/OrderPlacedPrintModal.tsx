@@ -13,6 +13,9 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
+import { useData } from "@/contexts/DataContext";
+import { websiteContentService } from "@/services/siteContent.service";
 
 export interface OrderSlipItem {
   id?: string;
@@ -66,6 +69,19 @@ export interface OrderPlacedPrintModalProps {
 
 type PreviewMode = "kot" | "bill" | "both" | null;
 
+/** What every customer bill carries besides the order: the logo on top, the closing line at the bottom. */
+type BillBranding = { logo: string; message: string };
+const WEBSITE = "www.ovenisto.com";
+
+/** Names, addresses and notes come from customers, and the print page is built as HTML. */
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export function escapeDeep<T>(v: T): T {
+  if (typeof v === "string") return esc(v) as T;
+  if (Array.isArray(v)) return v.map(escapeDeep) as T;
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, escapeDeep(x)])) as T;
+  return v;
+}
+
 /** Send thermal HTML content to a hidden iframe and trigger native print */
 export function printThermalDocument(htmlContent: string) {
   const iframe = document.createElement("iframe");
@@ -83,7 +99,8 @@ export function printThermalDocument(htmlContent: string) {
     doc.write(htmlContent);
     doc.close();
     iframe.contentWindow?.focus();
-    setTimeout(() => {
+    // The logo has to be there before the paper starts.
+    Promise.all([...doc.images].map((img) => img.decode().catch(() => {}))).then(() => setTimeout(() => {
       try {
         iframe.contentWindow?.print();
       } catch (err) {
@@ -94,7 +111,7 @@ export function printThermalDocument(htmlContent: string) {
           document.body.removeChild(iframe);
         }
       }, 1500);
-    }, 300);
+    }, 300));
   }
 }
 
@@ -134,7 +151,7 @@ function generateKOTHtml(slip: PlacedOrderSlipData): string {
 }
 
 /** Generate HTML for Customer Bill */
-function generateBillHtml(slip: PlacedOrderSlipData): string {
+function generateBillHtml(slip: PlacedOrderSlipData, brand: BillBranding): string {
   const cur = slip.currency || "Rs.";
   const itemsHtml = slip.items.map((item) => {
     const itemTotal = item.price * item.qty - (item.discount || 0);
@@ -154,10 +171,9 @@ function generateBillHtml(slip: PlacedOrderSlipData): string {
 
   return `
     <div style="text-align: center; margin-bottom: 6px;">
+      <img src="${brand.logo}" alt="" style="display: block; margin: 0 auto 4px; height: 60px; max-width: 150px; object-fit: contain;" />
       <div style="font-size: 16px; font-weight: 900; letter-spacing: 0.5px;">${slip.restaurantName || "OVENISTO"}</div>
       <div style="font-size: 12px; font-weight: 700; margin-top: 1px;">Customer Bill</div>
-      ${slip.restaurantAddress ? `<div style="font-size: 10px; color: #444; margin-top: 1px;">${slip.restaurantAddress}</div>` : ""}
-      ${slip.restaurantPhone ? `<div style="font-size: 10px; color: #444;">Tel: ${slip.restaurantPhone}</div>` : ""}
     </div>
     <div style="border-bottom: 1px dashed #000; margin: 6px 0;"></div>
     <div style="font-size: 11px; line-height: 1.4;">
@@ -220,8 +236,12 @@ function generateBillHtml(slip: PlacedOrderSlipData): string {
     <div style="font-size: 11px; line-height: 1.4;">
       <div>Paid via ${slip.paymentMethod || "Cash"}</div>
     </div>
-    <div style="text-align: center; font-size: 11px; margin-top: 10px; font-weight: 600;">
-      Thank you for visiting!
+    <div style="border-bottom: 1px dashed #000; margin: 6px 0;"></div>
+    <div style="text-align: center; font-size: 10px; line-height: 1.45;">
+      <div style="font-size: 11px; font-weight: 700; white-space: pre-line;">${brand.message}</div>
+      ${slip.restaurantAddress ? `<div>${slip.restaurantAddress}</div>` : ""}
+      ${slip.restaurantPhone ? `<div>Tel: ${slip.restaurantPhone}</div>` : ""}
+      <div>${WEBSITE}</div>
     </div>
   `;
 }
@@ -263,7 +283,7 @@ function wrapInThermalHtml(title: string, innerHtml: string): string {
     }
   </style>
 </head>
-<body onload="window.print()">
+<body>
   ${innerHtml}
 </body>
 </html>`;
@@ -277,6 +297,13 @@ export const OrderPlacedPrintModal: React.FC<OrderPlacedPrintModalProps> = ({
   directMode,
 }) => {
   const [previewMode, setPreviewMode] = useState<PreviewMode>(directMode ?? null);
+  // The website's logo (Settings → Website → Logo), so one upload changes both. Nothing uploaded, or offline = the built-in one.
+  const { data: content } = useQuery({ queryKey: ["website-content-public"], queryFn: () => websiteContentService.getPublic(), staleTime: 10 * 60_000, retry: false });
+  const { settings } = useData();
+  const brand: BillBranding = {
+    logo: content?.logo || `${window.location.origin}/logo.webp`,
+    message: settings?.receiptHeader?.trim() || "Thank you for visiting!",
+  };
 
   // The component instance is reused across different orders/opens, so re-sync each time the
   // dialog opens rather than only on mount -- otherwise a second directMode open would still
@@ -300,25 +327,27 @@ export const OrderPlacedPrintModal: React.FC<OrderPlacedPrintModalProps> = ({
   const handlePrint = (mode: "kot" | "bill" | "both") => {
     let content = "";
     let title = "";
+    const slip = escapeDeep(slipData);
+    const safeBrand = escapeDeep(brand);
 
     if (mode === "kot") {
       title = `KOT - #${slipData.orderNumber}`;
-      content = generateKOTHtml(slipData);
+      content = generateKOTHtml(slip);
       toast.success(`Kitchen Order Ticket #${slipData.orderNumber} sent to printer!`);
     } else if (mode === "bill") {
       title = `Bill - #${slipData.orderNumber}`;
-      content = generateBillHtml(slipData);
+      content = generateBillHtml(slip, safeBrand);
       toast.success(`Customer Bill #${slipData.orderNumber} sent to printer!`);
     } else {
       title = `KOT + Bill - #${slipData.orderNumber}`;
       content = `
-        ${generateKOTHtml(slipData)}
+        ${generateKOTHtml(slip)}
         <div style="border-bottom: 2px dashed #000; margin: 18px 0; position: relative; text-align: center;">
           <span style="background: #fff; padding: 0 8px; font-size: 9px; letter-spacing: 2px; color: #555; position: relative; top: -7px;">
             ✂ CUT HERE
           </span>
         </div>
-        ${generateBillHtml(slipData)}
+        ${generateBillHtml(slip, safeBrand)}
       `;
       toast.success(`KOT + Customer Bill #${slipData.orderNumber} sent to printer!`);
     }
@@ -530,14 +559,9 @@ export const OrderPlacedPrintModal: React.FC<OrderPlacedPrintModalProps> = ({
                 {(previewMode === "bill" || previewMode === "both") && (
                   <div className="space-y-3">
                     <div className="text-center space-y-0.5">
+                      <img src={brand.logo} alt="" className="mx-auto mb-1.5 h-[60px] w-auto max-w-[150px] object-contain" />
                       <p className="font-black text-sm tracking-wider">{slipData.restaurantName || "OVENISTO"}</p>
                       <p className="text-xs font-bold text-zinc-700">Customer Bill</p>
-                      {slipData.restaurantAddress && (
-                        <p className="text-[10px] text-zinc-600">{slipData.restaurantAddress}</p>
-                      )}
-                      {slipData.restaurantPhone && (
-                        <p className="text-[10px] text-zinc-600">Tel: {slipData.restaurantPhone}</p>
-                      )}
                     </div>
 
                     <div className="border-b border-dashed border-black/80 my-2" />
@@ -625,8 +649,13 @@ export const OrderPlacedPrintModal: React.FC<OrderPlacedPrintModalProps> = ({
                       <p>Paid via {slipData.paymentMethod || "Cash"}</p>
                     </div>
 
-                    <div className="text-center font-bold text-[11px] pt-1">
-                      Thank you for visiting!
+                    <div className="border-b border-dashed border-black/80 my-2" />
+
+                    <div className="text-center text-[10px] space-y-0.5">
+                      <p className="whitespace-pre-line break-words text-[11px] font-bold">{brand.message}</p>
+                      {slipData.restaurantAddress && <p className="break-words">{slipData.restaurantAddress}</p>}
+                      {slipData.restaurantPhone && <p>Tel: {slipData.restaurantPhone}</p>}
+                      <p>{WEBSITE}</p>
                     </div>
                   </div>
                 )}

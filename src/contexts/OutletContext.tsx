@@ -24,7 +24,9 @@ export function OutletProvider({ children }: { children: ReactNode }) {
     const next = user?.role === "Super Admin" ? "all" : (user?.outletId || "all");
     setSelected(next);
     outletStore.set(next);
-  }, [user]);
+    // Not on every new `user` object: /auth/me brings one after a reload, and that put a Super Admin's page back
+    // on "all" while it still showed a branch, so everything they created there was refused.
+  }, [user?.id, user?.role, user?.outletId]);
 
   return (
     <OutletContext.Provider value={{ selectedOutletId }}>

@@ -76,14 +76,16 @@ export function ReceiptPreview(p: { name: string; address: string; phone: string
     <PreviewCard title="Printed receipt">
       {/* Receipt paper stays white in both themes. */}
       <div className="rounded-md border border-border bg-white p-4 text-center text-xs leading-relaxed text-black">
-        <p className="break-words text-base font-bold">{p.name || "Business name"}</p>
-        <p className="break-words">{p.address}</p>
-        <p>{p.phone}</p>
-        {p.header && <p className="my-2 break-words font-medium">{p.header}</p>}
+        <p className="mb-2 break-words text-base font-bold">{p.name || "Business name"}</p>
         <div className="border-t border-dashed border-black/40 pt-2 text-left">
           <Line label="2 x Example item" value={rs(sub)} />
           <Line label={`${p.taxName} ${p.taxRate}%`} value={rs(tax)} />
           <Line label="Total" value={rs(sub + tax)} className="text-sm font-bold" />
+        </div>
+        <div className="mt-2 border-t border-dashed border-black/40 pt-2">
+          <p className="break-words font-medium">{p.header || "Thank you for visiting!"}</p>
+          <p className="break-words">{p.address}</p>
+          <p>{p.phone}</p>
         </div>
       </div>
     </PreviewCard>

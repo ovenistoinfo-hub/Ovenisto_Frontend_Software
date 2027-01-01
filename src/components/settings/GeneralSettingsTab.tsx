@@ -265,7 +265,7 @@ export function GeneralSettingsTab() {
               <Input id="gs-taxrate" type="number" min="0" max="100" value={form.taxRate} onChange={(e) => set("taxRate", e.target.value)} />
             </Field>
           </div>
-          <Field id="gs-receipt" label="Receipt header" hint="Printed at the top of customer bills.">
+          <Field id="gs-receipt" label="Receipt message" hint="Printed at the bottom of customer bills. The logo on top is changed in Website → Website content.">
             <Textarea id="gs-receipt" rows={2} value={form.receiptHeader} onChange={(e) => set("receiptHeader", e.target.value)} />
           </Field>
         </Section>

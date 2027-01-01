@@ -1080,7 +1080,7 @@ Orders placed on the public website arrive as Delivery / Take Away orders with
 ## Website extras (2026-10-14, uncommitted)
 - **Food Menu form → "Website" block:**
   - a "Show in New on the menu" switch (`isNew`);
-  - "Book ahead (hours)" (`advanceHours`, 1–720; empty = any time).
+  - "Order ahead on the website" (`advanceHours`, 1–720; empty = any time; POS orders are not affected).
   - The Food Menu list shows "New" and "Book Xh ahead" badges.
 - **Settings → Website:**
   - A First-order discount switch + percent (1–90), stored in `websiteConfig.firstOrderDiscount`.
@@ -1401,3 +1401,8 @@ Sales − GST − food cost − food loss − missing stock − cash short − e
 ## Stock count and QR add-ons
 - **Stock count (2026-12-26):** staff page `/stock/count` ("Stock count", permission `stock`); `GET/POST /stock/takes`, rules in `stock/stock.count.ts`. One POST = one finished count of ONE warehouse: only the ingredients sent change, each `WarehouseStock` is set to the count, `Ingredient.currentStock` moves by the difference, missing stock leaves `StockBatch` first to expire first. The difference is worked out against the stock at the moment of saving, under a row lock. Its value (purchase price) is the "missing stock" line of Net Profit. Warehouses per role are the same as Wastage & damage. The old start/complete pair, which overwrote the chain-wide stock, is gone. Half-typed counts stay in localStorage per warehouse.
 - **QR orders carry `modifierIds` (2026-12-26)**, so their add-ons take stock like POS and website orders.
+
+## Customer bill (2027-01-01)
+- `OrderPlacedPrintModal`: logo on top = the website's logo (`/website/content`, set in Settings → Website → Website content by a branch Admin; built-in `public/logo.webp` when none). At the bottom the
+  "Receipt message" (`receiptHeader`, never printed before), branch address, phone and site. Text is escaped (`escapeDeep`) before it becomes print HTML, and it prints once (no `onload` print).
+- Keep it like the website's `components/orders/Bill.tsx`. **No FBR mark on a bill until the branch is really connected to FBR.**

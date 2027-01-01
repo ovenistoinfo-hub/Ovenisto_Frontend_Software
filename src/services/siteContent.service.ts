@@ -145,6 +145,11 @@ export const websiteContentService = {
     const res = await api.get<{ success: boolean; data: WebsiteContent }>('/site-content/website');
     return res.data;
   },
+  /** Open to every role: the settings read above is for those who edit it. */
+  async getPublic(): Promise<WebsiteContent> {
+    const res = await api.get<{ success: boolean; data: WebsiteContent }>('/website/content');
+    return res.data;
+  },
   async save(data: WebsiteContent): Promise<WebsiteContent> {
     const res = await api.put<{ success: boolean; data: WebsiteContent }>('/site-content/website', data);
     return res.data;
