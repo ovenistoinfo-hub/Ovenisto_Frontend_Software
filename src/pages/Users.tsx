@@ -671,13 +671,10 @@ const Users = () => {
 
                 {unlinkedEmployees.length === 0 ? (
                   <div className="p-3.5 rounded-lg bg-card border border-border/80 text-xs text-muted-foreground flex items-center justify-between">
-                    {/* A Super Admin has no "Add Employee" on Staff records: that page is the branch Admin's. */}
-                    <span>{isSuperAdmin ? "Nobody is waiting for a login. The branch Admin first adds the person in Staff records, then they show here." : "No unlinked employees found waiting for a login."}</span>
-                    {!isSuperAdmin && (
-                      <Link to="/employees" className="text-primary font-bold hover:underline flex items-center gap-1">
-                        Onboard Employee →
-                      </Link>
-                    )}
+                    <span>Nobody is waiting for a login. Add the person in Staff records first, then they show here.</span>
+                    <Link to="/employees" className="text-primary font-bold hover:underline flex shrink-0 items-center gap-1">
+                      Onboard Employee →
+                    </Link>
                   </div>
                 ) : (
                   <Select value={selectedEmployeeId} onValueChange={handleEmployeeSelect}>

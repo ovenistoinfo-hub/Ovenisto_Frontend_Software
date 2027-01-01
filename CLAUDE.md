@@ -1410,3 +1410,5 @@ Sales − GST − food cost − food loss − missing stock − cash short − e
 ## Tax tab and PRA number (2027-01-01)
 - Settings → Tax (`components/settings/TaxTab.tsx`, `services/tax.service.ts`), only for Super Admin and Admin (module `tax-authority`, in no role's list on purpose).
 - `OrderPlacedPrintModal` asks `POST /tax/bill/:orderNumber` when a bill is shown; that reports the bill first if it is paid. Print waits for the answer (5 s at most on the server). Not connected or no internet = the bill prints as before.
+
+- **Super Admin may add and edit staff (owner, 2027-01-01):** Staff records adds to the branch chosen at the top; with "All Outlets" it asks for one first. The July 2026 rule that hid the button from them is gone.

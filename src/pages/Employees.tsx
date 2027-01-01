@@ -70,7 +70,7 @@ const formatPhone = (val: string): string => {
 const Employees = () => {
   const { user } = useAuth();
   const isSuperAdmin = user?.role === "Super Admin";
-  const canManage = !isSuperAdmin && ["Super Admin", "Admin", "Manager", "Store Manager"].includes(user?.role ?? "");
+  const canManage = ["Super Admin", "Admin", "Manager", "Store Manager"].includes(user?.role ?? "");
   const canEditOrDelete = ["Super Admin", "Admin"].includes(user?.role ?? "");
   const canSeeActionsColumn = ["Super Admin", "Admin", "Manager", "Store Manager"].includes(user?.role ?? "");
   const { outletId, setOutletId, outlets } = useOutletFilter();
@@ -104,14 +104,24 @@ const Employees = () => {
   const [viewEmployee, setViewEmployee] = useState<EmployeeRecord | null>(null);
 
   const { data: supervisors = [] } = useQuery({
-    queryKey: ["supervisor-options", editingId],
+    queryKey: ["supervisor-options", editingId, outletId],
     queryFn: () => employeeService.getSupervisorOptions(editingId ?? undefined),
     enabled: showForm,
   });
 
   const resetForm = () => { setShowForm(false); setEditingId(null); setForm({ ...emptyForm, email: "@ovenisto.com" }); setActiveTab("basic"); };
 
-  const openAdd = () => { setEditingId(null); setForm({ ...emptyForm, email: "@ovenisto.com" }); setActiveTab("basic"); setShowForm(true); };
+  // A Super Admin adds to the branch chosen at the top, so there has to be one.
+  const noBranch = isSuperAdmin && outletId === "all";
+  const branchName = isSuperAdmin ? outlets.find(o => o.id === outletId)?.name : undefined;
+  const pickBranch = (id: string) => {
+    setOutletId(id);
+    if (!showForm) return;
+    if (editingId) resetForm(); // the person being edited belongs to the other branch
+    else setForm(p => ({ ...p, supervisorId: "" })); // so does the supervisor picked so far
+  };
+
+  const openAdd = () => { if (noBranch) { toast.error("Choose a branch at the top first"); return; } setEditingId(null); setForm({ ...emptyForm, email: "@ovenisto.com" }); setActiveTab("basic"); setShowForm(true); };
 
   const openEdit = (e: EmployeeRecord) => {
     setEditingId(e.id);
@@ -338,6 +348,7 @@ const Employees = () => {
   };
 
   const handleSave = async () => {
+    if (!editingId && noBranch) { toast.error("Choose a branch at the top first"); return; }
     if (!validateBasic()) return;
     if (!validatePositional()) return;
     if (!validateBiographical()) return;
@@ -457,7 +468,7 @@ const Employees = () => {
         subtitle={`${list.length} employee records`}
         actions={
           <div className="flex items-center gap-2">
-            <OutletFilterSelect outletId={outletId} setOutletId={setOutletId} outlets={outlets} isSuperAdmin={isSuperAdmin} />
+            <OutletFilterSelect outletId={outletId} setOutletId={pickBranch} outlets={outlets} isSuperAdmin={isSuperAdmin} />
             {canManage && <Button className="gradient-primary text-primary-foreground" onClick={openAdd}><Plus className="h-4 w-4 mr-2" />Add Employee</Button>}
           </div>
         }
@@ -466,7 +477,7 @@ const Employees = () => {
       {showForm && canManage && (
         <Card className="shadow-sm border-primary/30 bg-primary/[0.02]">
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
-            <Label className="text-xs text-muted-foreground uppercase tracking-wider">{editingId ? "Edit" : "Add"} Employee</Label>
+            <Label className="text-xs text-muted-foreground uppercase tracking-wider">{editingId ? "Edit" : "Add"} Employee{!editingId && branchName ? ` · ${branchName}` : ""}</Label>
             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={resetForm}><ChevronUp className="h-4 w-4" /></Button>
           </CardHeader>
           <CardContent>
