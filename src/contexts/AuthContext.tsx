@@ -10,6 +10,7 @@ import { getSocket, resetSocket } from "@/lib/socket";
 //   a SEPARATE key so Kitchen Manager can have the dashboard (kitchen warehouses only,
 //   enforced server-side) WITHOUT also gaining the Branch-Stock page.
 // "dashboard"           → every section but one needs "reports" too: a role without "reports" gets an empty page.
+// "tax-authority"       → Settings → Tax. Like branch-network: only "*" has it.
 // "branch-network"      → Settings → Branch Wi-Fi. In no role's list on purpose: only "*" (Super Admin, Admin) has it.
 export const rolePermissions: Record<string, string[]> = {
   "Super Admin": ["*"],

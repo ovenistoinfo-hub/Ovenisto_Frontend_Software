@@ -46,6 +46,7 @@ const EXPECTED = [
   "/settings/crm|settings|noSA",
   "/settings/warehouses|settings",
   "/settings/website|settings|noSA",
+  "/settings/tax|tax-authority",
   "/settings/wifi|branch-network",
   "/settings|settings|noSA",
   "/stock/count|stock", "/stock/adjustments|stock",

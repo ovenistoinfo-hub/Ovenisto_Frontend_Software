@@ -1406,3 +1406,7 @@ Sales − GST − food cost − food loss − missing stock − cash short − e
 - `OrderPlacedPrintModal`: logo on top = the website's logo (`/website/content`, set in Settings → Website → Website content by a branch Admin; built-in `public/logo.webp` when none). At the bottom the
   "Receipt message" (`receiptHeader`, never printed before), branch address, phone and site. Text is escaped (`escapeDeep`) before it becomes print HTML, and it prints once (no `onload` print).
 - Keep it like the website's `components/orders/Bill.tsx`. **No FBR mark on a bill until the branch is really connected to FBR.**
+
+## Tax tab and PRA number (2027-01-01)
+- Settings → Tax (`components/settings/TaxTab.tsx`, `services/tax.service.ts`), only for Super Admin and Admin (module `tax-authority`, in no role's list on purpose).
+- `OrderPlacedPrintModal` asks `POST /tax/bill/:orderNumber` when a bill is shown; that reports the bill first if it is paid. Print waits for the answer (5 s at most on the server). Not connected or no internet = the bill prints as before.

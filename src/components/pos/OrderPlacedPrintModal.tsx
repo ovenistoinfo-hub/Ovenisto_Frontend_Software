@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import {
   Printer,
   ChefHat,
@@ -16,6 +17,7 @@ import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { useData } from "@/contexts/DataContext";
 import { websiteContentService } from "@/services/siteContent.service";
+import { taxService, type BillTax } from "@/services/tax.service";
 
 export interface OrderSlipItem {
   id?: string;
@@ -71,6 +73,11 @@ type PreviewMode = "kot" | "bill" | "both" | null;
 
 /** What every customer bill carries besides the order: the logo on top, the closing line at the bottom. */
 type BillBranding = { logo: string; message: string };
+
+/** The tax authority's number on a bill, or why it is not there yet. Nothing when the branch is not connected or the bill is unpaid. */
+const taxLines = (t: BillTax | undefined): string[] =>
+  t?.state === "ready" ? [...(t.test ? ["TEST - NOT A TAX INVOICE"] : []), "PRA Invoice No.", t.fiscalNumber ?? "", "Scan to check this bill"]
+    : t?.state === "waiting" ? ["PRA invoice number: on its way"] : [];
 const WEBSITE = "www.ovenisto.com";
 
 /** Names, addresses and notes come from customers, and the print page is built as HTML. */
@@ -151,7 +158,7 @@ function generateKOTHtml(slip: PlacedOrderSlipData): string {
 }
 
 /** Generate HTML for Customer Bill */
-function generateBillHtml(slip: PlacedOrderSlipData, brand: BillBranding): string {
+function generateBillHtml(slip: PlacedOrderSlipData, brand: BillBranding, tax: { lines: string[]; qrSvg: string }): string {
   const cur = slip.currency || "Rs.";
   const itemsHtml = slip.items.map((item) => {
     const itemTotal = item.price * item.qty - (item.discount || 0);
@@ -236,6 +243,12 @@ function generateBillHtml(slip: PlacedOrderSlipData, brand: BillBranding): strin
     <div style="font-size: 11px; line-height: 1.4;">
       <div>Paid via ${slip.paymentMethod || "Cash"}</div>
     </div>
+    ${tax.lines.length > 0 ? `
+      <div style="border-bottom: 1px dashed #000; margin: 6px 0;"></div>
+      <div style="text-align: center; font-size: 11px; font-weight: 700; line-height: 1.45; word-break: break-all;">
+        ${tax.lines.map((l) => `<div>${l}</div>`).join("")}
+        ${tax.qrSvg ? `<div style="margin-top: 6px;">${tax.qrSvg}</div>` : ""}
+      </div>` : ""}
     <div style="border-bottom: 1px dashed #000; margin: 6px 0;"></div>
     <div style="text-align: center; font-size: 10px; line-height: 1.45;">
       <div style="font-size: 11px; font-weight: 700; white-space: pre-line;">${brand.message}</div>
@@ -299,6 +312,13 @@ export const OrderPlacedPrintModal: React.FC<OrderPlacedPrintModalProps> = ({
   const [previewMode, setPreviewMode] = useState<PreviewMode>(directMode ?? null);
   // The website's logo (Settings → Website → Logo), so one upload changes both. Nothing uploaded, or offline = the built-in one.
   const { data: content } = useQuery({ queryKey: ["website-content-public"], queryFn: () => websiteContentService.getPublic(), staleTime: 10 * 60_000, retry: false });
+  // Reports the bill if it is paid, then gives its number. Off or no internet = the bill prints as before.
+  const showsBill = open && !!slipData && (previewMode === "bill" || previewMode === "both");
+  const { data: tax, isFetching: taxLoading } = useQuery({
+    queryKey: ["bill-tax", slipData?.orderNumber, slipData?.total, slipData?.paymentMethod],
+    queryFn: () => taxService.forBill(slipData!.orderNumber), enabled: showsBill, staleTime: 0, retry: false, refetchOnWindowFocus: false,
+  });
+  const qrBox = useRef<HTMLDivElement>(null);
   const { settings } = useData();
   const brand: BillBranding = {
     logo: content?.logo || `${window.location.origin}/logo.webp`,
@@ -329,6 +349,7 @@ export const OrderPlacedPrintModal: React.FC<OrderPlacedPrintModalProps> = ({
     let title = "";
     const slip = escapeDeep(slipData);
     const safeBrand = escapeDeep(brand);
+    const taxPart = { lines: escapeDeep(taxLines(tax)), qrSvg: qrBox.current?.innerHTML ?? "" };
 
     if (mode === "kot") {
       title = `KOT - #${slipData.orderNumber}`;
@@ -336,7 +357,7 @@ export const OrderPlacedPrintModal: React.FC<OrderPlacedPrintModalProps> = ({
       toast.success(`Kitchen Order Ticket #${slipData.orderNumber} sent to printer!`);
     } else if (mode === "bill") {
       title = `Bill - #${slipData.orderNumber}`;
-      content = generateBillHtml(slip, safeBrand);
+      content = generateBillHtml(slip, safeBrand, taxPart);
       toast.success(`Customer Bill #${slipData.orderNumber} sent to printer!`);
     } else {
       title = `KOT + Bill - #${slipData.orderNumber}`;
@@ -347,7 +368,7 @@ export const OrderPlacedPrintModal: React.FC<OrderPlacedPrintModalProps> = ({
             ✂ CUT HERE
           </span>
         </div>
-        ${generateBillHtml(slip, safeBrand)}
+        ${generateBillHtml(slip, safeBrand, taxPart)}
       `;
       toast.success(`KOT + Customer Bill #${slipData.orderNumber} sent to printer!`);
     }
@@ -649,6 +670,16 @@ export const OrderPlacedPrintModal: React.FC<OrderPlacedPrintModalProps> = ({
                       <p>Paid via {slipData.paymentMethod || "Cash"}</p>
                     </div>
 
+                    {(taxLoading || taxLines(tax).length > 0) && (
+                      <>
+                        <div className="border-b border-dashed border-black/80 my-2" />
+                        <div className="text-center text-[11px] font-bold break-all">
+                          {taxLoading && !tax ? <p>Getting the PRA number...</p> : taxLines(tax).map((l) => <p key={l}>{l}</p>)}
+                          {tax?.state === "ready" && tax.verifyUrl && <div ref={qrBox} className="mt-1.5 flex justify-center"><QRCodeSVG value={tax.verifyUrl} size={110} level="M" /></div>}
+                        </div>
+                      </>
+                    )}
+
                     <div className="border-b border-dashed border-black/80 my-2" />
 
                     <div className="text-center text-[10px] space-y-0.5">
@@ -674,6 +705,7 @@ export const OrderPlacedPrintModal: React.FC<OrderPlacedPrintModalProps> = ({
               </Button>
               <Button
                 className="flex-1 h-10 px-5 rounded-xl bg-primary hover:bg-primary text-white font-bold gap-2 shadow-sm active:scale-[0.98] transition-all"
+                disabled={showsBill && taxLoading}
                 onClick={() => handlePrint(previewMode)}
               >
                 <Printer className="h-4 w-4" />
